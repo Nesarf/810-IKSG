@@ -9,6 +9,7 @@ Overview of the Project and Blueprints. One page, read before the index.
 ## Blueprints
 
 - **双层结构**：`assets/www/index.html` + `app.css` + 单文件 `app.js` 是全部界面与玩法；`src/jp/yjsp/ikskg/` 是原生壳与桥（`MainActivity.java`、`MainActivity$Bridge` 的 WebView JS 接口、`TerrainLod.java`）。构建不依赖 Gradle：`build.sh` 走 `aapt2 → javac(--release 11) → /opt/r8/r8.jar D8 → tools/align_apk.py → apksigner(YJSP)`，产物复制到 `/sdcard/Download/DSH-Go/`。
+- **视觉小说演出（3.6.0）**：設定 → 功能新增「文字速度」（慢 15 / 中 30 / 快 60 字/秒 / 瞬间）；地图卡底部 `#mapTextBox` 以逐字方式显示剧情、约会到站、地点物语、一般 / 地点行动的结果与互动对话、送礼对话、聊天回复与先輩自主行动发言，点击文本框补全当前页或进入下一页；原 `#storyCard` / `#activityDialogueCard` 保留全文；`YJSP_VN` 导出控制接口。
 - **玩法层（3.5.0）**：先輩实时状态（好感 / 心情 / 性欲 / 精力 / 信赖 / 占有欲）随聊天、一般行动、地点行动、持续活动、自主行动、约会与做爱事件变化；地图同步引擎把对话、一般行动、地点行动、先輩邀请、约会与先輩自主活动映射到地点与先輩位置；季节天气（10 种天气 / 7 时段）、礼物店与零花钱、2–4 站约会行程、34 个成就、告白三阶段演出与恋人 / 知音路线。
 - **头像即服装（3.5.0）**：12 个头像 = 6 套服装（常服、比基尼、女仆装、兔女郎、剑道服、宅家连体衣）× 立绘版 / 场景版。每套有每分钟状态变化、换装反应（同头像 10 分钟冷却，场景版 +1）与互动数值缩放；`autoOutfitForContext()` 按地点 / 活动 / 天气 / 约会 / 做爱场合自动换装，設定里可关「自动换装」。
 - **成人内容与模型门禁**：`#modelGate` 要求先接入本地模型或 API 并通过 `/chat/completions` 验证；未接入只能浏览资源与地图。設定 → 成人内容用「不可以色色！/ 可以色色~」两个互斥按钮控制做爱事件、意外缠绵、色欲缠身、成人记录与成人向提示词；成人包未本地编译时同样不可用。
@@ -17,7 +18,7 @@ Overview of the Project and Blueprints. One page, read before the index.
 
 ## Where it stands
 
-v3.5.0 可安装运行：APK 148,994,832 字节、versionCode 57、v2+v3 YJSP 签名。已通过 Playwright 测试 258 项（v3.3.0 104、v3.3.1 47、v3.4.0 58、v3.5.0 头像 27 + 扩展包 22）与桌面 Java 地形生成器测试（8 MB 精确分片、64 MB 基准约 199 MB/s）。已完成：模型门槛 / 模型列表 / 自动回退与详细错误；地图与对话 / 活动 / 约会 / 先輩位置同步与 `/go`、`/where`、重建默认 42 地点地图；季节天气、礼物店、约会行程；成人内容互斥开关；头像服装系统；真实地形 LOD 扩展包与预算分离。GitHub 远端 `main` 已启用 classic 分支保护（PR 1 人批准、dismiss stale reviews、线性历史、禁止强推与删除、enforce admins），由 Termux 中已登录的 `gh` 设置并验证 `protected=true`。已知限制：`TerrainLod` 首次升级施工会在 WebView 同步跑约 6–10 秒；本机默认地图若仍是旧 8 地点，需要在中枢点「重建默认地图（42 地点）」；`assets/www/ai-cache.js` 的内置 Key 不进公开仓库。
+v3.6.0 可安装运行：APK 148,999,004 字节、versionCode 58、v2+v3 YJSP 签名。已通过 Playwright 测试 291 项（v3.3.0 104、v3.3.1 47、v3.4.0 58、v3.5.0 头像 27 + 扩展包 22、v3.6.0 地图文本框 33）与桌面 Java 地形生成器测试（8 MB 精确分片、64 MB 基准约 199 MB/s）。已完成：模型门槛 / 模型列表 / 自动回退与详细错误；地图与对话 / 活动 / 约会 / 先輩位置同步与 `/go`、`/where`、重建默认 42 地点地图；季节天气、礼物店、约会行程；成人内容互斥开关；头像服装系统；真实地形 LOD 扩展包与预算分离；地图底部视觉小说文本框（剧情 / 对话 / 行动 / 聊天）与文字速度设置；WebGL 渲染异常自动回退 2D。GitHub 远端 `main` 已启用 classic 分支保护（PR 1 人批准、dismiss stale reviews、线性历史、禁止强推与删除、enforce admins），由 Termux 中已登录的 `gh` 设置并验证 `protected=true`。已知限制：`TerrainLod` 首次升级施工会在 WebView 同步跑约 6–10 秒；本机默认地图若仍是旧 8 地点，需要在中枢点「重建默认地图（42 地点）」；`assets/www/ai-cache.js` 的内置 Key 不进公开仓库。
 
 ## Conventions
 

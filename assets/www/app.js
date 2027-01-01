@@ -90,6 +90,7 @@
     confessed: false,
     sexAllowed: true,
     outfitAuto: true,
+    subtitleSpeed: 'normal',
     routeCursor: { lover: 0, zhiyin: 0 },
     lastScheduleEncounter: '',
     lastMemorySummary: '',
@@ -916,6 +917,7 @@
     if (actDef.chat) {
       chat.push({ who: 'bot', jp: actDef.chat.jp, zh: actDef.chat.zh, auto: true, card: '先輩本体' });
       persistChat(); renderChat();
+      try { vnSayChat('先輩', actDef.chat.jp, actDef.chat.zh); } catch (e) {}
     }
     refreshStats();
     return rec;
@@ -1284,6 +1286,124 @@
     street: '下北沢的街灯亮起，晚风里混着刚出炉的小吃香气，先輩放慢脚步等你跟上。',
     default: '你们在陌生的街角停下脚步，先輩抬头看了看路牌，又看向你。'
   };
+  /* ============================================================
+   *  Visual-novel presentation: subtitle speed + map text box (3.6.0)
+   * ============================================================ */
+  var VN_SPEED_CPS = { slow: 15, normal: 30, fast: 60, instant: 0 };
+  var VN_SPEED_LABEL = { slow: '慢', normal: '中', fast: '快', instant: '瞬间' };
+  var vnState = { pages: [], index: 0, title: '', source: '', chars: [], shown: 0, typing: false, timer: null, startedAt: 0, pageDone: true };
+  function vnSpeedKey() { var s = settings.subtitleSpeed; return VN_SPEED_CPS.hasOwnProperty(s) ? s : 'normal'; }
+  function vnCps() { return VN_SPEED_CPS[vnSpeedKey()]; }
+  function vnSpeedText() { var k = vnSpeedKey(), c = VN_SPEED_CPS[k]; return VN_SPEED_LABEL[k] + (c ? '（' + c + ' 字/秒）' : '（立即显示）'); }
+  function vnUpdateMeta() {
+    var k = vnSpeedKey(), m = $('#vnMeta'); if (m) m.textContent = '文字速度：' + vnSpeedText();
+    var sel = $('#selSubtitleSpeed'); if (sel && sel.value !== k) sel.value = k;
+  }
+  function vnClearTimer() { if (vnState.timer) { clearTimeout(vnState.timer); vnState.timer = null; } }
+  function vnMarkTyping(on) {
+    vnState.typing = !!on;
+    var el = $('#vnText'), box = $('#mapTextBox');
+    if (el) el.classList.toggle('typing', !!on);
+    if (box) box.setAttribute('data-typing', on ? '1' : '0');
+  }
+  function vnUpdateProgress() {
+    var p = $('#vnProgress'); if (!p) return;
+    var total = vnState.pages.length, idx = Math.min(total, vnState.index + 1);
+    if (!total) { p.textContent = '点击文本框：跳过当前字幕 / 继续下一句'; return; }
+    if (vnState.typing) { p.textContent = '逐字显示中 · 点击文本框立即显示整句'; return; }
+    if (idx < total) { p.textContent = '第 ' + idx + ' / ' + total + ' 句 · 点击文本框继续'; return; }
+    p.textContent = total > 1 ? ('第 ' + total + ' / ' + total + ' 句 · 已显示完毕') : '点击文本框可跳过字幕';
+  }
+  function vnPaint(n) { var el = $('#vnText'); if (el) el.textContent = vnState.chars.slice(0, Math.max(0, n)).join(''); }
+  function vnFinishTyping() {
+    vnClearTimer(); vnState.shown = vnState.chars.length; vnPaint(vnState.shown); vnMarkTyping(false); vnState.pageDone = true; vnUpdateProgress();
+  }
+  function vnTypeCurrent() {
+    var pg = vnState.pages[vnState.index]; if (!pg) return;
+    vnClearTimer();
+    var speaker = $('#vnSpeaker'); if (speaker) speaker.textContent = pg.who || vnState.title || '物語';
+    vnState.chars = Array.from(String(pg.text || ''));
+    vnState.shown = 0; vnState.pageDone = false; vnState.startedAt = Date.now();
+    var cps = vnCps();
+    vnPaint(0);
+    if (!cps) { vnFinishTyping(); return; }
+    vnMarkTyping(true); vnUpdateProgress();
+    var tick = function () {
+      if (!vnState.typing) return;
+      var elapsed = Date.now() - vnState.startedAt;
+      var n = Math.min(vnState.chars.length, Math.floor(elapsed * cps / 1000) + 1);
+      vnState.shown = n; vnPaint(n);
+      if (n >= vnState.chars.length) { vnFinishTyping(); return; }
+      vnState.timer = setTimeout(tick, 32);
+    };
+    vnState.timer = setTimeout(tick, 16);
+  }
+  function vnShowPages(title, pages, opts) {
+    opts = opts || {};
+    if (!Array.isArray(pages) || !pages.length) return false;
+    vnState.pages = pages.map(function (p) { return { who: String((p && p.who) || title || '物語'), text: String((p && p.text) || '') }; });
+    vnState.index = 0; vnState.title = String(title || ''); vnState.source = opts.source || 'story';
+    var box = $('#mapTextBox'); if (box) { box.style.display = 'block'; box.setAttribute('data-source', vnState.source); box.setAttribute('data-title', vnState.title); }
+    vnTypeCurrent();
+    return true;
+  }
+  function vnNext() {
+    if (!vnState.pages.length) return 'empty';
+    if (vnState.typing) { vnFinishTyping(); return 'completed'; }
+    if (vnState.index < vnState.pages.length - 1) { vnState.index++; vnTypeCurrent(); return 'next'; }
+    vnUpdateProgress();
+    return 'end';
+  }
+  function vnPagesFromStory(title, text) {
+    var lines = String(text == null ? '' : text).split(/\n+/).map(function (s) { return s.trim(); }).filter(Boolean);
+    if (!lines.length) lines = [''];
+    return lines.map(function (ln) {
+      var m = /^(先輩|先辈|後輩|后辈)[：:]\s*([\s\S]*)$/.exec(ln);
+      if (m) { var who = (m[1] === '先辈' || m[1] === '先輩') ? '先輩' : '后辈'; return { who: who, text: m[2] || ln }; }
+      return { who: title || '物語', text: ln };
+    });
+  }
+  function vnSayStory(title, text, source) { return vnShowPages(title, vnPagesFromStory(title, text), { source: source || 'story' }); }
+  function vnSayDialogue(title, lines) {
+    var pages = (lines || []).map(function (l) { return { who: (l && l.who) || title || '对话', text: (l && l.text) || '' }; });
+    return vnShowPages(title || '互动对话', pages, { source: 'dialogue' });
+  }
+  function vnSayAction(title, actionText, lines, story) {
+    var pages = [];
+    if (story && story.text) {
+      vnPagesFromStory(story.title || title || '物語', story.text).forEach(function (p) { pages.push(p); });
+    }
+    if (actionText) pages.push({ who: '行动', text: String(actionText) });
+    (lines || []).forEach(function (l) { pages.push({ who: (l && l.who) || '对话', text: (l && l.text) || '' }); });
+    if (!pages.length) return false;
+    return vnShowPages(title || '行动', pages, { source: 'action' });
+  }
+  function vnSayChat(who, jp, zh) {
+    var pages = [];
+    if (jp) pages.push({ who: who || '先輩', text: String(jp) });
+    if (zh && String(zh).trim() && String(zh).trim() !== String(jp || '').trim()) pages.push({ who: (who || '先輩') + ' · 翻译', text: String(zh) });
+    if (!pages.length) return false;
+    return vnShowPages((who || '先輩') + 'の返事', pages, { source: 'chat' });
+  }
+  function vnRestoreLatest() {
+    var st = (stats.lastStory && stats.lastStory.title) ? stats.lastStory : null;
+    var dl = (stats.lastDialogue && Array.isArray(stats.lastDialogue.lines) && stats.lastDialogue.lines.length) ? stats.lastDialogue : null;
+    vnUpdateMeta();
+    if (!st && !dl) return false;
+    if (st && (!dl || (Number(st.at) || 0) >= (Number(dl.at) || 0))) return vnSayStory(st.title, st.text || '', 'story');
+    return vnSayDialogue(dl.title || '互动对话', dl.lines);
+  }
+  function bindVnBox() {
+    var box = $('#mapTextBox'); if (!box || box.__vnBound) return;
+    box.__vnBound = true;
+    box.addEventListener('click', function () { vnNext(); });
+    box.addEventListener('keydown', function (ev) { if (ev && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); vnNext(); } });
+  }
+  function setSubtitleSpeed(v) {
+    if (!VN_SPEED_CPS.hasOwnProperty(v)) v = 'normal';
+    settings.subtitleSpeed = v; save(LS.set, settings); vnUpdateMeta();
+    return v;
+  }
   function showStory(title, text) {
     stats.lastStory = { title: title, text: text, at: Date.now() };
     save(LS.stats, stats);
@@ -1293,6 +1413,7 @@
       var t = $('#storyTitle'); if (t) t.textContent = title;
       var b = $('#storyText'); if (b) b.textContent = text;
     }
+    try { vnSayStory(title, text, 'story'); } catch (e) {}
     try { toast('剧情：' + title); } catch (e) {}
     addLog('STORY', title + ' — ' + String(text).slice(0, 60));
   }
@@ -1541,6 +1662,22 @@
     },
     terrainOverlay: function () { return !!(window.__map3d && window.__map3d.terrainOverlay); },
     state: function () { return { id: currentAvatarId(), name: outfitFullName(currentAvatarId()), auto: settings.outfitAuto !== false, mods: outfitMods(), lastOutfit: stats.lastOutfit || null, fxAt: stats.outfitFxAt || {} }; }
+  };
+  window.YJSP_VN = {
+    speedKey: vnSpeedKey, cps: vnCps, meta: vnSpeedText, setSpeed: setSubtitleSpeed,
+    say: function (title, text, source) { return vnSayStory(title, text, source || 'api'); },
+    sayStory: vnSayStory, sayDialogue: vnSayDialogue, pagesFromStory: vnPagesFromStory,
+    sayAction: vnSayAction, sayChat: vnSayChat,
+    next: vnNext, restoreLatest: vnRestoreLatest,
+    state: function () {
+      return {
+        pages: vnState.pages.length, index: vnState.index, typing: vnState.typing, shown: vnState.shown,
+        chars: vnState.chars.length, title: vnState.title, source: vnState.source,
+        speaker: (vnState.pages[vnState.index] || {}).who || '', pageDone: vnState.pageDone,
+        all: vnState.pages.map(function (p) { return { who: p.who, text: p.text }; }),
+        text: (typeof document !== 'undefined' && document.querySelector('#vnText')) ? document.querySelector('#vnText').textContent : ''
+      };
+    }
   };
   window.YJSP_V31 = {
     start: startOngoingActivity,
@@ -2136,6 +2273,7 @@
       var tx = document.createElement('span'); tx.className = 'dlg-text'; tx.textContent = l.text;
       d.appendChild(who); d.appendChild(tx); body.appendChild(d);
     });
+    try { vnSayDialogue(title || '互动对话', lines || []); } catch (e) {}
   }
   function showActivityDialogue(actionId, label) {
     var d = ACTIVITY_DIALOGUES[actionId] || ACTIVITY_DIALOGUES.def_walk;
@@ -2173,7 +2311,9 @@
       resultText = String(resultText || '') + wxSuffix;
       stats.lastLocationEvent = placeName + ' · ' + a.label;
       stats.stateAt = Date.now();
+      var storyAtBefore = stats.lastStory ? Number(stats.lastStory.at) || 0 : 0;
       try { triggerLocationStory((cur && cur.type) || 'default', placeName); } catch (e) {}
+      var newStory = (stats.lastStory && (Number(stats.lastStory.at) || 0) !== storyAtBefore) ? stats.lastStory : null;
       save(LS.stats, stats);
       unlockAchievement('location_first');
       addLog('MAP', '地点行动 ' + placeName + ' · ' + a.label);
@@ -2189,6 +2329,7 @@
       try { applyInteractionEffects(lex, a.label); } catch (e) {}
       if (a.event !== 'sex' && a.id !== 'rest_0721') { try { startOngoingActivity({ id: a.id, label: placeName + ' · ' + a.label, activity: a.activity || a.label, source: '地点行动', action: a }); } catch (e) {} }
       try { showActivityDialogue(a.id, a.label); } catch (e) {}
+      try { vnSayAction(placeName + ' · ' + a.label, resultText, (stats.lastDialogue && stats.lastDialogue.lines) || [], newStory); } catch (e) {}
       if (stats.desire >= 100 && !canIntimacy() && !(stats.sex && stats.sex.active)) enterLustState();
       refreshStats(); renderMapCard(); renderLustPanel();
       toast(placeName + ' · ' + a.label + '：' + resultText.slice(0, 30));
@@ -2666,6 +2807,7 @@
   }
   function map3dBuildScene() {
     map3dDispose();
+    map3d.renderErrors = 0;
     var scene = new THREE.Scene();
     scene.background = new THREE.Color(0xf7e9df);
     scene.fog = new THREE.Fog(0xf7e9df, 24, 80);
@@ -2760,7 +2902,11 @@
     map3d.camera.lookAt(t);
     var cv = map3d.canvas, w = Math.max(200, (cv && cv.clientWidth) || 330), h = 220;
     if (map3d.camera.aspect !== w / h) { map3d.camera.aspect = w / h; map3d.camera.updateProjectionMatrix(); }
-    map3d.renderer.render(map3d.scene, map3d.camera);
+    try { map3d.renderer.render(map3d.scene, map3d.camera); }
+    catch (e) {
+      map3d.renderErrors = (map3d.renderErrors || 0) + 1;
+      if (map3d.renderErrors >= 2) { try { addLog('MAP3D', 'WebGL 渲染异常，已回退 2D：' + String(e && e.message || e)); } catch (x) {} try { map3dSwitchFallback(); } catch (x) {} }
+    }
   }
   function map3dPick(ev) {
     if (!map3d.renderer || !map3d.camera) return;
@@ -2835,7 +2981,12 @@
       if (map3d.scene) map3d.scene.updateMatrixWorld(true);
       map3d.camera.updateMatrixWorld(true);
       map3d.camera.matrixWorldInverse.copy(map3d.camera.matrixWorld).invert();
-      map3d.renderer.render(map3d.scene, map3d.camera);
+      try { map3d.renderer.render(map3d.scene, map3d.camera); }
+      catch (e) {
+        map3d.renderErrors = (map3d.renderErrors || 0) + 1;
+        try { addLog('MAP3D', 'WebGL 渲染异常：' + String(e && e.message || e)); } catch (x) {}
+        if (map3d.renderErrors >= 2) { try { map3dSwitchFallback(); } catch (x) {} }
+      }
     }
     window.__map3dInfo = { mode: '3d', ready: true, shown: map3d.visibleCount, pickables: map3d.pickables.length, locations: localMap ? localMap.locations.length : 0, labels: map3d.labelCount, bakedChunks: map3d.bakedMeshes || 0, canvas: [w, h] };
   }
@@ -4260,6 +4411,11 @@
     try { applyInteractionEffects(gex, a.label); } catch (e) {}
     try { startOngoingActivity({ id: id, label: a.label, activity: a.activity || a.label, source: '一般行动', action: a }); } catch (e) {}
     try { showActivityDialogue(id, a.label); } catch (e) {}
+    try {
+      var actText = out ? out.textContent : '';
+      var actLines = (stats.lastDialogue && stats.lastDialogue.lines) || [];
+      vnSayAction(a.label, actText, actLines);
+    } catch (e) {}
     if (stats.desire >= 100 && !canIntimacy()) enterLustState();
     else if (stats.lust && canIntimacy()) { stats.lust = null; renderLustPanel(); }
     refreshStats(); renderLustPanel();
@@ -5600,6 +5756,7 @@
         addFavor(1);
         updateSenpaiState('', true);
         if (m && (m.jp || m.zh)) { try { syncFromConversation(String(m.jp || '') + ' ' + String(m.zh || ''), 'bot'); } catch (e) {} }
+        if (m && (m.jp || m.zh)) { try { vnSayChat('先輩', m.jp || '', m.zh || ''); } catch (e) {} }
       }
       refreshStats();
       save(LS.stats, stats);
@@ -7133,6 +7290,7 @@
     if (!Array.isArray(settings.lorebook)) settings.lorebook = DEFAULT_LOREBOOK.map(function (e) { return JSON.parse(JSON.stringify(e)); });
     if (typeof settings.confessed !== 'boolean') settings.confessed = false;
     if (typeof settings.outfitAuto !== 'boolean') settings.outfitAuto = true;
+    if (!VN_SPEED_CPS.hasOwnProperty(settings.subtitleSpeed)) settings.subtitleSpeed = 'normal';
     if (settings.trpgCampaign && typeof settings.trpgCampaign !== 'object') settings.trpgCampaign = null;
     if (!settings.chatPlugins || typeof settings.chatPlugins !== 'object') settings.chatPlugins = { tarot: true, dice: true, trpg: true };
     if (!Array.isArray(settings.memories)) settings.memories = [];
@@ -7145,6 +7303,7 @@
     if (!settings.providerActive || !settings.providers.some(function (p) { return p && p.id === settings.providerActive; })) {
       settings.providerActive = settings.providers[0].id;
     }
+    try { vnUpdateMeta(); } catch (e) {}
   }
 
   function bindSettings() {
@@ -7206,6 +7365,16 @@
       });
     });
 
+    var stsSel = $('#selSubtitleSpeed');
+    if (stsSel) {
+      stsSel.value = vnSpeedKey();
+      stsSel.addEventListener('change', function () {
+        var v = setSubtitleSpeed(stsSel.value);
+        addLog('VN', '文字速度：' + vnSpeedText());
+        try { toast('文字速度：' + vnSpeedText()); } catch (e) {}
+        haptic(6);
+      });
+    }
     var btnAiTest = $('#btnAiTest');
     if (btnAiTest) {
       btnAiTest.addEventListener('click', function () {
@@ -8689,7 +8858,7 @@
     try { if (Bridge && typeof Bridge.systemInfo === 'function') info = JSON.parse(Bridge.systemInfo() || '{}'); } catch (e) {}
     var rows = [];
     rows.push('== 810 IKSG · Volcano 监督快照 ==');
-    rows.push('version 3.5.0 · pid ' + (info.pid != null ? info.pid : '?') + ' · uptime ' + fmtDur(info.uptimeMs));
+    rows.push('version 3.6.0 · pid ' + (info.pid != null ? info.pid : '?') + ' · uptime ' + fmtDur(info.uptimeMs));
     rows.push('页面 ' + currentTab + ' / ' + toolsMode + ' · ' + (document.hidden ? '后台' : '前台'));
     rows.push('内存 PSS ' + (info.pssKb ? (Math.round(info.pssKb / 102.4) / 10) + ' MB' : '—') + ' · 系统可用 ' + (info.memAvail ? fmtBytes(info.memAvail) + ' / ' + fmtBytes(info.memTotal) : '—'));
     rows.push('线程 ' + (info.threadCount != null ? info.threadCount : '?') + ' · CPU ' + (info.cpus || '?') + ' 核');
@@ -9895,7 +10064,7 @@
   /* ============================================================
    *  First-boot local compile (non-skippable onboarding)
    * ============================================================ */
-  var APP_VERSION = '3.5.0';
+  var APP_VERSION = '3.6.0';
   var ONBOARD_KEY = 'yjsp.onboard.v1';
   var COMPILE_PENDING_KEY = 'yjsp.compile.pending';
   var ADULT_PACK = null;
@@ -10284,6 +10453,7 @@
     loadLocalMap();
     restoreStory();
     try { restoreActivityDialogue(); } catch (e) {}
+    try { bindVnBox(); vnRestoreLatest(); } catch (e) {}
     renderLustPanel();
     renderAchievements();
     renderSexPanel();
@@ -10342,7 +10512,7 @@
     setInterval(function () { var dd = null; try { dd = refreshDaily(false); } catch (e) {} if (dd && dd.changed) { try { renderGiftCard(); refreshStats(); } catch (e) {} } }, 60000);
     setTimeout(checkSchedules, 2500);
     buildBuiltin();
-    addLog('APP', '810 IKSG 3.5.0 初始化完成 · 头像服装系统（状态影响 / 自动换装）与真实地形 LOD 扩展包（1–4 GB 独立预算）就绪');
+    addLog('APP', '810 IKSG 3.6.0 初始化完成 · 地图底部视觉小说文本框（剧情 / 对话 / 行动 / 聊天）与文字速度设置（慢 / 中 / 快 / 瞬间）就绪');
 
     if (settings.notify && Bridge && Bridge.notifyLine) {
       setTimeout(function () {

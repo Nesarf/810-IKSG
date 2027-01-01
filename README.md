@@ -1,7 +1,7 @@
 # 810 IKSG
 
 以「野獣先輩」（真夏の夜の淫夢 / 淫夢梗）为主题的 Android 恶搞应用，签名统一为 **YJSP**。
-名字里的 **810** 读作「やじゅう（野獣）」，**IKSG** 读作「イキスギ」。当前版本 **3.5.0**（versionCode 57）。
+名字里的 **810** 读作「やじゅう（野獣）」，**IKSG** 读作「イキスギ」。当前版本 **3.6.0**（versionCode 58）。
 
 - GitHub：<https://github.com/Nesarf/810-IKSG>（`main` 分支）；远端 `main` 已启用 classic 分支保护：要求 PR 1 人批准、dismiss stale reviews、线性历史、禁止强推与删除、enforce admins（管理员同样受限）
 - 工程地图：`OPB.md`（由 MIM / mega-index-map 0.7.2 的 `op=map` → `op=opb` 生成；机器索引 `PROJECT INDEX-L1-810-IKSG.json` 已加入 `.gitignore` 不入库）
@@ -96,7 +96,7 @@ cd /root/workspace/810-IKSG
 ./build.sh
 ```
 
-产物：`build/810-IKSG-3.5.0.apk` → 复制到 `/sdcard/Download/DSH-Go/810-IKSG-3.5.0.apk`。
+产物：`build/810-IKSG-3.6.0.apk` → 复制到 `/sdcard/Download/DSH-Go/810-IKSG-3.6.0.apk`。
 
 > `assets/www/ai-cache.js` 含内置 API Key，已加入 `.gitignore` 不随仓库公开；仓库提供 `assets/www/ai-cache.example.js`，本地复制为 `ai-cache.js` 并换成自己的 Key 即可启用内置配置（或直接在模型接入页填入自己的 Base / Key / 模型）。
 > 仓库不包含大体积二进制媒体：`assets/audio/`（Beast Voice 223 条 + 内置曲目，约 38 MB）、`assets/vosk/`（离线语音模型约 90 MB）与 `libs/arm64-v8a/libvosk.so`（约 10 MB）已加入 `.gitignore`；完整 APK 仍在 `/sdcard/Download/DSH-Go/810-IKSG-3.5.0.apk`。从仓库构建前，把这些资源放回对应目录即可得到与交付 APK 相同的完整包体（缺省时应用仍可构建运行，语音回放 / Vosk 离线识别不可用）。
@@ -111,7 +111,7 @@ cd /root/workspace/810-IKSG
 - Keystore：`yjsp.keystore`（PKCS12），alias **YJSP**，口令 `yjsp810`
 - 证书主体：`CN=YJSP, OU=810-IKSG, O=YJSP, L=INMU, ST=Tokyo, C=JP`
 - SHA-256：`536ab094e0c5cb5cf34a48676a8859d35bbbafd0216b2e08df499b6a1087b602`（1.0.0 起沿用同一把 key，可覆盖升级）
-- 包名 `jp.yjsp.ikskg`，版本 `3.5.0`（versionCode 57）
+- 包名 `jp.yjsp.ikskg`，版本 `3.6.0`（versionCode 58）
 - 开屏、页脚、关于页、分享文案与 `YJSP.info()` 的 `signature` 字段都是 **YJSP**
 
 升级后可用同一条命令核对：
@@ -119,7 +119,7 @@ cd /root/workspace/810-IKSG
 ```bash
 java -cp /opt/android-sdk/bt/android-14/lib/apksigner.jar \
   com.android.apksigner.ApkSignerTool verify --print-certs \
-  build/810-IKSG-3.5.0.apk
+  build/810-IKSG-3.6.0.apk
 ```
 
 ## 同人立绘（娘化先辈 · 萌系画风 · 最终版 v5）
@@ -1031,6 +1031,34 @@ java -cp /opt/android-sdk/bt/android-14/lib/apksigner.jar \
   - Playwright v3.5.0 扩展包测试 22 项 pass / 0 fail：1.10 GB 有效扩展包引导通过，onboard-complete 写入 expansionBytes=1181116006 / tiles=72000 / fingerprint / min 1 GiB / max 4 GiB / apkBudgetBytes=849346560 / apkBytesSeparate=true；500 MB 与 5 GB 均被拒绝并提示「低于 1 GB」「超过 4 GB」；expansion_info 返回 48×48 / 2304 采样 / 高度 0–240；地形叠加 2304 顶点 / 2304 颜色 / 13254 索引；中枢文字显示 1.10 GB / 72000 瓦片 / 指纹 / 预览 48×48；construct 返回 expansionTiles=72000 / format v2 并写入 construct-log。
   - 回归：v3.4.0 58 项 pass、v3.3.1 47 项 pass、v3.3.0 104 项 pass。
 - **3.5.0 APK**：`build/810-IKSG-3.5.0.apk` / `/sdcard/Download/DSH-Go/810-IKSG-3.5.0.apk`，148,994,832 字节（约 142 MB），versionCode 57 / 3.5.0，v2+v3 签名 `CN=YJSP`，SHA-256 `235c2f041d298b4e383cd8226d6a0a37be2ae0e5b4e470d208a7dd94195f56d5`；旧 3.4.0 包与旧构建中间产物已清理。
+
+## 3.6.0 更新（视觉小说式地图底部文本框 + 文字速度）
+
+- **文字速度设置**（設定 → 功能 → 「文字速度」`#selSubtitleSpeed`，`settings.subtitleSpeed`，默认 `normal`）：
+  - 四档：`slow` 慢（15 字/秒）、`normal` 中（30 字/秒）、`fast` 快（60 字/秒）、`instant` 瞬间（立即显示）；`VN_SPEED_CPS` / `vnSpeedText()` 统一换算，地图文本框右上角 `#vnMeta` 实时显示「文字速度：中（30 字/秒）」；切换立即保存并写入日志 `VN` 与提示。
+  - `setSubtitleSpeed()` / `YJSP_VN.setSpeed(key)` 可从控制台切换；持久化在 `localStorage`，重载后恢复选中项与提示。
+- **地图卡底部视觉小说文本框 `#mapTextBox`**（放在地图卡最底部，3D 操作说明之后，`role=button tabindex=0`）：
+  - 结构：说话人标签 `#vnSpeaker`、速度提示 `#vnMeta`、逐字文本 `#vnText`（`typing` 时带光标块动画）、底部提示 `#vnProgress`（逐字显示中 / 第 N / M 句 / 已显示完毕）。
+  - 逐字渲染：`Array.from` 按字符切片，`setTimeout` 约 32ms 刷新，`cps` 决定速度；`instant` 直接整页显示；`vnNext()` 在逐字中先补全当前页，再点切到下一页，最后一页返回 `end`；支持点击与键盘 Enter / Space；`vnShowPages()` 保存 `data-source`（`story` / `dialogue` / `action` / `chat`）与 `data-title`。
+  - 分页与说话人：`vnPagesFromStory()` 按换行拆页并识别 `先輩：` / `先辈：` / `后辈：` / `後輩：` 前缀；普通行说话人用标题（`物語` / `约会行程 …`）；对话用每行的 `who`。
+  - **显示来源（不用回主界面看对话）**：
+    - 剧情 / 地点物语 / 约会到站 / 路线事件 / 阶段故事：`showStory()` 同步写入 VN 框（`vnSayStory`，source `story`）；原 `#storyCard` / `#storyText` 仍立即显示全文。
+    - 互动对话：`renderActivityDialogueLines()` 同步写入 VN 框（`vnSayDialogue`，source `dialogue`）；地点行动 / 一般行动 / 送礼的对话卡保持全文。
+    - 一般行动：`doGeneralAction()` 把行动结果 `#generalActionResult`（如「摸头：先輩没有拒绝，心情 …」）与随后生成的互动对话合并为 VN 队列：`行动` → `后辈` → `先輩`（source `action`）。
+    - 地点行动：`doLocationAction()` 的 `finish()` 记录新触发的地点物语、行动结果（含天气注释）与互动对话，依次进入 VN 框（source `action`）。
+    - 聊天回复：`submitChat` 的 `pushBot` 与先輩自主行动发言（`runSenpaiAutonomousAction` 的 `chat`）写入 VN 框（`vnSayChat`，source `chat`，标题 `先輩の返事`，说话人 `先輩`，含译文页 `先輩 · 翻译`）。
+    - 恢复：`init` 中 `vnRestoreLatest()` 比较 `stats.lastStory.at` 与 `stats.lastDialogue.at`，把较新的故事 / 对话重新显示到 VN 框（默认按当前文字速度重新逐字）。
+  - **控制台导出**：`window.YJSP_VN = { speedKey, cps, meta, setSpeed, say, sayStory, sayDialogue, sayAction, sayChat, pagesFromStory, next, restoreLatest, state }`；`state()` 含 pages / index / typing / shown / chars / title / source / speaker / pageDone / all（每页 who + text）/ text。
+  - 旧的 `#storyCard` 与 `#activityDialogueCard` 结构、文本均保留，供历史记录与既有测试读取。
+- **WebGL 渲染保护**：`renderMapCanvas` 与 `map3dLoop` 的 `renderer.render` 加 try/catch，连续 2 次渲染异常自动切换到 2D 备用地图并记录 `MAP3D` 日志；场景重建时重置计数。
+- **验证（Playwright v3.6.0，390×844，mock 原生桥与本地模型）**：v3.6.0 专项 33 项断言全部 pass（pass=33 fail=0）：
+  - 设置：默认 `normal` / 30 字/秒，`#vnMeta` 为「文字速度：中（30 字/秒）」，四档 option 为 slow:慢 / normal:中 / fast:快 / instant:瞬间；切换 fast / slow / instant 后保存值、cps（60 / 15 / 0）与 `#vnMeta` 同步；预置 `subtitleSpeed=fast` 重载后 select / cps / meta 均为 fast。
+  - 剧情：约会到站触发 `showStory` 后 VN 框逐字显示（typing、shown 小于全文、data-typing=1、说话人=「约会行程 1/…」、进度提示「逐字显示中」），同时 `#storyText` 已是完整全文；点击文本框补全第 1 页（shown=chars、data-typing=0、进度「第 1 / N 句」），再点切到第 2 页继续逐字，继续点到最后一页显示「已显示完毕」且 `next()` 返回 end。
+  - 速度与解析：slow 220ms 只显示部分（0 < shown < chars）并最终自然完成；instant 立即整页完成、`next()` 后第 2 页立即完整；`pagesFromStory` 正确拆分 先輩 / 后辈 / 标题前缀；`sayDialogue` 按行 who 显示并在下一句切到 先輩。
+  - 底部位置与行动：`#mapTextBox` 位于 `#mapCard` 内、在画布和「去偶遇先輩」按钮下方、宽度在视口内；摸头（pat）行动后对话卡仍为全文，VN 队列为 `行动`（含摸头结果）→ `后辈` → `先輩` 共 3 页，逐次点击逐页前进；切换到红茶馆执行地点行动后 VN 队列包含地点物语 / `行动`（红茶品鉴结果）/ `后辈` / `先輩` 页；主页发送聊天后 VN 框 source 变为 `chat`、标题含「返事」、说话人 `先輩`。
+  - 恢复：`lastStory` 较新时 init 后 VN 框 source=story / 标题=旧故事 / 2 页 / 正在逐字；`lastDialogue` 较新时 source=dialogue / 标题=新对话 / 2 页 / 说话人=先輩。
+  - 回归：v3.5.0 头像 27、扩展包 22；v3.4.0 58；v3.3.1 47；v3.3.0 104，全部 pass、0 fail（合计 291 项）。
+- **3.6.0 APK**：`build/810-IKSG-3.6.0.apk` / `/sdcard/Download/DSH-Go/810-IKSG-3.6.0.apk`，148,999,004 字节（约 142 MB），versionCode 58 / 3.6.0，v2+v3 签名 `CN=YJSP`，SHA-256 `117ed1b852d8b0d73691e43a7498e351f91796e15c77096c0004b9faef0d67d7`；旧 3.5.0 包与旧构建中间产物已清理。
 
 ## 已验证
 

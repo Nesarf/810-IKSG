@@ -676,3 +676,18 @@ body.calm #weatherFx::before,body.calm #weatherFx::after{animation:none!importan
 .sex-gate-btn.off.active{border-color:#7fb3d5;background:rgba(127,179,213,.16);color:#bfe1ff;box-shadow:0 0 0 1px rgba(127,179,213,.35) inset}
 .sex-gate-btn.on.active{border-color:#ff5c96;background:linear-gradient(180deg,rgba(255,92,150,.32),rgba(255,92,150,.16));color:#ffd0e2;box-shadow:0 0 0 1px rgba(255,92,150,.4) inset}
 .sex-gate-btn:active{transform:scale(.97)}
+
+/* ---------- visual-novel map text box & subtitle speed (3.6.0) ---------- */
+.vn-box{margin-top:8px;border:1px solid rgba(255,212,0,.5);border-radius:14px;padding:10px 12px 8px;background:linear-gradient(180deg,#18171d,#0f0f13);color:#f4f0e4;box-shadow:0 6px 18px rgba(40,25,15,.22),inset 0 0 0 1px rgba(255,255,255,.04);cursor:pointer;user-select:none;outline:none;transition:border-color .15s,box-shadow .15s}
+.vn-box:focus-visible{border-color:#ffd400;box-shadow:0 0 0 2px rgba(255,212,0,.35)}
+.vn-box:active{transform:scale(.997)}
+.vn-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.vn-speaker{display:inline-flex;align-items:center;min-width:0;max-width:62%;border-radius:999px;padding:2px 9px;background:var(--y);color:#0b0b0d;font-size:11px;font-weight:900;letter-spacing:.4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vn-meta{font-size:9.5px;font-weight:700;color:#c9c2ae;letter-spacing:.3px;white-space:nowrap;flex:none}
+.vn-text{min-height:44px;max-height:156px;overflow-y:auto;font-size:12.5px;line-height:1.7;color:#f7f2e6;white-space:pre-wrap;word-break:break-word;letter-spacing:.1px}
+.vn-text.typing::after{content:"";display:inline-block;width:7px;height:13px;margin-left:3px;vertical-align:-2px;background:var(--y);border-radius:1px;animation:vnCaret .75s steps(1) infinite}
+.vn-box[data-typing="0"] .vn-text::after{animation:none}
+.vn-foot{margin-top:5px;display:flex;justify-content:flex-end;font-size:9.5px;color:#938d80;letter-spacing:.3px}
+.vn-box[data-typing="1"] .vn-foot{color:#ffd400}
+@keyframes vnCaret{0%,49%{opacity:1}50%,100%{opacity:0}}
+body.calm .vn-text.typing::after{animation:none}
