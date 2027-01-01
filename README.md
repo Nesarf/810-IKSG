@@ -1,7 +1,7 @@
 # 810 IKSG
 
 以「野獣先輩」（真夏の夜の淫夢 / 淫夢梗）为主题的 Android 恶搞应用，签名统一为 **YJSP**。
-名字里的 **810** 读作「やじゅう（野獣）」，**IKSG** 读作「イキスギ」。当前版本 **3.8.0**（versionCode 61）。
+名字里的 **810** 读作「やじゅう（野獣）」，**IKSG** 读作「イキスギ」。当前版本 **3.9.0**（versionCode 62）。
 
 - GitHub：<https://github.com/Nesarf/810-IKSG>（`main` 分支）；远端 `main` 已启用 classic 分支保护：要求 PR 1 人批准、dismiss stale reviews、线性历史、禁止强推与删除、enforce admins（管理员同样受限）
 - 工程地图：`OPB.md`（由 MIM / mega-index-map 0.7.2 的 `op=map` → `op=opb` 生成；机器索引 `PROJECT INDEX-L1-810-IKSG.json` 已加入 `.gitignore` 不入库）
@@ -97,7 +97,7 @@ cd /root/workspace/810-IKSG
 ./build.sh
 ```
 
-产物：`build/810-IKSG-3.8.0.apk` → 复制到 `/sdcard/Download/DSH-Go/810-IKSG-3.8.0.apk`。
+产物：`build/810-IKSG-3.9.0.apk` → 复制到 `/sdcard/Download/DSH-Go/810-IKSG-3.9.0.apk`。
 
 > `assets/www/ai-cache.js` 含内置 API Key，已加入 `.gitignore` 不随仓库公开；仓库提供 `assets/www/ai-cache.example.js`，本地复制为 `ai-cache.js` 并换成自己的 Key 即可启用内置配置（或直接在模型接入页填入自己的 Base / Key / 模型）。
 > 3.6.1 起 `assets/audio/`（223 条按台词命名的 Beast Voice 原声 + `INMU-KING.mp3` / `YAJU-U.mp3`，约 38 MB）已整理并随仓库提交；仓库仍不包含 `assets/vosk/`（离线语音模型约 90 MB）与 `libs/arm64-v8a/libvosk.so`（约 10 MB，均在 `.gitignore`），完整 APK 在 `/sdcard/Download/DSH-Go/810-IKSG-3.6.1.apk`。测试在仓库根执行 `bash tests/run.sh`（可用 `CHROME_PATH` / `PLAYWRIGHT_CORE` 覆盖依赖路径；缺少 `ai-cache.js` 时脚本临时复制 116 字符合成夹具，结束后清理）。
@@ -112,7 +112,7 @@ cd /root/workspace/810-IKSG
 - Keystore：`yjsp.keystore`（PKCS12），alias **YJSP**，口令 `yjsp810`
 - 证书主体：`CN=YJSP, OU=810-IKSG, O=YJSP, L=INMU, ST=Tokyo, C=JP`
 - SHA-256：`536ab094e0c5cb5cf34a48676a8859d35bbbafd0216b2e08df499b6a1087b602`（1.0.0 起沿用同一把 key，可覆盖升级）
-- 包名 `jp.yjsp.ikskg`，版本 `3.8.0`（versionCode 61）
+- 包名 `jp.yjsp.ikskg`，版本 `3.9.0`（versionCode 62）
 - 开屏、页脚、关于页、分享文案与 `YJSP.info()` 的 `signature` 字段都是 **YJSP**
 
 升级后可用同一条命令核对：
@@ -120,7 +120,7 @@ cd /root/workspace/810-IKSG
 ```bash
 java -cp /opt/android-sdk/bt/android-14/lib/apksigner.jar \
   com.android.apksigner.ApkSignerTool verify --print-certs \
-  build/810-IKSG-3.8.0.apk
+  build/810-IKSG-3.9.0.apk
 ```
 
 ## 同人立绘（娘化先辈 · 萌系画风 · 最终版 v5）
@@ -1111,6 +1111,15 @@ java -cp /opt/android-sdk/bt/android-14/lib/apksigner.jar \
 - **验证**：仓库 `tests/run.sh` 全部通过——音频守卫 pass；主题审计 white=0 / lowContrast=0 / errors=0；Playwright 9 套共 366 项 pass、0 fail（v330 104、v331 47、v340 58、v350_avatar 27、v350_expansion 22、v360_vn 33、v361_construct 15、v370_festival 42、v380_lust 18）。v380 覆盖行动分类、100/150/200 阈值与解锁、持续行动创建、高潮 10 秒计时、休息 30–60 秒倒计时、仅轻柔爱抚限制、pleading 同意/拒绝、意外缠绵进入与成人开关拦截。
 - **音频与仓库**：音频已按台词重命名 / 统一 `inm` 署名 / 清除站点残留（见 3.6.1），本地与 APK 内完整包含；远端 GitHub 音频大文件因上传网络多次 408 / 断连尚未到达，代码与文档已推送，音频可稍后重试推送或从 APK 内提取。
 - **3.8.0 APK**：`build/810-IKSG-3.8.0.apk` / `/sdcard/Download/DSH-Go/810-IKSG-3.8.0.apk`，149,349,765 字节（约 142 MB），versionCode 61 / 3.8.0，v2+v3 签名 `CN=YJSP`，SHA-256 `d39ee66fd5e4828942084cd57eadf3cb35778ced6ea226f05657646b98e855c8`；旧 3.7.0 包已清理。
+
+## 3.9.0 更新（模型健康检查 + 存档/地图导入导出 + 性欲阶段自动计时打磨）
+
+- **模型中心健康检查**：設定 → AI 接入新增「健康检查 / 延迟」按钮（`#btnModelHealth` / `#modelHealthResult`），发送最小 chat 请求并记录延迟、是否成功、模型名与错误提示到 `settings.lastHealth`；`YJSP_V39.health()` 可直接调用。
+- **存档导出 / 导入**：設定顶部新增「模型健康 & 存档 / 地图」卡（`#dataCard`）。导出存档 `YJSP_V39.exportSave()` 输出 `yjsp-save-v1` JSON（settings / stats / chat / codex），自动清空 `aiKey` 与所有 providers key 并写入 `810-data/save-export-日期.json`；导入 `importSave(raw)` 校验格式、恢复状态与聊天，存档中 key 为空时保留本地原有 API Key。
+- **地图导出 / 导入**：`exportMap()` 把当前地图（分块或 legacy）合并为完整 world JSON（43 地点），`importMap(raw)` 校验并 set_world + save；界面按钮 `#btnMapExport` / `#btnMapImport` 与文本框 `#saveIoText` 可复制粘贴。
+- **性欲阶段打磨**：新增 500ms 倒计时刷新 `startLustCountdown()`，高潮 10 秒 / 余韵 30–60 秒期间面板每秒刷新剩余时间；`YJSP_V38.scheduleTick()` 用于自动计时切换；v390 测试验证无人工操作下 orgasm → resting → pleading/idle 自动流转。
+- **验证**：仓库 `tests/run.sh` 全部通过——音频检查 pass；主题审计 white=0 / lowContrast=0 / errors=0；Playwright 10 套共 372 项 pass、0 fail（v330 104、v331 47、v340 58、v350_avatar 27、v350_expansion 22、v360_vn 33、v361_construct 15、v370_festival 42、v380_lust 18、v390_health 6）。
+- **3.9.0 APK**：`build/810-IKSG-3.9.0.apk` / `/sdcard/Download/DSH-Go/810-IKSG-3.9.0.apk`，149,349,765 字节（约 142 MB），versionCode 62 / 3.9.0，v2+v3 签名 `CN=YJSP`，SHA-256 `49b730e24307e76197fbf843f93bf1022935a408c8f793f08ad97d39bf7880c2`；旧 3.8.0 包已清理。
 
 ## 已验证
 

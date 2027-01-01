@@ -1696,7 +1696,11 @@
     onSensitive: lustOnSensitiveTouch, start: lustStart, tick: lustTick, respond: lustRespondContinue, render: renderLustProgression,
     unlocked: function () { try { return lustUnlockedActions(Date.now()).map(function (a) { return a.id; }); } catch (e) { return []; } },
     setDesire: function (v) { stats.desire = clampDesire(Number(v) || 0); save(LS.stats, stats); refreshStats(); return stats.desire; },
-    orgasm: lustTryOrgasm
+    orgasm: lustTryOrgasm, scheduleTick: scheduleLustTick, countdown: startLustCountdown
+  };
+  window.YJSP_V39 = {
+    health: modelHealthCheck, exportSave: exportSave, importSave: importSave, exportMap: exportMap, importMap: importMap,
+    sanitizeSettings: sanitizeSettingsForExport
   };
   window.YJSP_V31 = {
     start: startOngoingActivity,
@@ -8909,7 +8913,7 @@
     try { if (Bridge && typeof Bridge.systemInfo === 'function') info = JSON.parse(Bridge.systemInfo() || '{}'); } catch (e) {}
     var rows = [];
     rows.push('== 810 IKSG · Volcano 监督快照 ==');
-    rows.push('version 3.8.0 · pid ' + (info.pid != null ? info.pid : '?') + ' · uptime ' + fmtDur(info.uptimeMs));
+    rows.push('version 3.9.0 · pid ' + (info.pid != null ? info.pid : '?') + ' · uptime ' + fmtDur(info.uptimeMs));
     rows.push('页面 ' + currentTab + ' / ' + toolsMode + ' · ' + (document.hidden ? '后台' : '前台'));
     rows.push('内存 PSS ' + (info.pssKb ? (Math.round(info.pssKb / 102.4) / 10) + ' MB' : '—') + ' · 系统可用 ' + (info.memAvail ? fmtBytes(info.memAvail) + ' / ' + fmtBytes(info.memTotal) : '—'));
     rows.push('线程 ' + (info.threadCount != null ? info.threadCount : '?') + ' · CPU ' + (info.cpus || '?') + ' 核');
@@ -10134,7 +10138,7 @@
   /* ============================================================
    *  First-boot local compile (non-skippable onboarding)
    * ============================================================ */
-  var APP_VERSION = '3.8.0';
+  var APP_VERSION = '3.9.0';
   var ONBOARD_KEY = 'yjsp.onboard.v1';
   var COMPILE_PENDING_KEY = 'yjsp.compile.pending';
   var ADULT_PACK = null;
@@ -11073,7 +11077,7 @@
     save(LS.stats, stats);
     addLog('LUST', '先輩高潮了（第 ' + lp.orgasms + ' 次）：高潮持续 10 秒，之后需要休息 30 秒～1 分钟；期间可以继续轻柔爱抚');
     try { toast('先輩高潮了… 10 秒后会进入余韵休息'); } catch (e) {}
-    scheduleLustTick(); refreshStats();
+    scheduleLustTick(); startLustCountdown(); refreshStats();
     return { ok: true, orgasm: true, until: lp.orgasmUntil, orgasms: lp.orgasms };
   }
   function scheduleLustTick() {
@@ -11092,7 +11096,7 @@
       var rest = 30000 + (wxHash32(String(lp.orgasms) + '|rest') % 30001);
       lp.state = 'resting'; lp.restUntil = now + rest;
       addLog('LUST', '高潮结束，先輩进入余韵休息 ' + Math.round(rest / 1000) + ' 秒（可继续轻柔爱抚）');
-      save(LS.stats, stats); scheduleLustTick(); try { refreshStats(); } catch (e) {}
+      save(LS.stats, stats); scheduleLustTick(); startLustCountdown(); try { refreshStats(); } catch (e) {}
       return lp.state;
     }
     if (lp.state === 'resting' && now >= lp.restUntil) {
@@ -11184,6 +11188,119 @@
     Object.keys(INTIMATE_ACTIONS).forEach(function (k) { out.intimate[k] = INTIMATE_ACTIONS[k].mode; });
     return out;
   }
+  /* ============================================================
+   *  3.9.0: model health check, save/map export-import, lust polish
+   * ============================================================ */
+  function startLustCountdown() {
+    if (startLustCountdown._t) clearInterval(startLustCountdown._t);
+    startLustCountdown._t = setInterval(function () {
+      var lp = lustPlayState();
+      if (!sexAllowedNow()) { clearInterval(startLustCountdown._t); startLustCountdown._t = null; return; }
+      if (lp.state === 'orgasming' || lp.state === 'resting') renderLustProgression();
+      else { clearInterval(startLustCountdown._t); startLustCountdown._t = null; renderLustProgression(); }
+    }, 500);
+  }
+  function modelHealthCheck() {
+    var base = aiNormBase(settings.aiBase || ''), key = aiNormKey(settings.aiKey || ''), model = settings.aiModel || DEFAULT_SETTINGS.aiModel;
+    var el = $('#modelHealthResult');
+    if (el) el.textContent = '健康检查中…（正在请求 ' + (model || '模型') + '）';
+    return new Promise(function (resolve) {
+      if (!base) { if (el) el.textContent = '健康检查失败：缺少 Base URL'; resolve({ ok: false, error: 'no_base' }); return; }
+      var url = /\/chat\/completions$/i.test(base) ? base : base.replace(/\/+$/, '') + '/chat/completions';
+      var localBase = /^(?:https?:\/\/)?(?:127\.0\.0\.1|localhost|10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.)/i.test(base);
+      var apiKey = key || (localBase ? 'local' : '');
+      var t0 = Date.now();
+      postJson(url, apiKey, { model: model, messages: [{ role: 'user', content: 'ping' }], max_tokens: 8, temperature: 0 }, function (status, text) {
+        var ms = Date.now() - t0, ok = status === 200, modelOut = model, err = '';
+        if (ok) { try { var j = JSON.parse(text); if (j && j.model) modelOut = j.model; } catch (e) {} }
+        else err = status === 401 || status === 403 ? 'Key 未授权 / 无效' : status === 404 ? 'Base URL 或模型不存在' : status === -2 ? '请求超时' : status < 0 ? '网络错误：域名、TLS 或连接问题' : ('HTTP ' + status);
+        var h = { at: Date.now(), ok: ok, status: status, latencyMs: ms, model: modelOut, error: err };
+        settings.lastHealth = h; settings.lastHealthAt = h.at; save(LS.set, settings);
+        try { addLog('MODEL', '健康检查 ' + (ok ? '成功' : '失败') + '：延迟 ' + ms + ' ms · ' + modelOut + (ok ? '' : ' · ' + err)); } catch (e) {}
+        if (el) el.textContent = ok ? ('健康检查通过：延迟 ' + ms + ' ms · 模型 ' + modelOut + ' · 模式 ' + (settings.modelMode || 'local')) : ('健康检查失败：' + err + '（' + ms + ' ms · ' + modelOut + '）');
+        resolve(h);
+      });
+    });
+  }
+  function sanitizeSettingsForExport() {
+    var s = JSON.parse(JSON.stringify(settings || {}));
+    s.aiKey = '';
+    if (Array.isArray(s.providers)) s.providers = s.providers.map(function (p) { var q = Object.assign({}, p); q.key = ''; return q; });
+    if (s.lastHealth) delete s.lastHealth;
+    return s;
+  }
+  function exportSave() {
+    var data = { format: 'yjsp-save-v1', version: APP_VERSION, exportedAt: Date.now(), settings: sanitizeSettingsForExport(), stats: stats, chat: chat, codex: (function () { try { return load(LS.codex, {}); } catch (e) { return {}; } })() };
+    var txt = JSON.stringify(data);
+    var ta = $('#saveIoText'); if (ta) ta.value = txt;
+    try { if (window.YJSP && typeof window.YJSP.dataWrite === 'function') window.YJSP.dataWrite('save-export-' + festivalDateKey() + '.json', txt); } catch (e) {}
+    var res = $('#saveIoResult'); if (res) res.textContent = '已导出存档：' + txt.length + ' 字符（已去除 API Key，已写入 810-data/save-export-…json）';
+    try { addLog('SAVE', '导出存档 ' + txt.length + ' 字符（已去除 API Key）'); } catch (e) {}
+    return { ok: true, chars: txt.length, json: txt };
+  }
+  function importSave(raw) {
+    try {
+      var data = typeof raw === 'string' ? JSON.parse(raw) : raw;
+      if (!data || data.format !== 'yjsp-save-v1') return { ok: false, error: '存档格式不是 yjsp-save-v1' };
+      if (data.settings) {
+        var keepKey = settings.aiKey || '', keepProv = Array.isArray(settings.providers) ? settings.providers : [];
+        var ns = Object.assign({}, settings, data.settings);
+        if (!data.settings.aiKey) ns.aiKey = keepKey;
+        if (Array.isArray(data.settings.providers)) {
+          ns.providers = data.settings.providers.map(function (p) {
+            var q = Object.assign({}, p);
+            if (!q.key) { var old = keepProv.filter(function (x) { return x && x.id === q.id && x.key; })[0]; if (old) q.key = old.key; }
+            return q;
+          });
+        } else ns.providers = keepProv;
+        settings = ns; save(LS.set, settings);
+      }
+      if (data.stats && typeof data.stats === 'object') { stats = data.stats; save(LS.stats, stats); }
+      if (Array.isArray(data.chat)) { chat = data.chat.filter(function (m) { return m && typeof m.jp === 'string'; }).slice(-60); save(LS.chat, chat); }
+      if (data.codex && typeof data.codex === 'object') save(LS.codex, data.codex);
+      try { applySettings(); refreshStats(); renderChat(); renderGiftCard(); } catch (e) {}
+      var res = $('#saveIoResult'); if (res) res.textContent = '存档导入成功：版本 ' + (data.version || '?') + ' · 格式 yjsp-save-v1';
+      try { addLog('SAVE', '导入存档 ' + (data.version || '?')); } catch (e) {}
+      return { ok: true, version: data.version, format: data.format };
+    } catch (e) { return { ok: false, error: String(e && e.message || e) }; }
+  }
+  function exportMap() {
+    var raw = '{}';
+    if (mapStore.chunked && mapStore.manifest) {
+      var world = { version: 1, name: mapStore.manifest.name || '810 地图', updatedAt: Date.now(), current: mapStore.manifest.current || 'home', locations: [], edges: [] };
+      var cids = Object.keys(mapStore.manifest.chunks || {});
+      cids.forEach(function (id) {
+        var meta = mapStore.manifest.chunks[id] || {};
+        var ch = (mapStore.chunks && mapStore.chunks[id]) ? mapStore.chunks[id] : (meta.file ? mapReadJson(meta.file) : null);
+        if (ch) {
+          if (Array.isArray(ch.locations)) ch.locations.forEach(function (l) { world.locations.push(l); });
+          if (Array.isArray(ch.edges)) ch.edges.forEach(function (e) { world.edges.push(e); });
+        }
+      });
+      raw = JSON.stringify(world);
+    } else raw = window.YJSP_MAP_SDK.handle({ op: 'read' }) || '{}';
+    try { var wj = JSON.parse(raw); if (wj && wj.ok && typeof wj.content === 'string') { var inner = JSON.parse(wj.content); raw = JSON.stringify(inner.world || inner); } else if (wj && wj.world) raw = JSON.stringify(wj.world); } catch (e) {}
+    var ta = $('#saveIoText'); if (ta) ta.value = raw;
+    var res = $('#saveIoResult'); if (res) res.textContent = '已导出地图 JSON：' + raw.length + ' 字符';
+    return { ok: true, chars: raw.length, json: raw };
+  }
+  function importMap(raw) {
+    try {
+      var w = typeof raw === 'string' ? JSON.parse(raw) : raw;
+      var v = mapValid(w); if (!v.ok) return { ok: false, error: v.error };
+      var r = JSON.parse(window.YJSP_MAP_SDK.handle({ op: 'set_world', world: w }) || '{}');
+      if (r.ok) { try { window.YJSP_MAP_SDK.handle({ op: 'save' }); } catch (e) {} }
+      var res = $('#saveIoResult'); if (res) res.textContent = r.ok ? ('地图导入成功：' + w.locations.length + ' 地点') : ('地图导入失败：' + (r.error || ''));
+      return r.ok ? { ok: true, locations: w.locations.length } : { ok: false, error: r.error || 'set_world failed' };
+    } catch (e) { return { ok: false, error: String(e && e.message || e) }; }
+  }
+  function bindDataTools() {
+    var be = $('#btnSaveExport'); if (be && !be.__dt) { be.__dt = true; be.addEventListener('click', function () { exportSave(); }); }
+    var bi = $('#btnSaveImport'); if (bi && !bi.__dt) { bi.__dt = true; bi.addEventListener('click', function () { var ta = $('#saveIoText'); var r = importSave(ta ? ta.value : ''); if (!r.ok) toast('导入失败：' + r.error); else toast('存档已导入'); }); }
+    var me = $('#btnMapExport'); if (me && !me.__dt) { me.__dt = true; me.addEventListener('click', function () { var r = exportMap(); if (r && r.ok) toast('地图已导出到下方文本框'); }); }
+    var mi = $('#btnMapImport'); if (mi && !mi.__dt) { mi.__dt = true; mi.addEventListener('click', function () { var ta = $('#saveIoText'); var r = importMap(ta ? ta.value : ''); if (!r.ok) toast('地图导入失败：' + r.error); else toast('地图已导入'); }); }
+    var mh = $('#btnModelHealth'); if (mh && !mh.__dt) { mh.__dt = true; mh.addEventListener('click', function () { if (mh.disabled) return; mh.disabled = true; var old = mh.textContent; mh.textContent = '检查中…'; modelHealthCheck().then(function () { mh.disabled = false; mh.textContent = old; }, function () { mh.disabled = false; mh.textContent = old; }); }); }
+  }
   function init() {
     try { setupResourceAndMapViews(); } catch (e) {}
     applySettings();
@@ -11221,7 +11338,7 @@
     addPresetTracks();
 
     bindHome();
-    try { bindChatContext(); bindFestival(); bindDate2(); bindGiftWish(); bindLustProgression(); $$('#generalActions .action-btn').forEach(function (b) { b.setAttribute('data-mode', 'instant'); }); } catch (e) {}
+    try { bindChatContext(); bindFestival(); bindDate2(); bindGiftWish(); bindLustProgression(); bindDataTools(); $$('#generalActions .action-btn').forEach(function (b) { b.setAttribute('data-mode', 'instant'); }); } catch (e) {}
     try { renderGiftCard(); applyWeatherUI(); } catch (e) {}
     bindQuotes();
     bindVoiceLibrary();
@@ -11263,7 +11380,7 @@
     setInterval(function () { var dd = null; try { dd = refreshDaily(false); } catch (e) {} if (dd && dd.changed) { try { renderGiftCard(); refreshStats(); } catch (e) {} } }, 60000);
     setTimeout(checkSchedules, 2500);
     buildBuiltin();
-    addLog('APP', '810 IKSG 3.8.0 初始化完成 · 性欲阶段（即刻/持续行动 / 高潮 10 秒 / 余韵休息 / 意外缠绵）/ 节日 / 约会 2.0 / 海滩 / 宅家连体衣 / 暗色主题就绪');
+    addLog('APP', '810 IKSG 3.9.0 初始化完成 · 模型健康检查 / 存档与地图导入导出 / 性欲阶段倒计时与自动切换就绪');
 
     if (settings.notify && Bridge && Bridge.notifyLine) {
       setTimeout(function () {
