@@ -19,7 +19,7 @@ async function make(seed){
     window.__map = load('__map', {}); window.__bin = load('__bin', {});
     function persist(){ try{ localStorage.setItem('__map', JSON.stringify(window.__map)); localStorage.setItem('__bin', JSON.stringify(window.__bin)); }catch(e){} }
     const todayS=(()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();})();
-    localStorage.setItem('yjsp.onboard.v1','done'); localStorage.setItem('yjsp.app.version', seed.appVersion||'3.9.0');
+    localStorage.setItem('yjsp.onboard.v1','done'); localStorage.setItem('yjsp.app.version', seed.appVersion||'3.10.0');
     var st=Object.assign({}, seed.stats||{}); st.day=todayS; st.dailyDay=todayS; st.stateAt=Date.now(); st.activityUntil=Date.now()+1800000; st.autoNextAt=Date.now()+3600000; st.activitySetAt=0;
     if(st.senpaiLocId===undefined) st.senpaiLocId='home';
     if(!st.outfitFxAt) st.outfitFxAt={};
@@ -58,7 +58,7 @@ const getSettings=(page)=>page.evaluate(()=>JSON.parse(localStorage.getItem('yjs
   log('\n== A1 outfit defs & switch effects ==');
   const {page,errors}=await make({settings:BASE_SETTINGS, stats:BASE_STATS});
   const d0=await page.evaluate(()=>({defs:window.YJSP_V35.outfits(), cur:window.YJSP_V35.current(), st:window.JYSP_V35?null:document.querySelector('#stOutfit').textContent, hint:document.querySelector('#outfitHint').textContent, img:document.querySelector('#homeAvatarImg').getAttribute('src')}));
-  check('6 outfit defs with perMin / switchFx / mods', d0.defs.length===6 && d0.defs.every(d=>d.name&&d.perMin&&d.switchFx&&d.mods&&d.scenes), d0.defs.map(d=>d.name));
+  check('7 outfit defs with perMin / switchFx / mods', d0.defs.length===7 && d0.defs.every(d=>d.name&&d.perMin&&d.switchFx&&d.mods&&d.scenes), d0.defs.map(d=>d.name));
   check('default outfit standee_casual & UI lines', d0.cur.id==='standee_casual' && d0.cur.name==='立绘版·常服' && d0.st.indexOf('立绘版·常服')>=0 && d0.hint.indexOf('当前服装：立绘版·常服')>=0 && d0.img==='avatars/standee_casual.webp', {cur:d0.cur,st:d0.st});
   // manual switch to event_maid (first time → fx)
   let s0=await getStats(page);
@@ -117,7 +117,7 @@ const getSettings=(page)=>page.evaluate(()=>JSON.parse(localStorage.getItem('yjs
   });
   check('home → standee_homewear', seq.home.id==='standee_homewear' && seq.home.img==='avatars/standee_homewear.webp', seq.home);
   check('cafe → event_maid', seq.cafe.id==='event_maid', seq.cafe);
-  check('onsen → event_bikini', seq.onsen.id==='event_bikini', seq.onsen);
+  check('onsen → event_yukata', seq.onsen.id==='event_yukata', seq.onsen);
   check('gym → event_kendo', seq.gym.id==='event_kendo', seq.gym);
   check('lovehotel → event_bunny', seq.lovehotel.id==='event_bunny', seq.lovehotel);
   check('street → event_casual', seq.street.id==='event_casual', seq.street);
@@ -144,7 +144,7 @@ const getSettings=(page)=>page.evaluate(()=>JSON.parse(localStorage.getItem('yjs
   check('manual switch works while auto off', man.r===true && man.id==='standee_homewear', man);
   await page.evaluate(()=>document.querySelector('#swOutfitAuto').click()); await page.waitForTimeout(220);
   const on=await page.evaluate(()=>({auto:window.YJSP_V35.state().auto, id:window.YJSP_V35.state().id, checked:document.querySelector('#swOutfitAuto').checked}));
-  check('re-enable auto switch triggers context outfit (onsen → bikini)', on.auto===true && on.checked===true && on.id==='event_bikini', on);
+  check('re-enable auto switch triggers context outfit (onsen → yukata)', on.auto===true && on.checked===true && on.id==='event_yukata', on);
   // sex context
   const sx=await page.evaluate(()=>{ window.YJSP_V34.syncMapTo('home',{source:'换装测试'}); var before=window.YJSP_V35.state().id; var r=window.YJSP_V33.startSex({placeName:'野獃邸'}); var after=window.YJSP_V35.state(); window.YJSP_V33.setSexAllowed(false); return {before:before, r:r, after:after.id, active:(JSON.parse(localStorage.getItem('yjsp.stats.v1')).sex||{}).active}; });
   check('homewear at home then sex switches to event_bunny', sx.before==='standee_homewear' && sx.r===true && sx.after==='event_bunny', sx);

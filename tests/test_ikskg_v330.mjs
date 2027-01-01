@@ -19,7 +19,7 @@ async function make(seed){
     function persist(){ try{ localStorage.setItem('__map',JSON.stringify(window.__map)); localStorage.setItem('__bin',JSON.stringify(window.__bin)); localStorage.setItem('__data',JSON.stringify(window.__data)); }catch(e){} }
     const nowD=new Date(); const todayS=nowD.getFullYear()+'-'+(nowD.getMonth()+1)+'-'+nowD.getDate();
     if(seed.clear && !sessionStorage.getItem('__v330cleared')){ try{ Object.keys(localStorage).forEach(function(k){ if(k.indexOf('yjsp.')===0||k==='__map'||k==='__bin'||k==='__data') localStorage.removeItem(k); }); sessionStorage.setItem('__v330cleared','1'); }catch(e){} window.__map={}; window.__bin={}; window.__data={}; }
-    if(seed.onboard!==false){ try{ localStorage.setItem('yjsp.onboard.v1','done'); localStorage.setItem('yjsp.app.version', seed.appVersion||'3.9.0'); }catch(e){} }
+    if(seed.onboard!==false){ try{ localStorage.setItem('yjsp.onboard.v1','done'); localStorage.setItem('yjsp.app.version', seed.appVersion||'3.10.0'); }catch(e){} }
     if(seed.stats){
       var st=Object.assign({},seed.stats);
       if(seed.todayDay){ st.day=st.day||todayS; st.dailyDay=st.dailyDay||todayS; }
@@ -194,11 +194,11 @@ const getSettings = (page)=>page.evaluate(()=>JSON.parse(localStorage.getItem('y
   log('\n== S3 date itinerary ==');
   const {page,errors}=await make({clear:true, settings:SETTINGS, stats:Object.assign({},BASE_STATS,{yen:5000,favor:800}), todayDay:true});
   const tpl=await page.evaluate(()=>JSON.parse(window.YJSP_MAP_SDK.handle({op:'template'})));
-  check('default map template 42 locations', tpl.ok && tpl.locations===43, tpl);
+  check('default map template 42 locations', tpl.ok && tpl.locations===49, tpl);
   await page.click('.tab[data-tab="map"]'); await page.waitForTimeout(300);
   const p0=await page.evaluate(()=>({hint:document.querySelector('#datePlanHint').textContent, chips:[...document.querySelectorAll('#datePlanStops .date-stop')].map(c=>c.textContent), itin:document.querySelector('#dateItinerary').textContent, editDisplay:getComputedStyle(document.querySelector('#datePlanEdit')).display, selCount:document.querySelectorAll('#dateStopSel option').length, plan:window.YJSP_V33.plan()}));
   check('auto date plan has 3 stops with unique ids', p0.plan.length===3 && new Set(p0.plan).size===3, p0.plan);
-  check('planner hint/chips render', p0.hint.indexOf('3 / 4 站')>=0 && p0.chips.length===3 && p0.selCount===43, {hint:p0.hint,chips:p0.chips});
+  check('planner hint/chips render', p0.hint.indexOf('3 / 4 站')>=0 && p0.chips.length===3 && p0.selCount===49, {hint:p0.hint,chips:p0.chips});
   check('planner explanation mentions +120/+400', p0.itin.indexOf('好感 +120')>=0 && p0.itin.indexOf('零花钱 +400')>=0 && p0.itin.indexOf('行程顺序')>=0, p0.itin.slice(0,80));
   // add stop → 4, then duplicate / over-limit guard
   const sel=page.locator('#dateStopSel');

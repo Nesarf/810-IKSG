@@ -2,9 +2,9 @@
 
 以「野獣先輩」（真夏の夜の淫夢 / 淫夢梗）为主题的 Android 离线同人陪伴应用，含 NSFW / 18+ 成人内容。签名统一为 **YJSP**（包名 `jp.yjsp.ikskg`）。名字里的 **810** 读作「やじゅう（野獣）」，**IKSG** 读作「イキスギ」。
 
-- 当前版本：**3.9.0**（versionCode 62）
-- APK：`/sdcard/Download/DSH-Go/810-IKSG-3.9.0.apk`，149,349,765 字节，v2+v3 签名 `CN=YJSP`
-- SHA-256：`49b730e24307e76197fbf843f93bf1022935a408c8f793f08ad97d39bf7880c2`
+- 当前版本：**3.10.0**（versionCode 63）
+- APK：`/sdcard/Download/DSH-Go/810-IKSG-3.10.0.apk`，149,485,265 字节，v2+v3 签名 `CN=YJSP`
+- SHA-256：`df99b6c3f855116bf99f202ef3914db45ab662c54b4f9d0fa345db6f84575e0a`
 - GitHub：<https://github.com/Nesarf/810-IKSG>（`main`，classic 保护已开启：PR 1 人批准 / dismiss stale reviews / 线性历史 / 禁止强推与删除 / enforce admins）
 - 工程地图：`OPB.md`（MIM / mega-index-map 0.7.2 生成）；`PROJECT INDEX-L1-*.json` 为机器索引，不入库
 
@@ -16,15 +16,16 @@
   - 聊天情境联动：情境栏显示地点 / 进行中活动 / 服装 / 关系 / 约会 / 节日 / 心情与性欲；动态情境短语（问她做什么 / 夸服装 / 邀请一起活动 / 陪她继续 / 约会心情 / 节日祝福 / 问位置 / 连体衣拉链）会生成对话并真实影响数值与持续活动；最近活动摘要展示地点行动、礼物、约会、自主行动与对话。
 - **模型接入**：必须先接入本地模型或 API 并通过「检测并连接」；支援拉取模型列表、预设切换、HTTPS 重试、错误提示、内置 API 恢复、健康检查 / 延迟测速（`#btnModelHealth`，写入 `settings.lastHealth`）。真 SSE 流式输出尚未接入原生桥。
 - **語録 / 音声 / 音楽 / 画廊**：39 条语录（20 条带音声）、INM 小辞典、223 条 Beast Voice 原声库、3 首内置曲（实时合成主题曲 + `INMU-KING.mp3` + `YAJU-U.mp3`）、音乐播放器、Melos 音频分析、6 张透明立绘 + 6 张场景卡 + 12 头像画廊。
-- **本地地图**：Three.js 3D 场景 + 2D 备用；默认 43 地点（含海滩），分块 `manifest.json` + `chunks/*.json`（LRU 9 块）与 AOT 烘焙 GMB1 二进制；地点行动 / 互动对话、先輩位置箭头寻路、日程与去偶遇先輩、地图与对话 / 活动 / 约会同步、`/go` `/where` 指令；可重建默认 43 地点地图。
+- **本地地图**：Three.js 3D 场景 + 2D 备用；默认 49 地点（含海滩、森林、茶沢山、温泉旅馆、下北泽 Livehouse、唱片行、古着屋、小剧场等），分块 `manifest.json` + `chunks/*.json`（LRU 9 块）与 AOT 烘焙 GMB1 二进制；地点行动 / 互动对话、先輩位置箭头寻路、日程与去偶遇先輩、地图与对话 / 活动 / 约会同步、`/go` `/where` 指令；可重建默认 43 地点地图。
 - **真实地形 LOD 扩展包**：默认展开 `default-expansion/` 为 1 GB～4 GB 真实程序化地形（默认 1,181,116,006 字节 ≈ 1.10 GiB，16 分片、64×64 瓦片、uint16 高度 + 生物群系 + 阴影、CRC32 / 指纹、48×48 预览）；3D 地图叠加预览地形；与 APK 包体预算 ≤ 810 MB 分开计算。
 - **季节天气 × 礼物 × 约会 2.0 × 节日**：
   - 春夏秋冬、10 种天气、7 时段、天气氛围与加成；礼物店 13 件礼物、零花钱（初始 3000，每日 +1200）、礼物篮、每日 5 件上限、心愿礼物与回礼（手写书签）、礼物图鉴。
   - 约会 2–4 站规划：到站分支（温柔陪伴 / 微甜调侃 / 合影留念）、S/A/B/C 评分、约会回忆相册、雨雪天户外改道、夜间送回家。
   - 节日事件：初诣（01-01～01-03）、情人节（02-14）、夏日祭（07-20 / 07-21 / 08-15）、先輩生日（08-10）、圣诞夜（12-24～12-25）；每日节日赠礼、节日限定约会、节日换装、初诣抽签与天气小报。
-- **服装系统（12 头像 = 6 套 × 立绘 / 场景）**：常服、比基尼、女仆装、兔女郎、剑道服、宅家连体衣。每套有每分钟状态变化、换装反应（10 分钟冷却，场景版 +1）、互动数值加成；按地点 / 活动 / 天气 / 约会 / 做爱自动换装（自宅→宅家连体衣、红茶馆→女仆装、温泉 / 海滩 / 夏日祭→比基尼、健身馆 / 学校 / 神社 / 寒冷户外→剑道服、Love Hotel / 做爱→兔女郎、外出→常服）。宅家连体衣内里不穿、前襟拉链可一拉到底，在家胡思乱想 / 聊天提到拉链会触发两种拉链幻想（8 分钟冷却）。
+- **服装系统（14 头像 = 7 套 × 立绘 / 场景）**：常服、比基尼、女仆装、兔女郎、剑道服、宅家连体衣、温泉浴衣（浅蓝底白花浴衣 + 丸子头，新绘制全身立绘 / 场景卡与头像）。每套有每分钟状态变化、换装反应（10 分钟冷却，场景版 +1）、互动数值加成；按地点 / 活动 / 天气 / 约会 / 做爱自动换装（自宅→宅家连体衣、红茶馆→女仆装、海滩 / 盛夏→比基尼、温泉旅馆 / 露天温泉 / 夏日祭→浴衣、健身馆 / 学校 / 神社 / 寒冷户外→剑道服、Love Hotel / 做爱→兔女郎、外出→常服）。宅家连体衣内里不穿、前襟拉链可一拉到底，在家胡思乱想 / 聊天提到拉链会触发两种拉链幻想（8 分钟冷却）。
 - **性欲阶段（3.8.0）**：性欲上限 300；一般 / 地点行动为「即刻行动」（`data-mode=instant`），新增持续行动（`data-mode=ongoing`）：把玩胸部 / 逗弄乳头 / 揉捏臀部（10 分钟）、爱抚阴部（10 分钟）、轻柔爱抚（5 分钟）。
   - 性欲 >100 后用即刻行动触碰敏感带 → 解锁前三种持续行动；>150 解锁爱抚阴部；>200 爱抚阴部可能触发高潮（10 秒）；随后余韵休息 30–60 秒，仅可轻柔爱抚；休息结束后 65% 概率先輩希望继续，同意则进入意外缠绵，拒绝则心情 -2。面板 `#lustProgressCard`，受成人内容开关限制。
+- **互动衔接（3.10.0）**：新主页建议卡 `#nextStepsCard` 按空闲 / 持续活动 / 约会 / 节日 / 性欲阶段推荐下一步并可一键执行；一般 / 地点 / 礼物 / 约会 / 持续活动 / 做爱结束都会记录「最近行动」，可在建议卡或聊天「聊聊刚才的…」继续对话；服装与场景契合追加加成（浴衣 × 温泉旅馆、比基尼 × 海滩 / 温泉、女仆装 × 红茶馆、剑道服 × 运动 / 学校 / 神社、宅家连体衣 × 自宅 / 公寓、兔女郎 × Love Hotel）；地点敏感行动也会解锁性欲阶段；持续活动完成与做爱结束会显示衔接剧情并重置性欲阶段。
 - **视觉小说地图文本框（3.6.0）**：地图卡底部 `#mapTextBox` 逐字显示剧情 / 对话 / 行动结果 / 聊天回复；設定 → 功能可选文字速度（慢 15 / 中 30 / 快 60 字/秒 / 瞬间）；点击文本框补全或下一句。
 - **终端 / 控制台 / 自改**：底部「终端」含工作区 / Shell / 控制台 / 任务 / 中枢；原生 `execShell`（非 root）、`fs*` 文件桥、`self_*` 自改包（custom.css / html / js，支持备份 / 回滚 / 安全模式）、引擎（VOS / MIM / DSS / Oak-Barrels）、扫雷 / 酒柜 / MMK 家规。
 - **存档与地图导出 / 导入（3.9.0）**：設定 → 「模型健康 & 存档 / 地图」卡；导出 `yjsp-save-v1` JSON（settings / stats / chat / codex，自动去除 API Key）并写入 `810-data/save-export-日期.json`；导入时 key 为空保留本地 Key；地图可导出为完整 world JSON 并导入。
@@ -59,7 +60,7 @@
   tools/align_apk.py             APK 对齐 + assets 打包（保留 UTF-8 文件名）
   tools/TerrainLodTest.java      地形生成器桌面测试
   tools/set_branch_protection.sh classic 保护设置脚本
-  tests/                         run.sh + check_audio.py + 10 套 Playwright + ai-cache 夹具
+  tests/                         run.sh + check_audio.py + 12 套 Playwright + ai-cache 夹具
   build.sh                       无 Gradle 构建脚本
   yjsp.keystore                  签名密钥（alias YJSP，口令 yjsp810）
   OPB.md                         MIM 工程地图
@@ -86,7 +87,7 @@ bash tests/run.sh
 ```
 
 - 依赖：Node、`/root/workspace/node_modules/playwright-core/index.mjs`（可用 `PLAYWRIGHT_CORE` 覆盖）、Chromium（默认 `/root/.cache/ms-playwright/chromium-1260/chrome-linux-arm64/chrome`，可用 `CHROME_PATH` 覆盖）、`python3` + `mutagen`（音频标签检查）。
-- `tests/run.sh` 会依次执行：`python3 tests/check_audio.py`（223 语音 + 2 曲目的按台词命名、`inm` 署名、无 `online-audio-converter` 等站点残留、引用存在）；`tests/test_ikskg_theme.mjs`（全 Tab / 子页 / 隐藏卡片 / 成人主题：`white=0 lowContrast=0 errors=0`）；10 套 Playwright 共 **372 项断言**：v330 104、v331 47、v340 58、v350_avatar 27、v350_expansion 22、v360_vn 33、v361_construct 15、v370_festival 42、v380_lust 18、v390_health 6。缺少 `assets/www/ai-cache.js` 时脚本临时复制 116 字符假 Key 夹具并在结束时清理。
+- `tests/run.sh` 会依次执行：`python3 tests/check_audio.py`；`tests/test_ikskg_theme.mjs`（`white=0 lowContrast=0 errors=0`）；12 套 Playwright 共 **390 项断言**：v330 104、v331 47、v340 58、v350_avatar 27、v350_expansion 22、v360_vn 33、v361_construct 15、v370_festival 42、v380_lust 18、v390_health 6、v3100_flow 10、v3110_yukata_map 8。缺少 `assets/www/ai-cache.js` 时脚本临时复制 116 字符假 Key 夹具并在结束时清理。
 - 地形生成器：`javac --release 11 -d /tmp/tlclasses src/jp/yjsp/ikskg/TerrainLod.java tools/TerrainLodTest.java && java -cp /tmp/tlclasses TestTerrainLod`。
 
 ## 控制台导出
@@ -98,6 +99,7 @@ bash tests/run.sh
 
 ## 版本摘要
 
+- **3.10.0**：互动衔接建议卡 / 行动回溯 / 服装场景契合 / 地点敏感解锁 / 持续活动与做爱收尾衔接；第 7 套温泉浴衣（新美术 4 件，全身立绘、丰满体型、温泉旅馆自动换浴衣，海滩保持比基尼）；下北泽地图扩至 49 地点：下北沢の森、茶沢山、下北沢ライブハウス、レコード店、古着屋、小劇場、海滩、温泉旅馆 + 乐队 / 剧场氛围、地点行动与 3D 模型。
 - **3.9.0**：模型健康检查 / 延迟；存档导出导入（不含 Key）；地图完整导出导入；性欲阶段 500ms 倒计时刷新与自动计时测试。
 - **3.8.0**：性欲上限 300；即刻 / 持续行动分类；把玩胸部 / 逗弄乳头 / 揉捏臀部 / 爱抚阴部 / 轻柔爱抚；高潮 10 秒 → 余韵休息 30–60 秒（仅轻柔爱抚）→ 65% 请求继续 → 同意进入意外缠绵。
 - **3.7.0**：五大节日与天气小报；约会 2.0（分支 / 评分 / 回忆相册 / 天气改道 / 夜间送回家）；先輩心愿回礼与礼物图鉴；聊天情境栏与动态短语；43 号地点海滩；宅家连体衣拉链幻想；全站暗色主题审计（无白色板块）。

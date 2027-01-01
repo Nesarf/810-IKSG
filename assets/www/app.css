@@ -716,3 +716,10 @@ body.sex-theme .chat-ctx-chip{background:#24161f;border-color:rgba(255,92,150,.5
 .lust-progress-card .eng-meta{color:#f0dbe4}
 .action-btn[data-mode="instant"]::after{content:" · 即刻";font-size:9px;opacity:.6;font-weight:700}
 .action-btn[data-mode="ongoing"]::after{content:" · 持续";font-size:9px;opacity:.75;font-weight:800;color:var(--y)}
+
+/* ---------- 3.10.0 next steps / interaction flow ---------- */
+.next-steps-card{border:1px solid rgba(255,212,0,.42);background:linear-gradient(180deg,rgba(255,212,0,.08),rgba(255,212,0,.02));color:var(--ink)}
+.next-steps-card .card-title h3{color:var(--y)}
+.next-steps-card .eng-meta{color:#f4f0e4}
+body.sex-theme .next-steps-card{background:linear-gradient(180deg,rgba(255,92,150,.10),rgba(255,92,150,.03));border-color:rgba(255,92,150,.42)}
+body.sex-theme .next-steps-card .card-title h3{color:#ff9cc4}

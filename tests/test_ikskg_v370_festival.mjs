@@ -20,7 +20,7 @@ async function make(seed){
     window.__asyncStart=0; window.__syncStart=0; window.__asyncArgs=null;
     function persist(){ try{ localStorage.setItem('__map', JSON.stringify(window.__map)); localStorage.setItem('__bin', JSON.stringify(window.__bin)); }catch(e){} }
     const todayS=(()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();})();
-    localStorage.setItem('yjsp.onboard.v1','done'); localStorage.setItem('yjsp.app.version', seed.appVersion||'3.9.0');
+    localStorage.setItem('yjsp.onboard.v1','done'); localStorage.setItem('yjsp.app.version', seed.appVersion||'3.10.0');
     var st=Object.assign({}, seed.stats||{}); st.day=todayS; st.dailyDay=todayS; st.stateAt=Date.now(); st.activityUntil=Date.now()+1800000; st.autoNextAt=Date.now()+3600000; st.activitySetAt=0;
     if(st.senpaiLocId===undefined) st.senpaiLocId='home';
     if(!st.outfitFxAt) st.outfitFxAt={};
@@ -221,7 +221,7 @@ const getStats=(page)=>page.evaluate(()=>JSON.parse(localStorage.getItem('yjsp.s
   const map={total:tplObj.locations};
   await page.evaluate(()=>{ window.YJSP_MAP_SDK.handle({op:'set_current', id:'beach'}); });
   const auto=await page.evaluate(()=>({target:window.YJSP_V35.autoTarget(),changed:window.YJSP_V35.maybeAuto('test-beach'),cur:window.YJSP_V35.current(),info:JSON.parse(window.YJSP_MAP_SDK.handle({op:'info'}))}));
-  check('default map now 43 locations incl. beach; beach auto outfit = event_bikini', map.total===43 && auto.info.current==='beach' && auto.target==='event_bikini' && auto.cur && auto.cur.id==='event_bikini', {total:map.total,current:auto.info.current,target:auto.target,cur:auto.cur&&auto.cur.id});
+  check('default map now 49 locations incl. beach; beach auto outfit = event_bikini', map.total===49 && auto.info.current==='beach' && auto.target==='event_bikini' && auto.cur && auto.cur.id==='event_bikini', {total:map.total,current:auto.info.current,target:auto.target,cur:auto.cur&&auto.cur.id});
   await page.click('.tab[data-tab="map"]'); await page.waitForTimeout(200);
   const acts=await page.evaluate(()=>[...document.querySelectorAll('#mapActions .action-btn')].map(b=>b.textContent));
   check('beach has 4 location actions', acts.length===4 && acts.join(',').indexOf('海边散步')>=0 && acts.join(',').indexOf('海水里嬉戏')>=0, acts);

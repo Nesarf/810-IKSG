@@ -480,6 +480,9 @@
       if (settings.memories.indexOf(cm) < 0) { settings.memories.push(cm); if (settings.memories.length > 30) settings.memories.shift(); save(LS.set, settings); }
     }
     stats.sex = null;
+    try { var lpAfter = lustPlayState(); lpAfter.state = 'idle'; lpAfter.activeAction = null; } catch (e) {}
+    try { setLastActionResult('sex', 'sex', '与后辈做爱', '结束做爱（' + mins + ' 分钟 · ' + sx.position + ' / ' + sx.play + '）'); } catch (e) {}
+    try { vnSayChat('先輩', '……後輩、よかったよ。少し休んでから、またお話ししようね。', '……后辈，很舒服哦。休息一会儿再聊吧。'); } catch (e) {}
     setSenpaiActivity('靠在後辈怀里休息');
     save(LS.stats, stats);
     try { applyInteractionEffects({ energy: -12, trust: 4, possess: 6 }, '结束做爱事件'); } catch (e) {}
@@ -732,11 +735,13 @@
     stats.ongoingDoneCount = (Number(stats.ongoingDoneCount) || 0) + 1;
     stats.ongoingTotalMin = Number(stats.ongoingTotalMin || 0) + (Number(og.durationMin) || 0);
     stats.lastOngoingDone = { label: og.label, activity: og.activity, minutes: og.durationMin, at: Date.now(), totalCount: stats.ongoingDoneCount, totalMin: stats.ongoingTotalMin };
+    if (!silent) { try { setLastActionResult('ongoing', og.id || 'ongoing', og.label, '完成了持续活动「' + og.label + '」（' + og.durationMin + ' 分钟）'); } catch (e) {} }
     if (stats.ongoingDoneCount >= 10) { try { unlockAchievement('ongoing_10'); } catch (e) {} }
     if (stats.ongoingTotalMin >= 300) { try { unlockAchievement('ongoing_300'); } catch (e) {} }
     addLog('ONGOING', '持续活动完成：' + og.label + ' · ' + og.durationMin + ' 分钟 · 完成奖励 信赖 +1 / 好感 +1');
     if (!silent) { try { toast('活动完成：' + og.label + '（' + og.durationMin + ' 分钟）'); } catch (e) {} }
     save(LS.stats, stats);
+    if (!silent) { try { vnSayAction('持续活动完成 · ' + og.label, '「' + og.label + '」完成了（' + og.durationMin + ' 分钟）。先輩：「……後輩と一緒だと、あっという間だね。」', [{ who: '先輩', text: '……後輩と一緒だと、あっという間だね。' }], null); } catch (e) {} }
     renderOngoingCard(); refreshStats();
     if (!silent) { try { setSenpaiActivity('喝红茶'); } catch (e) {} }
   }
@@ -1698,6 +1703,11 @@
     setDesire: function (v) { stats.desire = clampDesire(Number(v) || 0); save(LS.stats, stats); refreshStats(); return stats.desire; },
     orgasm: lustTryOrgasm, scheduleTick: scheduleLustTick, countdown: startLustCountdown
   };
+  window.YJSP_V310 = {
+    nextSteps: suggestNextSteps, runNextStep: runNextStep, renderNextSteps: renderNextSteps,
+    askLast: askAboutLastAction, synergy: outfitSceneSynergy, lastAction: function () { return stats.lastActionResult ? JSON.parse(JSON.stringify(stats.lastActionResult)) : null; },
+    finishSex: finishSexEvent, completeOngoing: completeOngoingActivity, ongoing: function () { return stats.ongoing; }
+  };
   window.YJSP_V39 = {
     health: modelHealthCheck, exportSave: exportSave, importSave: importSave, exportMap: exportMap, importMap: importMap,
     sanitizeSettings: sanitizeSettingsForExport
@@ -1856,7 +1866,13 @@
     alley: { w: 3.0, d: 2.6, h: 2.0, privacy: 'outdoor', indoor: false, crowd: 'none', secluded: true },
     vending: { w: 2.2, d: 1.8, h: 2.0, privacy: 'outdoor', indoor: false, crowd: 'sparse' },
     apartment: { w: 4.0, d: 3.4, h: 4.4, privacy: 'private', indoor: true, crowd: 'low' },
-    beach: { w: 6.2, d: 4.6, h: 0.4, privacy: 'outdoor', indoor: false, crowd: 'moderate' }
+    beach: { w: 6.2, d: 4.6, h: 0.4, privacy: 'outdoor', indoor: false, crowd: 'moderate' },
+    forest: { w: 5.6, d: 5.2, h: 3.4, privacy: 'outdoor', indoor: false, crowd: 'sparse', secluded: true },
+    mountain: { w: 7.0, d: 6.0, h: 6.5, privacy: 'outdoor', indoor: false, crowd: 'none', secluded: true },
+    livehouse: { w: 3.8, d: 3.4, h: 3.2, privacy: 'public', indoor: true, crowd: 'busy' },
+    record: { w: 3.0, d: 2.6, h: 2.8, privacy: 'public', indoor: true, crowd: 'moderate' },
+    vintage: { w: 3.0, d: 2.6, h: 2.8, privacy: 'public', indoor: true, crowd: 'moderate' },
+    theater: { w: 4.2, d: 3.6, h: 3.6, privacy: 'public', indoor: true, crowd: 'moderate' }
   };
   function defaultMapWorld() {
     var W = 7, H = 6;
@@ -1904,7 +1920,13 @@
       ['arcade_3', '复古游戏厅', 'arcade', '摆满老式街机的游戏厅。'],
       ['restroom_2', '车站公厕', 'restroom', '车站旁的公厕，也有隔音单间。'],
       ['onsen_2', '露天温泉', 'onsen', '能看见星星的露天温泉。'],
-      ['beach', '海滩', 'beach', '能看见海的沙滩，夏天适合穿比基尼；海风、浪花与冰镇汽水都在这里。']
+      ['beach', '海滩', 'beach', '能看见海的沙滩，夏天适合穿比基尼；海风、浪花与冰镇汽水都在这里。'],
+      ['forest', '下北沢の森', 'forest', '下北沢外缘的小森林，木漏れ日、鸟鸣与落叶小径；适合森林浴与安静地听风。'],
+      ['mountain', '茶沢山', 'mountain', '传说曾种满茶树的小山，登上山顶可以俯瞰下北沢的街区与远处海岸。'],
+      ['livehouse', '下北沢ライブハウス', 'livehouse', '下北沢是乐队与小剧场的街。这里有地下 Livehouse：霓虹灯、音箱墙与夜间演出，空气里都是弦音与汗水。'],
+      ['record', '下北沢レコード', 'record', '老牌唱片行，黑胶、CD 与独立厂牌堆到天花板；下北沢的音乐迷总在这里淘片。'],
+      ['vintage', '下北沢古着屋', 'vintage', '古着屋，旧乐队 T 恤、牛仔与军装外套挤满衣架，运气好能淘到绝版巡演衫。'],
+      ['theater', '下北沢小劇場', 'theater', '小剧场街・下北沢的代表性小剧场，木地板舞台、红丝绒座椅与后台狭长的走廊。']
     ];
     var locations = [], edges = [], idGrid = [];
     spec.forEach(function (row, idx) {
@@ -1926,7 +1948,7 @@
       }
     }
     // 斜向近道与特色连接
-    edges.push(['home', 'street_1'], ['cafe', 'street_1'], ['street_3', 'river'], ['school', 'park_3'], ['alley', 'shrine'], ['station', 'ramen'], ['park_2', 'gym'], ['river', 'shrine_2'], ['garden_2', 'street_7'], ['beach', 'street_7'], ['beach', 'river'], ['beach', 'onsen_2']);
+    edges.push(['home', 'street_1'], ['cafe', 'street_1'], ['street_3', 'river'], ['school', 'park_3'], ['alley', 'shrine'], ['station', 'ramen'], ['park_2', 'gym'], ['river', 'shrine_2'], ['garden_2', 'street_7'], ['beach', 'street_7'], ['beach', 'river'], ['beach', 'onsen_2'], ['forest', 'park_2'], ['forest', 'mountain'], ['mountain', 'onsen_2'], ['livehouse', 'station'], ['livehouse', 'record'], ['livehouse', 'theater'], ['record', 'vintage'], ['vintage', 'street_1'], ['theater', 'station_2']);
     return { version: 1, name: '下北沢・810 完整街区', updatedAt: Date.now(), current: 'home', locations: locations, edges: edges };
   }
   function mapValid(world) {
@@ -2214,6 +2236,33 @@
       { id: 'beach_sun', label: '沙滩垫上休息', activity: '晒太阳', mood: 9, desire: 8, favor: 2, event: 'sensitive' },
       { id: 'beach_photo', label: '给先輩拍照', activity: '晒太阳', mood: 7, desire: 4, favor: 4 }
     ],
+    forest: [
+      { id: 'forest_walk', label: '林间散步', activity: '森林浴', mood: 8, desire: 2, favor: 2 },
+      { id: 'forest_wind', label: '树下听风', activity: '森林浴', mood: 9, desire: 3, trust: 2 },
+      { id: 'forest_book', label: '用落叶做书签', activity: '森林浴', mood: 7, favor: 3, trust: 2 }
+    ],
+    mountain: [
+      { id: 'mountain_hike', label: '一起登山', activity: '登山', mood: 9, desire: 3, favor: 3 },
+      { id: 'mountain_view', label: '山顶看街景', activity: '登山', mood: 10, favor: 3, trust: 2 },
+      { id: 'mountain_shout', label: '对着山谷喊话', activity: '登山', mood: 9, desire: 2 }
+    ],
+    livehouse: [
+      { id: 'live_show', label: '看乐队演出', activity: '听音乐', mood: 10, desire: 3, favor: 3 },
+      { id: 'live_stage', label: '一起登台试音', activity: '听音乐', mood: 12, desire: 4, favor: 4 },
+      { id: 'live_bar', label: '在吧台喝气泡水', activity: '喝红茶', mood: 6, desire: 2 }
+    ],
+    record: [
+      { id: 'record_browse', label: '淘黑胶唱片', activity: '听音乐', mood: 8, favor: 2 },
+      { id: 'record_listen', label: '试听新唱片', activity: '听音乐', mood: 9, desire: 2, favor: 2 }
+    ],
+    vintage: [
+      { id: 'vintage_pick', label: '挑古着外套', activity: '挑礼物', mood: 7, favor: 2 },
+      { id: 'vintage_try', label: '试穿乐队 T 恤', activity: '挑礼物', mood: 8, desire: 3, possess: 1 }
+    ],
+    theater: [
+      { id: 'theater_show', label: '看小剧场演出', activity: '看电影', mood: 10, trust: 2, favor: 3 },
+      { id: 'theater_backstage', label: '后台探班', activity: '看电影', mood: 8, desire: 4, favor: 3 }
+    ],
     street: [
       { id: 'street_walk', label: '逛街', activity: '约会', mood: 6, desire: 2, favor: 2 },
       { id: 'street_snack', label: '买小吃', activity: '吃拉面', mood: 6, desire: 1, favor: 2 },
@@ -2302,6 +2351,16 @@
   ].forEach(function (a) {
     ACTIVITY_DIALOGUES[a[0]] = { id: a[0], title: a[1], ua: a[2], us: a[3], ut: a[4], sa: a[5], ss: a[6], st: a[7] };
   });
+  [
+    ['forest_walk','林间散步','踩着落叶走进林间的小路','先輩，小心树根。','阳光从树叶缝隙里落下来，她的侧脸很好看。','回过头，伸手让你牵住','……森の中、静かでいいね。後輩と歩くと、心まで落ち着くよ。','（手を繋いで歩きたいな。）'],
+    ['mountain_hike','一起登山','沿着茶沢山的石阶往上走','先輩，还走得动吗？我拉你。','山顶的风景一定值得。','喘了口气，还是把手放进你掌心','……ふふ、後輩に引っ張ってもらうの、悪くないかも。','（頂上まで一緒に。）'],
+    ['live_show','看乐队演出','在下北沢ライブハウス的台下跟着节奏摇晃','先輩，这个乐队好棒！','她随着鼓点轻轻点着脚尖。','凑到你耳边，声音盖过音箱','……下北沢の音、最高でしょ？後輩と来られてよかった。','（この街の音楽が好き。）'],
+    ['record_browse','淘黑胶唱片','在唱片行一格格翻着旧黑胶','先輩，这张是不是很难找？','她认真看封面的样子很迷人。','眼睛亮起来，把唱片递给你','……これ、名盤だよ！後輩、一緒に聴こう？','（趣味が合うと嬉しい。）'],
+    ['vintage_try','试穿乐队 T 恤','从古着衣架里抽出一件旧巡演 T 恤','先輩，这件好像很合你。','古着的布料上有岁月的味道。','比了比肩线，笑着看向你','……ちょっと大きいけど、後輩とお揃いならいいよ。','（二人で着たいな。）'],
+    ['theater_show','看小剧场演出','坐在小剧场的红丝绒座椅上等待开演','先輩，下北沢の小劇場、初めて来た。','舞台的灯光慢慢暗下来。','把节目单折好，轻声说','……小さい劇場なのに、すごく引き込まれるね。後輩、また来よう。','（この街らしい時間。）']
+  ].forEach(function (a) {
+    ACTIVITY_DIALOGUES[a[0]] = { id: a[0], title: a[1], ua: a[2], us: a[3], ut: a[4], sa: a[5], ss: a[6], st: a[7] };
+  });
   function renderActivityDialogueLines(title, lines) {
     var card = $('#activityDialogueCard'), tb = $('#activityDialogueTitle'), body = $('#activityDialogueBody');
     if (!card || !body) return;
@@ -2354,6 +2413,12 @@
         resultText += '（海滩比基尼契合：好感 +2 · 性欲 +2）';
         stats.desire = clampDesire((Number(stats.desire) || 0) + 2); addFavor(2);
       }
+      try {
+        var synLT = applySynergy(outfitSceneSynergy(cur && cur.type, a.id));
+        if (synLT) resultText += synLT;
+        if (a.event === 'sensitive') { try { lustOnSensitiveTouch('location'); } catch (e) {} }
+        setLastActionResult('location', a.id, placeName + ' · ' + a.label, resultText, { locId: cur && cur.id });
+      } catch (e) {}
       stats.lastLocationEvent = placeName + ' · ' + a.label;
       stats.stateAt = Date.now();
       var storyAtBefore = stats.lastStory ? Number(stats.lastStory.at) || 0 : 0;
@@ -2478,6 +2543,36 @@
       map3dBox(g, 1.1, 1.5, 0.1, 0x16142a, 0, 0.78, ad / 2 + 0.03);
       map3dBox(g, 0.65, 0.65, 0.1, 0xffd36e, -aw * 0.3, ah * 0.62, ad / 2 + 0.04, true);
       map3dBox(g, 0.65, 0.65, 0.1, 0xffd36e, aw * 0.3, ah * 0.62, ad / 2 + 0.04, true);
+    } else if (type === 'beach') {
+      map3dBox(g, w || 6.2, 0.12, d || 4.6, custom || 0xe8d39a, 0, 0.06, 0);
+      map3dCyl(g, 3.0, 3.0, 0.2, 0x4d9fc4, -0.6, 0.05, 1.9, 28);
+      map3dCyl(g, 3.2, 3.2, 0.06, 0xf4e6c0, -0.6, 0.16, 1.9, 28);
+      map3dCyl(g, 0.06, 0.06, 2.0, 0x8a5a3a, 1.7, 1.0, -0.6, 8);
+      map3dCyl(g, 1.15, 1.15, 0.22, 0xff6a5a, 1.7, 2.05, -0.6, 16);
+      map3dBox(g, 1.5, 0.12, 0.55, 0x4fc3d9, -1.4, 0.32, 0.8);
+      map3dSphere(g, 0.26, 0xffffff, -2.1, 0.3, -0.8);
+      map3dSphere(g, 0.2, 0xffd400, -2.1, 0.62, -0.8);
+    } else if (type === 'forest') {
+      map3dCyl(g, 2.6, 2.6, 0.12, custom || 0x4f7f52, 0, 0.06, 0, 24);
+      [[-1.3, -0.6, 1.0], [1.1, -1.0, 0.85], [-0.4, 1.1, 1.15], [1.4, 0.9, 0.9], [0.1, -0.1, 1.3], [-1.5, 1.0, 0.75]].forEach(function (p, i) {
+        map3dCyl(g, 0.12, 0.17, 1.35 + (i % 2) * 0.2, 0x6b4a32, p[0], 0.7, p[1], 8);
+        map3dSphere(g, p[2], i % 2 ? 0x3f7a4a : 0x4f8f59, p[0], 1.9 + (i % 3) * 0.18, p[1]);
+      });
+      map3dBox(g, 0.5, 0.16, 1.5, 0xb08a62, 0.4, 0.12, 0.6);
+    } else if (type === 'mountain') {
+      var mPeak = new THREE.Mesh(new THREE.ConeGeometry(3.0, 5.4, 9), map3dMat(custom || 0x6b7f6a)); mPeak.position.set(0, 2.7, 0); g.add(mPeak);
+      var mSnow = new THREE.Mesh(new THREE.ConeGeometry(1.05, 1.4, 9), map3dMat(0xeef3f6)); mSnow.position.set(0, 4.75, 0); g.add(mSnow);
+      [[-2.2, 0.9, 1.1], [2.0, 0.7, 0.9], [-1.9, -1.4, 0.95]].forEach(function (p, i) { map3dCyl(g, 0.1, 0.13, 0.9, 0x5d4633, p[0], 0.45, p[1], 6); map3dSphere(g, p[2], 0x3f7a4a, p[0], 1.25, p[1]); });
+      map3dBox(g, 0.7, 0.16, 1.7, 0xc7b08a, 0.9, 0.1, 1.7);
+    } else if (type === 'livehouse' || type === 'theater' || type === 'record' || type === 'vintage') {
+      var lw2 = w || 3.6, ld2 = d || 3.2, lh2 = h || 3.2;
+      var baseColor = type === 'livehouse' ? 0x2b2a4a : type === 'theater' ? 0x6b2f3a : type === 'vintage' ? 0x7a5a45 : 0x4d5a6a;
+      map3dBox(g, lw2, lh2, ld2, custom || baseColor, 0, lh2 / 2, 0);
+      map3dBox(g, lw2 + 0.25, 0.2, ld2 + 0.25, 0x1e1e2c, 0, lh2 + 0.1, 0);
+      map3dBox(g, lw2 * 0.72, 1.35, 0.1, type === 'livehouse' ? 0xff4fa3 : 0xffd36e, 0, lh2 * 0.55, ld2 / 2 + 0.04, true);
+      map3dBox(g, lw2 * 0.9, 0.34, 0.16, type === 'livehouse' ? 0x5fe8ff : 0xffd36e, 0, lh2 + 0.38, ld2 / 2 + 0.08, true);
+      if (type === 'livehouse') { [-1, 1].forEach(function (sx) { map3dCyl(g, 0.22, 0.22, 0.22, 0x15151d, sx * lw2 * 0.3, 0.34, ld2 / 2 + 0.4, 12); map3dCyl(g, 0.14, 0.14, 0.3, 0xff7ad9, sx * lw2 * 0.3, 0.36, ld2 / 2 + 0.68, 12, true); }); }
+      else { map3dBox(g, lw2 * 0.55, 0.75, 0.1, 0x1a1418, 0, 1.08, ld2 / 2 + 0.05); }
     } else if (type === 'park' || type === 'garden') {
       map3dCyl(g, 2.3, 2.3, 0.12, custom || 0x6fa86f, 0, 0.06, 0, 24);
       [[-1.1, 1.0], [0.9, -0.4], [1.3, 1.1]].forEach(function (p, idx) {
@@ -3647,7 +3742,14 @@
     gym: ['健身馆', '健身房', 'gym'],
     school: ['学校', '高校'],
     river: ['河堤', '河边', '河畔', '川沿い'],
-    vending: ['自动贩卖机', '贩卖机']
+    vending: ['自动贩卖机', '贩卖机'],
+    beach: ['海滩', '海边', '沙滩', '海辺'],
+    forest: ['森林', '树林', '森', '森林浴'],
+    mountain: ['山', '山顶', '茶沢山', '登山'],
+    livehouse: ['Livehouse', 'livehouse', 'ライブハウス', '乐队演出', '演出', '乐队'],
+    record: ['唱片店', '唱片行', 'レコード', '黑胶'],
+    vintage: ['古着屋', '古着店', '古着'],
+    theater: ['小剧场', '剧场', '劇場', '舞台']
   };
   var ACTION_VENUE = {
     pat: '@current', hand: '@current', hug: '@current', lean: '@current',
@@ -4464,6 +4566,11 @@
       var actLines = (stats.lastDialogue && stats.lastDialogue.lines) || [];
       vnSayAction(a.label, actText, actLines);
     } catch (e) {}
+    try {
+      var synGT = applySynergy(outfitSceneSynergy((mapCurrent() || {}).type, id));
+      if (synGT && out) out.textContent += synGT;
+      setLastActionResult('general', id, a.label, out ? out.textContent : a.label);
+    } catch (e) {}
     if (stats.desire >= 100 && !canIntimacy()) enterLustState();
     else if (stats.lust && canIntimacy()) { stats.lust = null; renderLustPanel(); }
     refreshStats(); renderLustPanel();
@@ -4661,6 +4768,7 @@
     addLog('GIFT', '送出「' + g.name + '」→ ' + parts.join(' · ') + (g.love ? ' · 心动礼物' : g.dislike ? ' · 轻浮物品' : '') + (decay < 1 ? ' · 重复减半' : ''));
     showGiftDialogue(g, g.line, parts.join(' · ') + (extraNote ? ' ' + extraNote : ''));
     toast('送出「' + g.name + '」：' + parts.join(' · '));
+    try { setLastActionResult('gift', id, g.name, '送出礼物「' + g.name + '」：' + parts.join(' · ')); } catch (e) {}
     refreshStats(); renderGiftCard();
     return { ok: true, favor: favorD, mood: moodD, given: gs.given, loved: gs.loved, decay: decay };
   }
@@ -5013,7 +5121,7 @@
       sa.textContent = (stats.sex && stats.sex.active) ? (an + ' · 粉色主题') : (an + (rem > 0 ? ' · 还剩 ' + rem + ' 分' : ''));
     }
     try { applyWeatherUI(); } catch (e) {}
-    try { renderFestivalUI(); renderDateExtras(); renderGiftExtras(); renderChatContext(); renderLustProgression(); } catch (e) {}
+    try { renderFestivalUI(); renderDateExtras(); renderGiftExtras(); renderChatContext(); renderLustProgression(); renderNextSteps(); } catch (e) {}
   }
 
   function rotateStatus() {
@@ -6975,8 +7083,8 @@
   /* ============================================================
    *  Gallery & avatar
    * ============================================================ */
-  var OUTFIT_CN = { casual: '常服', bikini: '比基尼', maid: '女仆', bunny: '兔女郎', kendo: '剑道', homewear: '宅家' };
-  var AVATAR_RE = /^(standee|event)_(casual|bikini|maid|bunny|kendo|homewear)$/;
+  var OUTFIT_CN = { casual: '常服', bikini: '比基尼', maid: '女仆', bunny: '兔女郎', kendo: '剑道', homewear: '宅家', yukata: '温泉浴衣' };
+  var AVATAR_RE = /^(standee|event)_(casual|bikini|maid|bunny|kendo|homewear|yukata)$/;
   var GALLERY_DATA = {
     standee: [
       { id: 'casual', name: '常服 · 第四章配色', sub: '白 T ISLANDERS + 茶棕短裤', img: 'gallery/standee_casual.webp', desc: '白色短袖 T 恤（胸前黑色弧形 ISLANDERS 字样）+ 茶棕色短裤 + 白/棕运动鞋 + 米白挎包；黑色短碎发 + 柠檬黄运动发带；站姿比耶插兜，俏皮元气微笑。' },
@@ -6984,7 +7092,8 @@
       { id: 'maid', name: '女仆 · 黑白洛丽塔', sub: '包裹多 + 白色蕾丝大领 + 中跟玛丽珍', img: 'gallery/standee_maid.webp', desc: '黑白洛丽塔女仆装（黑色泡泡长袖、白色蕾丝荷叶边大领、白围裙、过膝黑长裙双层白蕾丝、白过膝袜、黑色中跟玛丽珍）；黑白短发波波头 + 黑白蝴蝶结；元气飒爽站姿提裙。' },
       { id: 'bunny', name: '兔女郎 · 全黑', sub: '黑亮面礼服 + 黑兔耳 + 黑丝高跟', img: 'gallery/standee_bunny.webp', desc: '全黑兔女郎造型（黑色亮面燕尾短礼服、白领结、黑兔耳、黑色连裤袜、黑色高跟鞋）；侧分黑色微卷短 bob；一手叉腰一手扶兔耳，俏皮微笑。' },
       { id: 'kendo', name: '剑道 · 场外实训', sub: '户外装备 + 亮橙马甲 + 黄绿帽', img: 'gallery/standee_kendo.webp', desc: '深蓝剑道服与袴 + 亮橙防风马甲、青绿长袖罩衫、黄绿遮阳帽 + 粉头巾、亮黄背包、蓝色水壶、白色护手（深蓝护腕）、足袋 + 白/灰带橙运动鞋；黑色短发；持竹刀站姿。' },
-      { id: 'homewear', name: '宅家 · 毛绒连体衣', sub: '奶油白连帽 + 长拉链 + 鞋衣一体粗跟靴', img: 'gallery/standee_homewear.webp', desc: '奶油白一体式毛茸茸连帽连体衣（长拉链领口到裆部、连体粗跟短靴与衣服一体、只露脸和手、松垮但凸显身材、无内衣）；蓬松微乱黑色短 bob + 呆毛 + 兜帽；站姿一手叉腰一手轻拉兜帽，慵懒微笑。' }
+      { id: 'homewear', name: '宅家 · 毛绒连体衣', sub: '奶油白连帽 + 长拉链 + 鞋衣一体粗跟靴', img: 'gallery/standee_homewear.webp', desc: '奶油白一体式毛茸茸连帽连体衣（长拉链领口到裆部、连体粗跟短靴与衣服一体、只露脸和手、松垮但凸显身材、无内衣）；蓬松微乱黑色短 bob + 呆毛 + 兜帽；站姿一手叉腰一手轻拉兜帽，慵懒微笑。' },
+      { id: 'yukata', name: '浴衣 · 温泉旅馆', sub: '浅蓝底白花 + 深蓝腰带 + 丸子头', img: 'gallery/standee_yukata.webp', desc: '温泉旅馆的浅蓝底白色小花纹浴衣，腰系深蓝带子，头发盘成丸子头配白色发饰，赤脚木屐；一手轻提袖口，温柔元气微笑。与海边的比基尼区分开。' }
     ],
     event: [
       { id: 'casual', name: '放学路上的偶遇', sub: '傍晚街角 · 中景略低 · 动', img: 'gallery/event_casual.webp', desc: '第四章配色常服（白 T ISLANDERS + 茶棕短裤 + 白/棕运动鞋 + 米白挎包），黑短发 + 柠檬黄运动发带；夕阳街角回头挥手，活力满满。' },
@@ -6992,12 +7101,13 @@
       { id: 'maid', name: '午后的茶会', sub: '洋馆窗边下午茶 · 元气飒爽', img: 'gallery/event_maid.webp', desc: '黑白洛丽塔女仆装包裹多 + 黑色中跟玛丽珍；笔直站定、一手叉腰一手利落提裙，元气飒爽爽朗笑。' },
       { id: 'bunny', name: '夜晚的舞台', sub: '仰拍中近景 · 舞台聚光灯与霓虹 · 动', img: 'gallery/event_bunny.webp', desc: '全黑兔女郎礼服 + 白领结、黑兔耳、黑丝高跟鞋；一手扶兔耳一手叉腰的舞台 pose。' },
       { id: 'kendo', name: '场外实训', sub: '广角略低 · 山林训练场 · 动', img: 'gallery/event_kendo.webp', desc: '深蓝剑道服 + 亮橙马甲/青绿罩衫/黄绿帽粉头巾/背包/水壶/白色护手/户外鞋；挥竹刀，动感广角。' },
-      { id: 'homewear', name: '慵懒的午后', sub: '略俯中近景 · 客厅沙发 · 静', img: 'gallery/event_homewear.webp', desc: '斜倚米色沙发、双腿舒展、连体粗跟靴完整入画；奶油白毛绒连帽连体衣（长拉链领口到裆、只露脸手）；热饮曲奇、杂志与绿植。' }
+      { id: 'homewear', name: '慵懒的午后', sub: '略俯中近景 · 客厅沙发 · 静', img: 'gallery/event_homewear.webp', desc: '斜倚米色沙发、双腿舒展、连体粗跟靴完整入画；奶油白毛绒连帽连体衣（长拉链领口到裆、只露脸手）；热饮曲奇、杂志与绿植。' },
+      { id: 'yukata', name: '温泉旅馆的傍晚', sub: '暖光 · 木质露台与灯笼 · 浴衣', img: 'gallery/event_yukata.webp', desc: '浅蓝底白花浴衣与深蓝腰带、丸子头；温泉旅馆暖色灯笼与木质露台氛围，远处白雾温泉，回眸微笑。' }
     ],
     avatar: []
   };
   ['standee', 'event'].forEach(function (kind) {
-    ['casual', 'bikini', 'maid', 'bunny', 'kendo', 'homewear'].forEach(function (n) {
+    ['casual', 'bikini', 'maid', 'bunny', 'kendo', 'homewear', 'yukata'].forEach(function (n) {
       var id = kind + '_' + n;
       GALLERY_DATA.avatar.push({
         id: id,
@@ -7020,7 +7130,8 @@
     maid: { name: '女仆装', typeLabel: '服务', desc: '黑白洛丽塔女仆装，利落又可爱', scenes: '红茶馆 / 茶会 / 用餐', perMin: { mood: 0.1, trust: 0.12, desire: 0.05 }, switchFx: { mood: 3, trust: 3 }, mods: { mood: 1.05, desire: 1, trust: 1.2, possess: 1, energy: 1 } },
     bunny: { name: '兔女郎', typeLabel: '夜场', desc: '全黑亮面兔女郎礼服，夜场与私密场合', scenes: '夜晚 / Love Hotel / 做爱', perMin: { mood: 0.06, desire: 0.28, possess: 0.1 }, switchFx: { mood: 2, desire: 6, possess: 3 }, mods: { mood: 1, desire: 1.25, trust: 1, possess: 1.15, energy: 1 } },
     kendo: { name: '剑道服', typeLabel: '运动', desc: '深蓝剑道服与竹刀，飒爽利落', scenes: '健身馆 / 学校 / 神社 / 户外', perMin: { mood: 0.06, trust: 0.06, energy: 0.18 }, switchFx: { mood: 2, trust: 2, energy: 4 }, mods: { mood: 1, desire: 1, trust: 1.05, possess: 1, energy: 0.8 } },
-    homewear: { name: '宅家连体衣', typeLabel: '居家', desc: '奶油白毛绒连帽连体衣，内里不穿内衣裤，前襟一条拉链可以从领口一下拉到底；慵懒放松又充满危险的距离感', scenes: '自宅 / 公寓 / 休息', zip: true, perMin: { mood: 0.18, trust: 0.08, energy: 0.06, desire: 0.14, possess: 0.04 }, switchFx: { mood: 3, trust: 2, energy: 2 }, mods: { mood: 1.15, desire: 1.15, trust: 1.1, possess: 1.1, energy: 1 } }
+    homewear: { name: '宅家连体衣', typeLabel: '居家', desc: '奶油白毛绒连帽连体衣，内里不穿内衣裤，前襟一条拉链可以从领口一下拉到底；慵懒放松又充满危险的距离感', scenes: '自宅 / 公寓 / 休息', zip: true, perMin: { mood: 0.18, trust: 0.08, energy: 0.06, desire: 0.14, possess: 0.04 }, switchFx: { mood: 3, trust: 2, energy: 2 }, mods: { mood: 1.15, desire: 1.15, trust: 1.1, possess: 1.1, energy: 1 } },
+    yukata: { name: '温泉浴衣', typeLabel: '和风', desc: '浅蓝底白色小花纹的温泉旅馆浴衣，深蓝腰带，头发盘成丸子头配白色发饰；木屐与袖口间露出的小臂，和海边比基尼是两种风情', scenes: '温泉旅馆 / 露天温泉 / 夏日祭', perMin: { mood: 0.16, trust: 0.1, desire: 0.08, energy: 0.05 }, switchFx: { mood: 3, trust: 2, desire: 2, energy: 1 }, mods: { mood: 1.1, trust: 1.15, desire: 1.08, possess: 1.05, energy: 1 } }
   };
   var OUTFIT_KIND_LABEL = { standee: '立绘版', event: '场景版' };
   function outfitPartsOf(id) { var m = /^(standee|event)_([a-z]+)$/.exec(String(id || '')); return m ? { kind: m[1], outfit: m[2] } : null; }
@@ -7132,16 +7243,17 @@
     var dating = !!(stats.date && stats.date.active);
     var outfit = 'casual', kind = 'standee';
     if (sexOn || type === 'lovehotel') { outfit = 'bunny'; kind = 'event'; }
-    else if (type === 'beach' || type === 'onsen' || /泡温泉/.test(act)) { outfit = 'bikini'; kind = 'event'; }
+    else if (type === 'beach') { outfit = 'bikini'; kind = 'event'; }
+    else if (type === 'onsen' || /泡温泉/.test(act)) { outfit = 'yukata'; kind = 'event'; }
     else if (type === 'gym' || type === 'school' || type === 'shrine' || /健身/.test(act)) { outfit = 'kendo'; kind = 'event'; }
     else if (type === 'home' || type === 'apartment' || type === 'restroom') {
       outfit = /0721/.test(act) ? 'bunny' : 'homewear';
       kind = (/0721/.test(act) || (dating && type !== 'home')) ? 'event' : 'standee';
     }
     else if (type === 'cafe') { outfit = 'maid'; kind = 'event'; }
-    else if (type === 'park' || type === 'street' || type === 'arcade' || type === 'station' || type === 'shop' || type === 'ramen' || type === 'bookstore' || type === 'river' || type === 'alley' || type === 'vending') {
+    else if (type === 'park' || type === 'street' || type === 'arcade' || type === 'station' || type === 'shop' || type === 'ramen' || type === 'bookstore' || type === 'river' || type === 'alley' || type === 'vending' || type === 'forest' || type === 'mountain' || type === 'livehouse' || type === 'record' || type === 'vintage' || type === 'theater') {
       outfit = 'casual'; kind = 'event';
-      var outdoor = (type === 'park' || type === 'street' || type === 'river' || type === 'alley' || type === 'vending');
+      var outdoor = (type === 'park' || type === 'street' || type === 'river' || type === 'alley' || type === 'vending' || type === 'forest' || type === 'mountain');
       if (outdoor && w.id === 'heat') outfit = 'bikini';
       if (outdoor && (w.id === 'snow' || w.id === 'cold' || w.id === 'wind')) outfit = 'kendo';
     } else { outfit = 'casual'; kind = dating ? 'event' : 'standee'; }
@@ -8913,7 +9025,7 @@
     try { if (Bridge && typeof Bridge.systemInfo === 'function') info = JSON.parse(Bridge.systemInfo() || '{}'); } catch (e) {}
     var rows = [];
     rows.push('== 810 IKSG · Volcano 监督快照 ==');
-    rows.push('version 3.9.0 · pid ' + (info.pid != null ? info.pid : '?') + ' · uptime ' + fmtDur(info.uptimeMs));
+    rows.push('version 3.10.0 · pid ' + (info.pid != null ? info.pid : '?') + ' · uptime ' + fmtDur(info.uptimeMs));
     rows.push('页面 ' + currentTab + ' / ' + toolsMode + ' · ' + (document.hidden ? '后台' : '前台'));
     rows.push('内存 PSS ' + (info.pssKb ? (Math.round(info.pssKb / 102.4) / 10) + ' MB' : '—') + ' · 系统可用 ' + (info.memAvail ? fmtBytes(info.memAvail) + ' / ' + fmtBytes(info.memTotal) : '—'));
     rows.push('线程 ' + (info.threadCount != null ? info.threadCount : '?') + ' · CPU ' + (info.cpus || '?') + ' 核');
@@ -9959,7 +10071,7 @@
     });
     var mrb = $('#btnMapRebuildDefault');
     if (mrb) mrb.addEventListener('click', function () {
-      openModal('重建默认地图', '将清空当前本地地图（810-map 的分块与烘焙文件），按当前版本重新生成 43 地点的默认下北沢地图并 AOT 烘焙。自定义地图改动会被覆盖；确定重建吗？', '重建', function () {
+      openModal('重建默认地图', '将清空当前本地地图（810-map 的分块与烘焙文件），按当前版本重新生成 49 地点的默认下北沢地图并 AOT 烘焙。自定义地图改动会被覆盖；确定重建吗？', '重建', function () {
         var r = rebuildDefaultMapWorld();
         if (r.ok) toast('默认地图已重建：' + r.locations + ' 地点 / ' + r.chunks + ' 区块 / 烘焙 ' + r.baked);
         else toast('重建失败：' + (r.error || '未知原因'));
@@ -10138,7 +10250,7 @@
   /* ============================================================
    *  First-boot local compile (non-skippable onboarding)
    * ============================================================ */
-  var APP_VERSION = '3.9.0';
+  var APP_VERSION = '3.10.0';
   var ONBOARD_KEY = 'yjsp.onboard.v1';
   var COMPILE_PENDING_KEY = 'yjsp.compile.pending';
   var ADULT_PACK = null;
@@ -10550,7 +10662,7 @@
   var FESTIVAL_DEFS = [
     { id:'newyear', name:'初诣', dates:['01-01','01-02','01-03'], outfit:'standee_kendo', title:'初诣 · 新年参拜', desc:'到神社参拜、抽一支签，给新的一年讨个好彩头。', giftName:'初诣御守', giftFx:{ mood:6, favor:20, trust:4 }, dateText:'初诣的钟声里，先輩把绘马递给你，踮脚把它挂到最高的位置。', dateFx:{ favor:40, mood:8, trust:4 }, omikuji:true },
     { id:'valentine', name:'情人节', dates:['02-14'], outfit:'event_maid', title:'情人节 · 本命巧克力', desc:'先輩嘴上说不在意，其实从早上就在等你的巧克力。', giftName:'本命巧克力', giftFx:{ mood:10, favor:30, trust:4, desire:4 }, dateText:'情人节的街道上飘着可可香，先輩接过巧克力时耳朵有点红。', dateFx:{ favor:40, mood:10, desire:5 } },
-    { id:'summerfest', name:'夏日祭', dates:['07-20','07-21','08-15'], outfit:'event_bikini', title:'夏日祭 · 夜摊与烟花', desc:'浴衣、苹果糖、捞金鱼，还有最后一起看的烟花。', giftName:'祭典团扇', giftFx:{ mood:8, favor:18, trust:2 }, dateText:'夏日祭的灯笼一排排亮起，先輩在烟花下轻轻靠住你的肩。', dateFx:{ favor:40, mood:10, trust:3 } },
+    { id:'summerfest', name:'夏日祭', dates:['07-20','07-21','08-15'], outfit:'event_yukata', title:'夏日祭 · 夜摊与烟花', desc:'浴衣、苹果糖、捞金鱼，还有最后一起看的烟花。', giftName:'祭典团扇', giftFx:{ mood:8, favor:18, trust:2 }, dateText:'夏日祭的灯笼一排排亮起，先輩在烟花下轻轻靠住你的肩。', dateFx:{ favor:40, mood:10, trust:3 } },
     { id:'birthday', name:'先輩生日', dates:['08-10'], outfit:'event_homewear', title:'先輩生日 · 810', desc:'今天是先輩的生日——把蛋糕和一句「おめでとう」一起送给她。', giftName:'生日蛋糕', giftFx:{ mood:14, favor:35, trust:5, possess:2 }, dateText:'蛋糕上的烛光映着先輩有点害羞的脸，她闭上眼许了很久的愿。', dateFx:{ favor:45, mood:12, trust:5 } },
     { id:'christmas', name:'圣诞夜', dates:['12-24','12-25'], outfit:'standee_homewear', title:'圣诞夜 · 两个人的房间', desc:'街上都是灯饰，先輩把围巾分给你一半。', giftName:'圣诞蛋糕', giftFx:{ mood:12, favor:28, trust:4 }, dateText:'圣诞树的小灯一闪一闪，先輩把热可可推到你手边。', dateFx:{ favor:40, mood:10, trust:4 } }
   ];
@@ -10714,6 +10826,7 @@
     unlockAchievement('date_route');
     var finalText = lastText + '\n\n全部 ' + (stops || []).length + ' 站走完：' + names + '。先輩在最后一站回头看着你笑：「……今日は本当に楽しかった。また今度も、後輩の計画を聞かせてね。」\n（行程完成奖励：好感 +120 · 心情 +10 · 信赖 +5 · 占有欲 +3 · 零花钱 +400）' + '\n（约会评价：' + rating + ' · ' + score + ' 分 · 分支 ' + branches.length + ' 次 · 天气改道 ' + reroutes + ' 次 · ' + (nightEscort ? '夜间送回家' : '白天告别') + '）';
     showStory('行程完成 · 约会大成功', finalText);
+    try { setLastActionResult('date', 'date', '约会完成', finalText); } catch (e) {}
     addLog('DATE', '约会行程全部完成：' + names + '（好感 +120 · 零花钱 +400 · 评价 ' + rating + ' / ' + score + ' 分）');
     toast('约会行程全部完成：好感 +120 · 零花钱 +400 · 评价 ' + rating);
     if (!Array.isArray(stats.dateMemories)) stats.dateMemories = [];
@@ -11301,6 +11414,142 @@
     var mi = $('#btnMapImport'); if (mi && !mi.__dt) { mi.__dt = true; mi.addEventListener('click', function () { var ta = $('#saveIoText'); var r = importMap(ta ? ta.value : ''); if (!r.ok) toast('地图导入失败：' + r.error); else toast('地图已导入'); }); }
     var mh = $('#btnModelHealth'); if (mh && !mh.__dt) { mh.__dt = true; mh.addEventListener('click', function () { if (mh.disabled) return; mh.disabled = true; var old = mh.textContent; mh.textContent = '检查中…'; modelHealthCheck().then(function () { mh.disabled = false; mh.textContent = old; }, function () { mh.disabled = false; mh.textContent = old; }); }); }
   }
+  /* ============================================================
+   *  3.10.0: interaction flow — next steps, action follow-ups, outfit synergy
+   * ============================================================ */
+  function setLastActionResult(source, id, label, text, extra) {
+    stats.lastActionResult = Object.assign({ at: Date.now(), source: source, id: id, label: label, text: String(text || '').slice(0, 500) }, extra || {});
+    save(LS.stats, stats);
+  }
+  function outfitSceneSynergy(locType, actionId) {
+    var cur = currentAvatarId(), outfit = (outfitPartsOf(cur) || {}).outfit || 'casual';
+    if (outfit === 'casual' || !locType) return null;
+    var map = {
+      homewear: { types: ['home', 'apartment'], label: '宅家连体衣', fx: { mood: 1, desire: 2 }, text: '居家放松，拉链就在手边' },
+      maid: { types: ['cafe'], label: '女仆装', fx: { mood: 2, trust: 2 }, text: '红茶馆里的女仆装格外合拍' },
+      kendo: { types: ['gym', 'school', 'shrine'], label: '剑道服', fx: { energy: 2, trust: 2 }, text: '运动与修行场合恰到好处' },
+      bikini: { types: ['beach', 'onsen'], label: '比基尼', fx: { mood: 2, desire: 2 }, text: '水边与阳光正好' },
+      bunny: { types: ['lovehotel'], label: '兔女郎', fx: { desire: 2, favor: 1 }, text: 'Love Hotel 的兔女郎正合适' },
+      yukata: { types: ['onsen'], label: '温泉浴衣', fx: { mood: 2, trust: 2 }, text: '温泉旅馆的浴衣最合适' }
+    };
+    var sy = map[outfit]; if (!sy || sy.types.indexOf(locType) < 0) return null;
+    return { outfit: outfit, label: sy.label, fx: sy.fx, text: sy.text };
+  }
+  function applySynergy(sy) {
+    if (!sy) return '';
+    var fx = sy.fx || {}, parts = [];
+    if (fx.favor) { addFavor(fx.favor); parts.push('好感 +' + fx.favor); }
+    if (fx.mood) { stats.mood = clampState((Number(stats.mood) || 0) + fx.mood); parts.push('心情 +' + fx.mood); }
+    if (fx.trust) { stats.trust = Math.min(100, (Number(stats.trust) || 0) + fx.trust); parts.push('信赖 +' + fx.trust); }
+    if (fx.desire) { stats.desire = clampDesire((Number(stats.desire) || 0) + fx.desire); parts.push('性欲 +' + fx.desire); }
+    if (fx.energy) { stats.energy = Math.max(0, Math.min(100, (Number(stats.energy) || 0) + fx.energy)); parts.push('精力 +' + fx.energy); }
+    save(LS.stats, stats);
+    try { addLog('OUTFIT', '服装契合 · ' + sy.label + '：' + sy.text + ' · ' + parts.join(' · ')); } catch (e) {}
+    return '（服装契合 · ' + sy.label + '：' + sy.text + ' · ' + parts.join(' · ') + '）';
+  }
+  function askAboutLastAction() {
+    var la = stats.lastActionResult, locName = mapCurrent() ? mapCurrent().name : '街角';
+    if (!la) {
+      pushContextChat('先輩、今何してる？', '今は' + locName + 'で' + activityDisplayName(stats.activity) + 'してるよ。', '现在在' + locName + activityDisplayName(stats.activity) + '哦。');
+      addFavor(1); save(LS.stats, stats); refreshStats();
+      return { ok: true, generic: true };
+    }
+    var map = {
+      general: { u: '先輩、さっきの「' + la.label + '」……気持ちよかった？', jp: '……っ、後輩、そんなこと聞くんだ。悪くないよ。もう一回してもいいけど？', zh: '……后辈居然问这种事。感觉不错哦，再来一次也可以？' },
+      location: { u: '先輩、「' + la.label + '」楽しかった？', jp: 'うん、' + la.label + '、後輩と一緒だと楽しいね。次はどこ行く？', zh: '嗯，' + la.label + '，和后辈一起很开心。下次去哪里？' },
+      ongoing: { u: '先輩、「' + la.label + '」お疲れさま。', jp: '……ありがと、後輩。まだ余韻が残ってるよ。次は何しようか？', zh: '……谢谢后辈。余韵还在呢，接下来做什么？' },
+      date: { u: '先輩、デート楽しかった？', jp: '……あたりまえでしょ。後輩と一緒なんだから。', zh: '……那还用说。因为是和后辈一起嘛。' },
+      gift: { u: '先輩、プレゼント気に入った？', jp: 'うん、大事にするね。後輩が選んでくれたものだから。', zh: '嗯，会好好珍惜的。因为是后辈选的。' },
+      sex: { u: '先輩、さっきは……よかった？', jp: '……もう、後輩ったら。……よかったよ。少し休んだら、またね。', zh: '……真是的，后辈。……很舒服哦。休息一会儿再说吧。' }
+    };
+    var t = map[la.source] || map.general;
+    pushContextChat(t.u, t.jp, t.zh);
+    addFavor(1); save(LS.stats, stats); refreshStats();
+    return { ok: true, source: la.source, label: la.label };
+  }
+  function suggestNextSteps() {
+    var out = [], lp = lustPlayState();
+    if (lp.state === 'pleading') {
+      out.push({ id: 'lust_yes', label: '同意，继续往下做', kind: 'lust_yes' });
+      out.push({ id: 'lust_no', label: '先让她休息', kind: 'lust_no' });
+    } else if (lp.state === 'orgasming' || lp.state === 'resting') {
+      out.push({ id: 'lust_gentle', label: '轻柔爱抚 · 5 分', kind: 'lust', action: 'gentle_caress' });
+    }
+    if (stats.date && stats.date.active) {
+      out.push({ id: 'date_next', label: '前往下一站', kind: 'date_next' });
+      out.push({ id: 'date_end', label: '结束约会', kind: 'date_end' });
+    } else if (stats.ongoing) {
+      out.push({ id: 'chat_join', label: '陪她继续' + stats.ongoing.label, kind: 'chat_join' });
+      out.push({ id: 'chat_ask', label: '聊聊现在', kind: 'chat_ask' });
+    } else if (!out.length) {
+      var rec = chatRecommendedActivity();
+      out.push({ id: 'chat_invite', label: '邀请' + rec.label, kind: 'chat_invite' });
+      out.push({ id: 'date_open', label: '规划 / 开始约会', kind: 'date_open' });
+      out.push({ id: 'map_open', label: '去地图逛逛', kind: 'map_open' });
+    }
+    var f = currentFestival().def;
+    if (f && sexAllowedNow()) {
+      var fs = festivalState();
+      if (!fs.s.giftClaimed) out.push({ id: 'fest_gift', label: '领取' + f.giftName, kind: 'fest_gift' });
+      if (!fs.s.dateDone) out.push({ id: 'fest_date', label: f.name + '限定约会', kind: 'fest_date' });
+    }
+    if (lp.instantUnlocked && lp.state === 'idle' && sexAllowedNow()) {
+      lustUnlockedActions(Date.now()).slice(0, 2).forEach(function (a) { out.push({ id: 'lust_' + a.id, label: a.label + ' · 持续', kind: 'lust', action: a.id }); });
+    }
+    if (stats.lastActionResult && Date.now() - (stats.lastActionResult.at || 0) < 20 * 60000) {
+      out.unshift({ id: 'ask_last', label: '聊聊刚才的「' + stats.lastActionResult.label + '」', kind: 'ask_last' });
+    }
+    out.push({ id: 'gift_open', label: '去礼物店', kind: 'gift_open' });
+    return out.slice(0, 5);
+  }
+  function runNextStep(step) {
+    if (!step) return { ok: false };
+    if (step.kind === 'lust_yes') return lustRespondContinue(true);
+    if (step.kind === 'lust_no') return lustRespondContinue(false);
+    if (step.kind === 'lust') return lustStart(step.action);
+    if (step.kind === 'date_next') { dateGoNextStop(); return { ok: true }; }
+    if (step.kind === 'date_end') { endDate(); return { ok: true }; }
+    if (step.kind === 'chat_join') return handleChatContextAction('join');
+    if (step.kind === 'chat_ask') return handleChatContextAction('ask');
+    if (step.kind === 'chat_invite') return handleChatContextAction('invite');
+    if (step.kind === 'date_open') {
+      if (localMap && !(Array.isArray(stats.datePlan) && stats.datePlan.length >= 2)) { try { autoPlanDateStops(); } catch (e) {} }
+      try { if (!localMap) toast('本地地图尚未建设'); else if (stats.date && stats.date.active) toast('已经在约会中'); else startDate(); } catch (e) {}
+      return { ok: true };
+    }
+    if (step.kind === 'fest_gift') return claimFestivalGift();
+    if (step.kind === 'fest_date') return startFestivalDate();
+    if (step.kind === 'ask_last') return askAboutLastAction();
+    if (step.kind === 'map_open') { try { switchTab('map'); } catch (e) {} return { ok: true }; }
+    if (step.kind === 'gift_open') { var g = $('#giftCard'); if (g && g.scrollIntoView) { try { g.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {} } return { ok: true }; }
+    return { ok: false };
+  }
+  function renderNextSteps() {
+    try {
+      var card = $('#nextStepsCard'); if (!card) return;
+      var steps = suggestNextSteps(), box = $('#nextStepsActions'), hint = $('#nextStepsHint'), text = $('#nextStepsText');
+      var lp = lustPlayState();
+      var st = (stats.date && stats.date.active) ? '约会中' : stats.ongoing ? ('进行中：' + stats.ongoing.label) : '空闲';
+      if (hint) hint.textContent = st + ' · 推荐 ' + steps.length + ' 项';
+      if (text) {
+        var parts = [];
+        if (stats.date && stats.date.active) parts.push('约会 ' + (Number(stats.date.index) || 0) + '/' + ((stats.date.stops || []).length) + ' 站');
+        if (stats.ongoing) parts.push('持续活动：' + stats.ongoing.label);
+        if (lp.state !== 'idle') parts.push('性欲阶段：' + ({ orgasming: '高潮中', resting: '余韵休息', pleading: '等待回应' }[lp.state] || lp.state));
+        if (stats.lastOngoingDone) parts.push('上次完成：' + stats.lastOngoingDone.label);
+        if (stats.lastActionResult) parts.push('最近行动：' + stats.lastActionResult.label);
+        parts.push(stats.lastHealth ? ('模型健康：' + (stats.lastHealth.ok ? '通过 ' + stats.lastHealth.latencyMs + 'ms' : '失败')) : '模型健康：未检测');
+        text.textContent = parts.join(' · ');
+      }
+      if (!box) return;
+      box.innerHTML = '';
+      steps.forEach(function (s) {
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'btn small ' + ((s.kind === 'lust_yes' || s.kind === 'gift_open' || s.kind === 'map_open' || s.kind === 'chat_ask') ? '' : 'y'); b.setAttribute('data-next-step', s.kind); b.setAttribute('data-step-id', s.id); b.textContent = s.label;
+        b.addEventListener('click', function () { runNextStep(s); try { renderNextSteps(); } catch (e) {} });
+        box.appendChild(b);
+      });
+    } catch (e) {}
+  }
   function init() {
     try { setupResourceAndMapViews(); } catch (e) {}
     applySettings();
@@ -11380,7 +11629,7 @@
     setInterval(function () { var dd = null; try { dd = refreshDaily(false); } catch (e) {} if (dd && dd.changed) { try { renderGiftCard(); refreshStats(); } catch (e) {} } }, 60000);
     setTimeout(checkSchedules, 2500);
     buildBuiltin();
-    addLog('APP', '810 IKSG 3.9.0 初始化完成 · 模型健康检查 / 存档与地图导入导出 / 性欲阶段倒计时与自动切换就绪');
+    addLog('APP', '810 IKSG 3.10.0 初始化完成 · 下一步建议卡 / 行动回溯聊天 / 服装场景契合 / 地点敏感解锁 / 持续活动与做爱收尾衔接就绪');
 
     if (settings.notify && Bridge && Bridge.notifyLine) {
       setTimeout(function () {

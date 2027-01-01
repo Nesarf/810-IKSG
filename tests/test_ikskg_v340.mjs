@@ -19,7 +19,7 @@ async function make(seed){
     window.__map = load('__map', {}); window.__bin = load('__bin', {});
     function persist(){ try{ localStorage.setItem('__map', JSON.stringify(window.__map)); localStorage.setItem('__bin', JSON.stringify(window.__bin)); }catch(e){} }
     const todayS=(()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();})();
-    localStorage.setItem('yjsp.onboard.v1','done'); localStorage.setItem('yjsp.app.version', seed.appVersion||'3.9.0');
+    localStorage.setItem('yjsp.onboard.v1','done'); localStorage.setItem('yjsp.app.version', seed.appVersion||'3.10.0');
     var st=Object.assign({}, seed.stats||{}); st.day=todayS; st.dailyDay=todayS; st.stateAt=Date.now(); st.activityUntil=Date.now()+1800000; st.autoNextAt=Date.now()+3600000; st.activitySetAt=0;
     if(st.senpaiLocId===undefined) st.senpaiLocId='home';
     localStorage.setItem('yjsp.stats.v1', JSON.stringify(st));
@@ -265,9 +265,9 @@ const worldCurrent=(page)=>page.evaluate(()=>{ try { return JSON.parse(window.__
     var a={keys:Object.keys(window.__map),bin:Object.keys(window.__bin)};
     return {r:r,b:b,a:a,info:JSON.parse(window.YJSP_MAP_SDK.handle({op:'info'})),state:window.YJSP_V34.state(),hasBtn:!!document.querySelector('#btnMapRebuildDefault')};
   });
-  check('before rebuild: 13 chunks', rb.b.keys.filter(k=>k.indexOf('chunks/')===0).length===13, {chunks:rb.b.keys.filter(k=>k.indexOf('chunks/')===0).length,baked:rb.b.bin.length});
-  check('rebuild_default_map returns 43 locations / 1 chunk / 1 baked', rb.r.ok && rb.r.locations===43 && rb.r.chunks===1 && rb.r.baked===1, rb.r);
-  check('info after rebuild: 43 locations, 1 chunk, 1 baked (GMB)', rb.info.totalLocations===43 && rb.info.chunks===1 && rb.info.bakedChunks===1 && rb.info.current==='home', {total:rb.info.totalLocations,chunks:rb.info.chunks,baked:rb.info.bakedChunks,current:rb.info.current});
+  check('before rebuild: 16 chunks', rb.b.keys.filter(k=>k.indexOf('chunks/')===0).length===16, {chunks:rb.b.keys.filter(k=>k.indexOf('chunks/')===0).length,baked:rb.b.bin.length});
+  check('rebuild_default_map returns 49 locations / 1 chunk / 1 baked', rb.r.ok && rb.r.locations===49 && rb.r.chunks===1 && rb.r.baked===1, rb.r);
+  check('info after rebuild: 49 locations, 1 chunk, 1 baked (GMB)', rb.info.totalLocations===49 && rb.info.chunks===1 && rb.info.bakedChunks===1 && rb.info.current==='home', {total:rb.info.totalLocations,chunks:rb.info.chunks,baked:rb.info.bakedChunks,current:rb.info.current});
   check('old chunk/baked files removed, new ones present', rb.a.keys.filter(k=>k.indexOf('chunks/')===0).join(',')==='chunks/g_0_0.json' && rb.a.keys.indexOf('manifest.json')>=0 && rb.a.bin.filter(k=>k.indexOf('baked/')===0).join(',')==='baked/g_0_0.gmb', {keys:rb.a.keys,bin:rb.a.bin});
   check('rebuild resets senpai sync & home current', rb.state.current==='home' && rb.state.senpaiLocId==='home' && rb.state.senpaiSync===null, {cur:rb.state.current,senpai:rb.state.senpaiLocId});
   check('hub rebuild button exists in DOM', rb.hasBtn, rb.hasBtn);
