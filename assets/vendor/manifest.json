@@ -1,0 +1,42 @@
+{
+  "generated": "2027-01-01 12:00:59",
+  "note": "Compiled/vendored upstream sources for 810 IKSG Codex engines",
+  "engines": [
+    {
+      "id": "vos",
+      "name": "Volcano Separator",
+      "version": "1.6.0",
+      "upstream": "https://github.com/Nesarf/volcano-separator",
+      "license": "MIT",
+      "artifact": "bin/cli.mjs + lib/ (JS, 34 modules syntax-checked)",
+      "integration": "Volcano 监督面板（status/doctor/resources/activity/ps）+ Codex 工具"
+    },
+    {
+      "id": "mim",
+      "name": "Mega Index Map",
+      "version": "0.7.2",
+      "upstream": "https://github.com/Nesarf/mega-index-map",
+      "license": "MIT",
+      "artifact": "lib/ (ESM, 54 modules syntax-checked)",
+      "integration": "MIM Library 索引/搜索（工作区 + App 工具/画廊）+ Codex library_search"
+    },
+    {
+      "id": "dss",
+      "name": "DSH Shell Surfaces",
+      "version": "1.1.1",
+      "upstream": "https://github.com/Nesarf/dsh-shell-surfaces",
+      "license": "MIT",
+      "artifact": "lib/ (ESM, upstream node --test pass)",
+      "integration": "DSS 执行面探测（Android 适配）+ Codex surfaces"
+    },
+    {
+      "id": "oak",
+      "name": "Oak-Barrels",
+      "version": "0.3.0",
+      "upstream": "https://github.com/Nesarf/Oak-Barrels",
+      "license": "MIT",
+      "artifact": "oak-barrels (aarch64 Linux ELF, 232 KB, CMake Release build)",
+      "integration": "Oak-Barrels 中继信息面板（二进制随包）"
+    }
+  ]
+}

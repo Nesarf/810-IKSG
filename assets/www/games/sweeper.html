@@ -1,0 +1,1033 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#e8eef4">
+<title>SignedMine</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; padding-top: env(safe-area-inset-top, 0px); background: #e8eef4; color: #22323f;
+    font-family: -apple-system, "Noto Sans CJK SC", "PingFang SC", system-ui, sans-serif; }
+  body { display: grid; grid-template-rows: auto 1fr auto; height: 100vh; overflow: hidden; }
+  header { display: flex; flex-direction: column; gap: 6px;
+    padding: 8px 10px; background: #dde7f0; border-bottom: 1px solid #c9d6e2; }
+  header .row { display: flex; gap: 6px; align-items: center; }
+  header .row .stat { margin-left: auto; }
+  header select { flex: 0 1 auto; min-width: 0; max-width: 168px; }
+  select, button { font: inherit; font-size: 13px; padding: 6px 10px; border-radius: 10px;
+    white-space: nowrap;
+    border: 1px solid #b9c9d8; background: #f7fbfe; color: #22323f; line-height: 1.2; }
+  button:active { background: #e3edf5; }
+  .stat { margin-left: auto; font-size: 12px; color: #4a6072; white-space: nowrap; }
+  #wrap { padding: 12px 8px; overflow: auto; display: flex; align-items: center; justify-content: center; }
+  #wrap canvas { display: block; margin: 0; max-width: 100%; max-height: 100%; }
+  body.zoomed #wrap canvas { max-width: none; max-height: none; }
+  body.zoomed #wrap { justify-content: flex-start; align-items: flex-start; }
+  canvas { touch-action: none; border-radius: 10px; background: #f4f8fb;
+    box-shadow: 0 2px 10px rgba(30,60,90,.14); }
+  #msg { text-align: center; font-size: 13px; color: #35566d;
+    padding: 8px 14px 16px; min-height: 22px; line-height: 1.5; }
+  @media (orientation: landscape) {
+    body { grid-template-columns: 176px 1fr; grid-template-rows: 1fr auto; }
+    header { grid-row: 1 / 3; grid-column: 1; flex-direction: column;
+      align-items: stretch; gap: 8px; padding: 12px 10px;
+      border-right: 1px solid #c9d6e2; border-bottom: none; }
+    header .row { flex-direction: column; align-items: stretch; gap: 7px; }
+    header .row .stat { margin-left: 0; text-align: center; }
+    header select { max-width: none; width: 100%; }
+    #wrap { grid-column: 2; grid-row: 1; padding: 10px; }
+    #msg { grid-column: 2; grid-row: 2; padding: 6px 14px 12px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="row">
+  <select id="level">
+    <option value="5,5,3">5×5 · 3</option>
+    <option value="6,6,5">6×6 · 5</option>
+    <option value="7,7,7">7×7 · 7</option>
+    <option value="8,8,9">8×8 · 9</option>
+    <option value="9,9,10">9×9 · 10</option>
+    <option value="10,10,14">10×10 · 14</option>
+    <option value="12,12,20">12×12 · 20</option>
+    <option value="12,12,26">12×12 · 26</option>
+    <option value="14,14,30">14×14 · 30</option>
+    <option value="16,16,40">16×16 · 40</option>
+    <option value="16,16,51">16×16 · 51</option>
+    <option value="16,20,60">16×20 · 60</option>
+    <option value="16,24,70">16×24 · 70</option>
+    <option value="16,30,99">16×30 · 99</option>
+    <option value="16,30,100" selected>16×30 · 100</option>
+    <option value="20,20,80">20×20 · 80</option>
+    <option value="20,30,120">20×30 · 120</option>
+    <option value="24,30,145">24×30 · 145</option>
+    <option value="24,36,170">24×36 · 170</option>
+    <option value="30,30,190">30×30 · 190</option>
+    <option value="30,40,240">30×40 · 240</option>
+    <option value="40,63,450">40×63 · 450</option>
+    <option value="50,50,450">50×50 · 450</option>
+    <option value="60,50,540">60×50 · 540</option>
+  </select>
+  <button id="newgame">新局</button>
+  <button id="undo">撤销</button>
+  <button id="zoom">放大</button>
+  </div>
+  <div class="row">
+  <button id="retip">下一步</button>
+  <button id="refresh">刷新提示</button>
+  <span class="stat" id="stat">准备中…</span>
+  </div>
+</header>
+<div id="wrap"><canvas id="board"></canvas></div>
+<div id="msg">左键翻开，右键插旗，中键连开；方向键移动 · 空格翻开 · F 插旗</div>
+<script>
+// ===== ENGINE BEGIN：由 lib/core.js 生成，勿手改（node test/sync-inline.mjs）=====
+// 扫雷引擎（JS）：发牌、形状提示、求援与求解。
+//
+// android/assets/sweeper.html 里内联着同一套引擎（单文件是该应用的设计约束），
+// 两份必须同步：改这里就要改那里，test/check-parity.mjs 会比两边的引擎段，漂移即报错。
+//
+// 优化记录（与旧版行为逐局一致，由 test/golden.json 定格）：
+//   - 邻域表在构造时算好，heat path 的 nbs() 不再每次分配数组
+//   - 形状格按 (格, 形状) 惰性缓存，25 个形状的重复展开只算一次
+//   - 数字缓存从 Map 换成 Int8Array，避开每格一次哈希查找
+//   - 成员判定用线性扫描代替对 4~6 格的小数组建 Set
+//   - candidates() 不再排整表，build() 就地取最优（与稳定排序后取首个等价）
+
+const OFFS = {1:[-1,-1],2:[-1,0],3:[-1,1],4:[0,-1],5:[0,1],6:[1,-1],7:[1,0],8:[1,1]};
+// 形状按八邻域编号书写，左上为 1、右下为 8。
+// ± 与 ∓ 的格子不是「上下两整行」，而是按符号本身的笔画取的：
+//   ± = 加号（2-4-5-7）在上、减号（6-7-8）在下，并起来 245678；
+//   ∓ = 它的上下镜像：减号（1-2-3）在上、加号（2-4-5-7）在下，即 123457。
+const SHAPES = {
+  up:[1,2,3], down:[6,7,8], left:[1,4,6], right:[3,5,8],
+  ul:[1,2,4], ur:[2,3,5], dl:[4,6,7], dr:[5,7,8],
+  cross:[1,3,6,8], sq:[3,4,7], mu:[1,3,4,5,6], integ:[2,3,6,7],
+  vert:[2,7], dash:[4,5], bs:[1,8], fs:[3,6],
+  neq:[2,4,5,7], pm:[2,4,5,6,7,8], mp:[1,2,3,4,5,7], corner:[1,2,3,4],
+  tf:[2,6,8], bf:[1,3,7], ang:[3,6,8], lt:[2,4,7], gt:[2,5,7]
+};
+const DISP = {up:"↑",down:"↓",left:"←",right:"→",ul:"↖",ur:"↗",dl:"↙",dr:"↘",
+  cross:"×",sq:"√",mu:"μ",integ:"∫",vert:"∣",dash:"—",bs:"╲",fs:"╱",
+  neq:"≠",pm:"±",mp:"∓",corner:"⌐",tf:"∴",bf:"∵",ang:"∠",lt:"〈",gt:"〉"};
+
+// 形状键的稳定顺序 = 字面量的书写顺序（字符串键，无整数键，与 for...in 同序）。
+const KEYS = Object.keys(SHAPES);
+const NK = KEYS.length;
+const KEY_INDEX = new Map(KEYS.map((k, i) => [k, i]));
+// 每个形状的八邻域编号先展开成 [dr,dc]，shapeCells 里就不必再查 OFFS
+const SHAPE_OFFS = KEYS.map((k) => SHAPES[k].map((id) => OFFS[id]));
+
+function inCells(cells, p){
+  for (let i = 0; i < cells.length; i++) if (cells[i] === p) return true;
+  return false;
+}
+
+function makeRng(seed){
+  let a = seed >>> 0;
+  return function(){
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+class Board {
+  constructor(R,C,m,seed){
+    this.R=R; this.C=C; this.m=m; this.seed=seed;
+    this.rng=makeRng(seed);
+    this.mines=new Set(); this.rev=new Set(); this.known=new Set();
+    this.flag=new Set(); this.question=new Set(); this.dead=false; this.placed=false;
+
+    const N=R*C;
+    // 数字缓存：-1 表示未算。-1 以外的值就是邻雷数。
+    this._num=new Int8Array(N).fill(-1);
+    // 邻域表：一次算好，之后只读（旧版每次 nbs() 都新建一个数组）
+    const nb=new Array(N);
+    for(let r=0;r<R;r++)for(let c=0;c<C;c++){
+      const out=[];
+      for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){
+        if(!dr&&!dc) continue;
+        const rr=r+dr, cc=c+dc;
+        if(rr>=0&&rr<R&&cc>=0&&cc<C) out.push(rr*C+cc);
+      }
+      nb[r*C+c]=out;
+    }
+    this._nb=nb;
+    // 形状格缓存：(格号 * NK + 形状序号) → 格号数组。惰性填充，只依赖 R/C。
+    this._sc=new Array(N*NK).fill(null);
+  }
+  inside(r,c){ return r>=0&&r<this.R&&c>=0&&c<this.C; }
+  I(r,c){ return r*this.C+c; }
+  RC(i){ return [Math.floor(i/this.C), i%this.C]; }
+  nbs(i){ return this._nb[i]; }
+  num(i){
+    const got=this._num[i];
+    if(got>=0) return got;
+    const nb=this._nb[i];
+    let n=0;
+    for(let t=0;t<nb.length;t++) if(this.mines.has(nb[t])) n++;
+    this._num[i]=n; return n;
+  }
+  place(safe){
+    const [sr,sc]=this.RC(safe), pool=[];
+    for(let r=0;r<this.R;r++)for(let c=0;c<this.C;c++)
+      if(Math.max(Math.abs(r-sr),Math.abs(c-sc))>1) pool.push(this.I(r,c));
+    for(let i=pool.length-1;i>0;i--){ const j=Math.floor(this.rng()*(i+1)); [pool[i],pool[j]]=[pool[j],pool[i]]; }
+    this.mines=new Set(pool.slice(0,this.m)); this.placed=true; this._num.fill(-1);
+  }
+  open(i){
+    if(this.rev.has(i)) return;
+    if(!this.placed) this.place(i);
+    if(this.mines.has(i)){ this.dead=true; this.rev.add(i); return; }
+    const st=[i];
+    while(st.length){
+      const p=st.pop();
+      if(this.rev.has(p)||this.mines.has(p)) continue;
+      this.rev.add(p);
+      if(this.num(p)===0) for(const q of this.nbs(p)) if(!this.rev.has(q)) st.push(q);
+    }
+  }
+  unk(i){ return !this.rev.has(i)&&!this.known.has(i); }
+  rest(i){ let n=this.num(i); for(const j of this.nbs(i)) if(this.known.has(j)) n--; return n; }
+  // 局面位图：0 = 已翻开，1 = 未开未标（可推断对象），2 = 已标 / 已推定是雷。
+  // 热路径上要判定上千万次「这格是什么状态」，逐次走 Set.has 是这里最贵的一笔；
+  // 一次 O(R*C) 扫描把状态摊平，之后全是数组访问。
+  stateMap(){
+    const N=this.R*this.C, s=new Uint8Array(N);
+    for(let i=0;i<N;i++) s[i]= this.rev.has(i) ? 0 : (this.known.has(i) ? 2 : 1);
+    return s;
+  }
+  localRules(){
+    const mi=new Set(), sa=new Set();
+    // 按格号升序遍历：src/Sweeper.java 就是这么走的。
+    // 集合内容不受顺序影响，但 candidates() 的输出顺序会，而 pickCandidate 在 n
+    // 相同时取先出现的那条 —— 顺序一致，两侧的选择才必然一致，而不是碰巧一致。
+    const N=this.R*this.C;
+    for(let q=0;q<N;q++){
+      if(!this.rev.has(q)) continue;
+      const v=this.num(q); if(!v) continue;
+      const hid=[]; for(const p of this.nbs(q)) if(this.unk(p)) hid.push(p);
+      if(!hid.length) continue;
+      const r=this.rest(q);
+      if(r===0) hid.forEach(p=>sa.add(p));
+      else if(r===hid.length) hid.forEach(p=>mi.add(p));
+    }
+    return [mi,sa];
+  }
+  subsetRules(){
+    const mi=new Set(), sa=new Set(), info=new Map();
+    const N=this.R*this.C;
+    for(let q=0;q<N;q++){
+      if(!this.rev.has(q)) continue;
+      if(!this.num(q)) continue;
+      const h=new Set(); for(const p of this.nbs(q)) if(this.unk(p)) h.add(p);
+      if(h.size) info.set(q,{h,r:this.rest(q)});
+    }
+    const isSub=(a,b)=>{ for(const x of a) if(!b.has(x)) return false; return true; };
+    for(const [a,ia] of info){
+      const [ar,ac]=this.RC(a);
+      for(let dr=-2;dr<=2;dr++)for(let dc=-2;dc<=2;dc++){
+        if(!dr&&!dc) continue;
+        if(!this.inside(ar+dr,ac+dc)) continue;
+        const ib=info.get(this.I(ar+dr,ac+dc)); if(!ib) continue;
+        let small,big,d;
+        if(ia.h.size<ib.h.size&&isSub(ia.h,ib.h)){ small=ia.h; big=ib.h; d=ib.r-ia.r; }
+        else if(ib.h.size<ia.h.size&&isSub(ib.h,ia.h)){ small=ib.h; big=ia.h; d=ia.r-ib.r; }
+        else continue;
+        const diff=[]; for(const x of big) if(!small.has(x)) diff.push(x);
+        if(!diff.length) continue;
+        if(d===diff.length) diff.forEach(x=>mi.add(x));
+        else if(d===0) diff.forEach(x=>sa.add(x));
+      }
+    }
+    return [mi,sa];
+  }
+  // 提示约束参与联合推理。
+  // 提示给出的是「形状内雷数 ∈ [lo, hi]」，局部约束是「邻域内雷数 = rest」。
+  // 两者做子集推理就能推出差集：若 A ⊂ B，则 B\A 的雷数 ∈ [lo_B - hi_A, hi_B - lo_A]，
+  // 上界 ≤ 0 是差集全安全，下界够到差集大小是差集全雷。
+  // 旧版只拿局部约束互相比较，提示给的区间完全没参与，所以大盘只能塞进 18% 的密度。
+  hintSubsetRules(hints){
+    const mi=new Set(), sa=new Set();
+    if(!hints||!hints.length) return [mi,sa];
+    const N=this.R*this.C, loc=new Array(N);
+    for(let q=0;q<N;q++){
+      if(!this.rev.has(q)||!this.num(q)) continue;
+      const cells=[]; for(const p of this.nbs(q)) if(this.unk(p)) cells.push(p);
+      if(!cells.length) continue;
+      const r=this.rest(q);
+      loc[q]={cells,lo:r,hi:r};
+    }
+    const hc=[];
+    for(const h of hints){
+      const all=this.shapeCells(h.i,h.key), cells=[];
+      for(const p of all) if(this.unk(p)) cells.push(p);
+      if(!cells.length) continue;
+      const base=this.rest(h.i);
+      let outside=0;
+      for(const p of this.nbs(h.i)) if(this.unk(p)&&!inCells(all,p)) outside++;
+      hc.push({centre:h.i,cells,lo:Math.max(0,base-outside),hi:base});
+    }
+    for(const A of hc){
+      const [ar,ac]=this.RC(A.centre);
+      for(let dr=-2;dr<=2;dr++)for(let dc=-2;dc<=2;dc++){
+        if(!dr&&!dc) continue;
+        if(!this.inside(ar+dr,ac+dc)) continue;
+        const B=loc[this.I(ar+dr,ac+dc)];
+        if(!B) continue;
+        this.subsetPush(A,B,mi,sa);
+        this.subsetPush(B,A,mi,sa);
+      }
+    }
+    return [mi,sa];
+  }
+  // small 的格集合若是 big 的子集，就把差集推出来
+  subsetPush(small,big,mi,sa){
+    if(small.cells.length>=big.cells.length) return;
+    for(const x of small.cells) if(!inCells(big.cells,x)) return;
+    const diff=[]; for(const x of big.cells) if(!inCells(small.cells,x)) diff.push(x);
+    if(!diff.length) return;
+    const lo=Math.max(0,big.lo-small.hi), hi=big.hi-small.lo;
+    if(hi<=0) diff.forEach(x=>sa.add(x));
+    else if(lo>=diff.length) diff.forEach(x=>mi.add(x));
+  }
+  // 某格在某形状下覆盖到的格号（越界的边格被裁掉），按 (格,形状) 缓存
+  shapeCellsK(q,k){
+    const at=q*NK+k, hit=this._sc[at];
+    if(hit!==null) return hit;
+    const offs=SHAPE_OFFS[k], r=(q/this.C)|0, c=q%this.C, out=[];
+    for(let t=0;t<offs.length;t++){
+      const rr=r+offs[t][0], cc=c+offs[t][1];
+      if(rr>=0&&rr<this.R&&cc>=0&&cc<this.C) out.push(rr*this.C+cc);
+    }
+    this._sc[at]=out; return out;
+  }
+  shapeCells(q,key){ return this.shapeCellsK(q,KEY_INDEX.get(key)); }
+  hintEffect(hints){
+    const mi=new Set(), sa=new Set();
+    for(const h of hints){
+      const all=this.shapeCells(h.i,h.key), cells=[];
+      for(let t=0;t<all.length;t++) if(this.unk(all[t])) cells.push(all[t]);
+      if(!cells.length) continue;
+      const base=this.rest(h.i);
+      // 形状内雷数恰好落在 [base-outside, base]：
+      //   上界是 base —— 形状内的雷都是该数字数到的雷，不会超过它的剩余雷数；
+      //   下界是 base-outside —— 形状外每个未开邻格最多吃掉 1 颗。
+      // 于是 rest<=0 时形状内必然 0 颗（全安全），这是严格结论，不需要猜；
+      // 而 rest>0 且 outside>=rest 只是「下界是 0」，等于没有信息 —— 旧版把它也当成全安全，
+      // 每轮朝雷上开、踩到就判失败，高级档发牌因此反复空转（见 test/diag-candidates.mjs）。
+      if(base<=0){ cells.forEach(x=>sa.add(x)); continue; }
+      const nb=this.nbs(h.i);
+      let outside=0;
+      for(let t=0;t<nb.length;t++){ const p=nb[t]; if(this.unk(p)&&!inCells(all,p)) outside++; }
+      if(base-outside>=cells.length) cells.forEach(x=>mi.add(x));
+    }
+    return [mi,sa];
+  }
+  solve(hints){
+    const total=this.R*this.C-this.m; let guard=0;
+    while(this.rev.size<total){
+      if(guard++>20000) return false;
+      let [mi,sa]=this.localRules();
+      if(!mi.size&&!sa.size) [mi,sa]=this.subsetRules();
+      if(!mi.size&&!sa.size) [mi,sa]=this.hintSubsetRules(hints);
+      if(!mi.size&&!sa.size) [mi,sa]=this.hintEffect(hints);
+      if(!mi.size&&!sa.size&&this.known.size>=this.m){
+        sa=new Set(); for(let i=0;i<this.R*this.C;i++) if(this.unk(i)) sa.add(i);
+      }
+      const mi2=[...mi].filter(x=>!this.rev.has(x)&&!this.known.has(x));
+      const sa2=[...sa].filter(x=>!this.rev.has(x)&&!this.known.has(x));
+      if(!mi2.length&&!sa2.length) return false;
+      mi2.forEach(x=>this.known.add(x));
+      for(const x of sa2){ if(this.mines.has(x)) return false; this.open(x); }
+    }
+    for(const x of this.mines) this.known.add(x);
+    return !this.dead;
+  }
+  // 候选提示：返回产生顺序（按格、按形状），不排序。
+  // 旧版在这里对整表按 n 降序做过一次 sort，而调用方只取第一个未用过的，
+  // 所以把「取最优」搬到 build() 里就地做，省掉每次迭代的一次大排序。
+  // 候选提示，只收能推进局面的两种：
+  //   下界够到未开格数 → 形状内全是雷
+  //   剩余雷数为 0 → 形状内全安全
+  // 与 src/Sweeper.java 的 candidates() 同一口径（同一 seed 要选出同一条提示）。
+  candidates(){
+    const out=[];
+    const N=this.R*this.C, s=this.stateMap();
+    const restc=new Int8Array(N).fill(-1);
+    const restOf=(i)=>{
+      let r=restc[i];
+      if(r<0){
+        r=this.num(i);
+        const nb=this.nbs(i);
+        for(let t=0;t<nb.length;t++) if(s[nb[t]]===2) r--;
+        restc[i]=r;
+      }
+      return r;
+    };
+    for(let q=0;q<N;q++){
+      if(!this.rev.has(q)) continue;
+      const v=this.num(q); if(!v) continue;
+      const base=restOf(q), nb=this.nbs(q);
+      for(let k=0;k<NK;k++){
+        const cells=this.shapeCellsK(q,k), cl=cells.length;
+        let unk=0;
+        for(let t=0;t<cl;t++) if(s[cells[t]]===1) unk++;
+        if(!unk) continue;
+        let outside=0;
+        for(let t=0;t<nb.length;t++){ const p=nb[t]; if(s[p]===1&&!inCells(cells,p)) outside++; }
+        let lb=Math.max(0, base-outside);
+        // 每个已翻开邻居都能抬高下界：它的雷可能落在形状内、形状外、或两边之外
+        for(let t=0;t<nb.length;t++){
+          const q2=nb[t];
+          if(s[q2]!==0||!this.num(q2)) continue;
+          const nb2=this.nbs(q2);
+          let inner=0, unkQ2=0;
+          for(let u=0;u<nb2.length;u++){
+            const p=nb2[u];
+            if(s[p]!==1) continue;
+            unkQ2++;
+            if(inCells(cells,p)) inner++;
+          }
+          const lower=restOf(q2)-(unkQ2-inner);
+          if(lower>lb) lb=lower;
+        }
+        if(lb>unk) lb=unk;
+        // 只要约束还有内容就收：下界非零（形状内至少有雷），或上界没满（base < 未开格数）。
+        // 旧条件只收「lb 够到格数」或「base 为 0」，那两种是能直接推出结论的，
+        // 但开局时几乎不存在，候选池空掉，build 在第一条提示之前就放弃了。
+        if(lb>=1 || base<unk) out.push({i:q,key:KEYS[k],lb:Math.max(0,lb),n:unk,v});
+      }
+    }
+    return out;
+  }
+}
+
+function build(R,C,m,seed){
+  const b=new Board(R,C,m,seed);
+  b.open(b.I(Math.floor(R/2),Math.floor(C/2)));
+  const snapshot=new Set(b.rev);
+  const hints=[];
+  const used=new Set();
+  let stall=0;
+  for(let t=0;t<80;t++){
+    const before=b.rev.size+b.known.size;
+    if(b.solve(hints)) return {board:b,hints,snapshot,ok:true};
+    // 加了提示还是没有任何推进，这局基本走不通了。
+    // 旧版会一路加到 80 轮才放弃，高级档的失败局因此白跑几十轮候选枚举。
+    stall = (b.rev.size+b.known.size===before) ? stall+1 : 0;
+    if(stall>=6) return {board:b,hints,snapshot,ok:false};
+    // 每轮加一批而不是一条：大盘开局单条提示推不动局面，
+    // 一条一条地加，80 轮也凑不出足够强的约束。
+    const cands=b.candidates().sort((x,y)=>y.n-x.n);
+    let added=0;
+    for(const c of cands){
+      if(added>=8) break;
+      const key=c.i*64+KEY_INDEX.get(c.key);
+      if(used.has(key)) continue;
+      hints.push(c); used.add(key); added++;
+    }
+    if(!added) return {board:b,hints,snapshot,ok:false};
+  }
+  return {board:b,hints,snapshot,ok:false};
+}
+
+function deal(R,C,m){
+  // 单次 build 的成功率：高级档约 2%，中级过半。失败局现在很早就能判定（stall 早退），
+  // 单次只要 2 ms 上下，所以把重试次数提上去很划算：把「发不出局」换成「极少数局面多等半秒」。
+  for(let t=0;t<240;t++){
+    const r=build(R,C,m,(Math.random()*1e9)|0);
+    if(r.ok){ r.board.rev=new Set(r.snapshot); r.board.known=new Set(); r.board.dead=false; return r; }
+  }
+  return null;
+}
+
+// 单格的形状提示：形状内雷数落在 [下界, base]。
+// 下界取两条推导的较大者（与 src/Sweeper.java 的 hintFor 同一口径）：
+//   1) base - 形状外未开邻格数：形状外每个未开格最多吃掉一颗雷；
+//   2) 对每个已翻开邻居 q2：rest(q2) - (q2 的未开邻格里不在形状内的个数)。
+//      旧口径只看到「在形状内」的那部分，于是把「两边都不在」的格子算进了形状外，
+//      上界被压到与下界相等，判出假的「精确值」。
+// 上界就是 base。只有 lb === base 才写「共有 n 颗」。
+// force=true 时，下界为 0、暂无可推结论的形状也保留（显示为符号加 0），
+// 这样每个数字格从发牌那一刻起就有符号，不会等周围翻开才冒出来。
+// 注意：这里的 0 表示「暂无可推结论」，绘制层只画淡色符号；右下角的 0 只来自精确结论。
+function shapeHintFor(b,q,s,force){
+  const v=b.num(q); if(!v) return null;
+  const nb=b.nbs(q);
+  let base=v;
+  for(let t=0;t<nb.length;t++){ const p=nb[t]; if(s ? s[p]===2 : b.known.has(p)) base--; }
+  // 旗子只是玩家自己的标记，不参与任何计算：这里的「未开」一律指未翻开，
+  // 插旗与否不影响符号与数字。求解标记（known）才算已知的雷。
+  let best=null;
+  for(let k=0;k<NK;k++){
+    const cells=b.shapeCellsK(q,k), cl=cells.length;
+    let unk=0;
+    if(s){ for(let t=0;t<cl;t++) if(s[cells[t]]===1) unk++; }
+    else { for(let t=0;t<cl;t++) if(!b.rev.has(cells[t])) unk++; }
+    if(!unk) continue;
+    let outside=0;
+    for(let t=0;t<nb.length;t++){
+      const p=nb[t];
+      if(!(s ? s[p]===1 : !b.rev.has(p))) continue;
+      if(!inCells(cells,p)) outside++;
+    }
+    let lb=Math.max(0, base-outside);
+    for(let t=0;t<nb.length;t++){
+      const q2=nb[t];
+      if(!(s ? s[q2]===0 : b.rev.has(q2))) continue;
+      const r2=b.rest(q2); if(!r2) continue;
+      const nb2=b.nbs(q2);
+      let inner=0, unkQ2=0;
+      for(let u=0;u<nb2.length;u++){
+        const p=nb2[u];
+        if(!(s ? s[p]===1 : !b.rev.has(p))) continue;
+        unkQ2++;
+        if(inCells(cells,p)) inner++;
+      }
+      const lower=r2-(unkQ2-inner);
+      if(lower>lb) lb=lower;
+    }
+    if(lb>unk) lb=unk;
+    const exact=(lb===base);
+    if(!exact && lb<1 && !force) continue;    // 下界为 0 的形状默认不生成，force 时保留
+    const score=(exact?200:0)+lb*100-unk;
+    if(!best||score>best.score) best={score,key:KEYS[k],lb,exact,n:unk};
+  }
+  if(!best) return null;
+  return {i:q,key:best.key,lb:best.lb,exact:best.exact,n:best.n};
+}
+
+// force=true 时每个已翻开的数字格都会得到一条提示（含下界为 0 的）。
+function shapeHints(b, force){
+  // 只输出能严格证明的提示：
+  //   下界够到未开格数 → 形状内全是雷
+  //   剩余雷数为 0 → 形状内全安全
+  //   下界等于剩余雷数 → 「共有 n 颗」
+  // 原版把「下界为 0」当成「全安全」，等于在求解器里朝雷上开。
+  // 按格号升序遍历，与 src/Sweeper.java 的 weakHints() 一致。
+  const out=[], s=b.stateMap(), N=b.R*b.C;
+  for(let q=0;q<N;q++){
+    if(!b.rev.has(q)) continue;
+    const h=shapeHintFor(b,q,s,force);
+    if(h) out.push(h);
+  }
+  return out;
+}
+
+// 增量补算：只碰 dirty 里的格子，但 dirty 里的每一格都要重算。
+// dirty 的调用方契约：新翻开的格 + 它们的邻居。
+// 不能因为 hintMap 里已有这一格就跳过：提示的界依赖 base（该格的剩余雷数）与形状内
+// 未开格数，翻开一格这两个数就变。旧版只补没算过的格，等于把结论冻在发牌那一刻——
+// 实测 16x30/100 一局里有 728 格次本可升级成精确值却一直挂着旧界，
+// 「共有 0 颗」因此始终出不来，点到的又还是「暂无可推结论」。
+function topUpHints(b, hintMap, dirty, force){
+  let added=0, s=null;
+  for(const q of dirty){
+    if(!b.rev.has(q)) continue;      // 未翻开的格不挂提示
+    if(!s) s=b.stateMap();
+    const had=hintMap.has(q);
+    const h=shapeHintFor(b,q,s,force);
+    if(h){ hintMap.set(q,h); if(!had) added++; }
+    // 形状里的未开格已经全被翻开，这条提示没有对象了，符号要撤掉
+    else hintMap.delete(q);
+  }
+  return added;
+}
+// ===== ENGINE END =====
+</script>
+<script>
+const cv = document.getElementById('board');
+const ctx = cv.getContext('2d');
+const msg = document.getElementById('msg');
+const stat = document.getElementById('stat');
+let board=null, hints=[], weak=[], cell=24, pad=0, R=16, C=30, M=100, history=[];
+let hintMap = new Map();
+let startedAt=0, running=false, timer=null;
+// draw() 里就要用到这两个高亮格，声明放在所有绘制函数之前（let 有暂时性死区，
+// 万一哪天出现首帧同步绘制，写在下面会直接抛错）。
+let hintCell = -1, shapeCell = -1, cursor = -1;
+
+function level(){ const v=document.getElementById('level').value.split(',').map(Number); return v; }
+
+let dpr = 1, zoom = 1;
+function layout(){
+  const wrapEl = document.getElementById('wrap');
+  const wrapW = wrapEl.clientWidth || window.innerWidth;
+  // 可用高度按实际占位算：竖屏扣调顶栏与底部提示条，横屏顶栏变成侧栏、只扣提示条。
+  // 旧版硬编码扣 96，横屏时棋盘被压得比实际能放的更小。
+  const land = window.matchMedia('(orientation: landscape)').matches;
+  const msgH = document.getElementById('msg').offsetHeight || 34;
+  const headH = land ? 0 : (document.querySelector('header').offsetHeight || 0);
+  const availH = Math.max(140, (window.innerHeight || 600) - msgH - headH - 10);
+  const byW = Math.floor(Math.max(240, wrapW - 16) / C);
+  const byH = Math.floor(availH / R);
+  cell = Math.round(Math.min(40, Math.max(21, Math.min(byW, byH))) * zoom);
+  pad = 2;
+  const w = C*cell + pad*2, h = R*cell + pad*2;
+  dpr = Math.min(window.devicePixelRatio || 1, 3);
+  cv.width = Math.round(w * dpr);
+  cv.height = Math.round(h * dpr);
+  cv.style.width = w + 'px';
+  cv.style.height = h + 'px';
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  // 「放大了」这件事由 zoom 决定，与是按钮还是捏合触发的无关：
+  // body.zoomed 同时管着 #wrap canvas 的 max-width:100%，漏了它，
+  // 捏合放大出来的 canvas 会被 CSS 直接压回原来的尺寸。
+  const zoomed = Math.abs(zoom - 1) > 0.02;
+  document.body.classList.toggle('zoomed', zoomed);
+  document.getElementById('zoom').textContent = zoomed ? '缩小' : '放大';
+}
+
+let gameToken = 0;
+function newGame(){
+  const [r,c,m] = level();
+  R=r; C=c; M=m;
+  msg.textContent = '生成中…';
+  const token = ++gameToken;
+  setTimeout(() => {
+  if(token !== gameToken) return;      // 这 30 ms 里又按了新局，本次结果作废（旧版会两边都落盘）
+  const res = deal(R,C,M);
+  if(!res){ msg.textContent='生成失败，再按一次新局'; return; }
+  board = res.board; hints = res.hints;
+  hintMap = new Map();
+  for(const h of shapeHints(board, true)) hintMap.set(h.i, h);   // 发牌时就把开局能算的全算好
+  weak = [...hintMap.values()];
+  cursor = -1;
+  startedAt = Date.now(); running = true;
+  layout(); draw(); tick();
+  msg.textContent = '左键翻开，右键插旗，中键连开；方向键移动 · 空格翻开 · F 插旗';
+  }, 30);
+}
+
+function tick(){
+  if(timer) clearInterval(timer);
+  timer = setInterval(()=>{
+    if(!running) return;
+    stat.textContent = `剩余 ${M-board.flag.size} · ${(Date.now()-startedAt)/1000|0}s`;
+  }, 250);
+  stat.textContent = `剩余 ${M-board.flag.size}`;
+}
+
+function draw(){
+  const s=cell;
+  ctx.clearRect(0,0,cv.width,cv.height);
+  for(let r=0;r<R;r++)for(let c=0;c<C;c++){
+    const i=board.I(r,c), x=pad+c*s, y=pad+r*s;
+    if(board.rev.has(i)){
+      ctx.fillStyle='#f8fbfd'; ctx.fillRect(x,y,s,s);
+      ctx.strokeStyle='#dbe5ee'; ctx.lineWidth=1; ctx.strokeRect(x+.5,y+.5,s-1,s-1);
+      if(board.mines.has(i)){
+        ctx.fillStyle='#2b3a45';
+        ctx.beginPath(); ctx.arc(x+s/2,y+s/2,Math.max(3,s*0.18),0,7); ctx.fill();
+        if(board.dead){ ctx.strokeStyle='#c0392b'; ctx.strokeRect(x+1,y+1,s-2,s-2); }
+        continue;
+      }
+      const v=board.num(i);
+      if(v){
+        ctx.fillStyle=['','#2f6fa8','#2e7d46','#c0392b','#5b3f94','#8a5a2b','#1f7a7a','#333','#777'][v];
+        ctx.font=`bold ${Math.round(s*0.42)}px system-ui, sans-serif`;
+        ctx.textAlign='center'; ctx.textBaseline='middle';
+        ctx.fillText(String(v), x+s/2, y+s*0.50);
+      }
+    } else {
+      ctx.fillStyle='#c9d6e2'; ctx.fillRect(x+1,y+1,s-2,s-2);
+      ctx.fillStyle='#eff5fa'; ctx.fillRect(x+2,y+2,s-4,s-4);
+      ctx.fillStyle='#c9d6e2'; ctx.fillRect(x+2,y+2,s-4,s-4);
+      if(board.flag.has(i)){
+        ctx.fillStyle='#d64045';
+        ctx.beginPath();
+        ctx.moveTo(x+s*0.3,y+s*0.22); ctx.lineTo(x+s*0.72,y+s*0.42);
+        ctx.lineTo(x+s*0.3,y+s*0.6); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle='#6b7a88'; ctx.lineWidth=Math.max(1,s*0.08);
+        ctx.beginPath(); ctx.moveTo(x+s*0.28,y+s*0.22); ctx.lineTo(x+s*0.28,y+s*0.78); ctx.stroke();
+      } else if(board.question.has(i)){
+        // 问号：给自己留的备忘，不参与计算，颜色比数字淡一档
+        ctx.fillStyle='#7a8a99';
+        ctx.font=`${Math.max(7,Math.round(s*0.30))}px system-ui, sans-serif`;
+        ctx.textAlign='center'; ctx.textBaseline='middle';
+        ctx.fillText('?', x+s/2, y+s*0.52);
+      }
+    }
+  }
+  if(shapeCell>=0){
+    const h = weak.find(w=>w.i===shapeCell);
+    if(h){
+      ctx.fillStyle='rgba(255,196,0,0.30)';
+      for(const p of board.shapeCells(h.i,h.key)){
+        const [r,c]=board.RC(p);
+        ctx.fillRect(pad+c*s+1, pad+r*s+1, s-2, s-2);
+      }
+      const [rr,cc]=board.RC(h.i);
+      ctx.strokeStyle='#f0a000'; ctx.lineWidth=Math.max(2,s*0.09);
+      ctx.strokeRect(pad+cc*s+1, pad+rr*s+1, s-2, s-2);
+    }
+  }
+  if(hintCell>=0){
+    const [hr,hc]=board.RC(hintCell);
+    ctx.strokeStyle='#ffb300'; ctx.lineWidth=Math.max(2,s*0.10);
+    ctx.strokeRect(pad+hc*s+1, pad+hr*s+1, s-2, s-2);
+  }
+  if(cursor>=0){
+    // 键盘光标：虚线框，与「求援」的黄框、形状高亮的橙框都区分开
+    const [cr,cc]=board.RC(cursor);
+    ctx.strokeStyle='#1f6feb'; ctx.lineWidth=Math.max(2,s*0.09);
+    ctx.setLineDash([4,3]);
+    ctx.strokeRect(pad+cc*s+1.5, pad+cr*s+1.5, s-3, s-3);
+    ctx.setLineDash([]);
+  }
+  drawHints();
+  if(board.dead){
+    ctx.fillStyle='rgba(0,0,0,0.10)'; ctx.fillRect(0,0,cv.width,cv.height);
+  }
+}
+
+function drawHints(){
+  const s=cell, drawn=new Set();
+  ctx.textBaseline='alphabetic';
+  for(const h of weak){
+    if(!board.rev.has(h.i)||drawn.has(h.i)) continue;
+    // 形状里没有未开格可标，画出来没有对象
+    const cells=board.shapeCells(h.i,h.key);
+    if(!cells.some(p=>!board.rev.has(p))) continue;
+    // 只有两种颜色，位置就是语义：
+    //   右下角「共有 n 颗」→ 蓝；右上角「至少 n 颗」→ 橙。
+    // 下界为 0 的提示没有数字可写，只画一个淡色符号。
+    const [r,c]=board.RC(h.i);
+    const x=pad+c*s, y=pad+r*s;
+    ctx.font=`${Math.max(6,Math.round(s*0.28))}px system-ui, sans-serif`;
+    ctx.textAlign='right';
+    if(h.exact){
+      ctx.textBaseline='alphabetic';
+      ctx.fillStyle='#2f6fa8';
+      ctx.fillText(DISP[h.key]+h.lb, x+s-2, y+s-2);
+    } else if(h.lb>=1){
+      ctx.textBaseline='top'; ctx.fillStyle='#b06a00';
+      ctx.fillText(DISP[h.key]+h.lb, x+s-2, y+1.5);
+    } else {
+      ctx.textBaseline='alphabetic'; ctx.fillStyle='#aebfce';
+      ctx.fillText(DISP[h.key], x+s-2, y+s-2);
+    }
+    drawn.add(h.i);
+  }
+  for(const h of hints){
+    if(drawn.has(h.i)||!board.rev.has(h.i)) continue;
+    const [r,c]=board.RC(h.i);
+    const x=pad+c*s, y=pad+r*s;
+    ctx.font=`${Math.max(7,Math.round(s*0.30))}px system-ui, sans-serif`;
+    ctx.textAlign='right';
+    if(!h.exact && h.lb===0){
+      // 与 weak 同一口径：下界为 0 只画淡色符号
+      ctx.textBaseline='alphabetic'; ctx.fillStyle='#aebfce';
+      ctx.fillText(DISP[h.key], x+s-2, y+s-2.5);
+    } else {
+      ctx.textBaseline='alphabetic'; ctx.fillStyle='#2f6fa8';
+      ctx.fillText(DISP[h.key]+h.lb, x+s-2, y+s-2.5);
+    }
+    drawn.add(h.i);
+  }
+}
+
+function hit(ev){
+  const rect=cv.getBoundingClientRect();
+  const w=C*cell+pad*2, h=R*cell+pad*2;
+  const x=(ev.clientX-rect.left)*(w/rect.width);
+  const y=(ev.clientY-rect.top)*(h/rect.height);
+  const c=Math.floor((x-pad)/cell), r=Math.floor((y-pad)/cell);
+  if(r<0||c<0||r>=R||c>=C) return null;
+  return board.I(r,c);
+}
+
+function topUpAfter(before){
+  // 只补算新翻开的格与它们的邻居：提示是逐格独立算出来的，所以增量成立。
+  // 旧版每次翻格都调一次全盘 shapeHints（高级档一次两毫秒上下，连开一片就积成明显延迟）。
+  const dirty=[];
+  for(const p of board.rev){
+    if(before.has(p)) continue;
+    dirty.push(p);
+    for(const q of board.nbs(p)) dirty.push(q);
+  }
+  if(!dirty.length) return 0;
+  const added = topUpHints(board, hintMap, dirty, true);
+  // 重算会改旧界、也会撤掉失效项，所以只要 dirty 非空就得重建 weak；
+  // 只在 added（新增条数）为真时重建，会让「本可升级的旧界」继续显示。
+  weak = [...hintMap.values()];
+  return added;
+}
+
+function snapshot(){
+  // 提示也要进快照：撤销翻开一格之后，那一格本来就没有数字，提示不该还挂在盘面上。
+  history.push({rev:new Set(board.rev), flags:new Set(board.flag), questions:new Set(board.question), dead:board.dead, hints:new Map(hintMap)});
+  if(history.length>80) history.shift();
+}
+
+function undo(){
+  const s = history.pop();
+  if(!s) { msg.textContent='没有可撤销的步骤'; return; }
+  board.rev = new Set(s.rev); board.flag = new Set(s.flags); board.question = new Set(s.questions); board.dead = s.dead;
+  hintMap = new Map(s.hints); weak = [...hintMap.values()];
+  running = !board.dead;
+  draw();
+  msg.textContent = '已撤销一步';
+}
+
+// 结算一处：踩雷或清盘都在这里判，翻格与连开共用，免得两条路径各写一套。
+function checkWin(){
+  if(board.dead){ running=false; msg.textContent='踩到雷了 —— 按新局再来'; return true; }
+  if(board.rev.size!==R*C-M) return false;
+  running=false;
+  for(const x of board.mines){ board.flag.add(x); board.question.delete(x); }
+  const sec=(Date.now()-startedAt)/1000;
+  const key=`best_${R}x${C}_${M}`;
+  const prev=Number(localStorage.getItem(key)||0);
+  const best=(!prev||sec<prev)?sec:prev;
+  if(!prev||sec<prev) localStorage.setItem(key, sec.toFixed(1));
+  msg.textContent=`清完了 —— ${sec.toFixed(1)} 秒（最佳 ${best.toFixed(1)} 秒）`;
+  return true;
+}
+
+function openAt(i){
+  if(!board||board.dead||board.rev.has(i)||board.flag.has(i)) return;
+  snapshot();
+  const before=new Set(board.rev);
+  board.open(i);
+  topUpAfter(before);
+  checkWin();
+  draw(); stat.textContent=`剩余 ${M-board.flag.size} · ${((Date.now()-startedAt)/1000)|0}s`;
+}
+
+function chordAt(i){
+  if(!board.rev.has(i)) return false;
+  const v=board.num(i); if(!v) return false;
+  let f=0; for(const p of board.nbs(i)) if(board.flag.has(p)) f++;
+  if(f!==v){
+    // 只认带数字的提示：下界为 0 且不精确的形状只是占位符号（「全部」档的淡色符号），
+    // 它没有可对玩家说的话，落到下面那条基础消息，不说「算式算不出来」。
+    const t=weak.find(h=>h.i===i&&(h.exact||h.lb>=1));
+    if(t){
+      if(t.exact) msg.textContent = `R${Math.floor(i/C)+1}C${i%C+1} 数字 ${v}：共有 ${DISP[t.key]}${t.lb} 颗`;
+      else msg.textContent = `R${Math.floor(i/C)+1}C${i%C+1} 数字 ${v}：至少 ${DISP[t.key]}${t.lb} 颗`;
+    } else {
+      msg.textContent = `R${Math.floor(i/C)+1}C${i%C+1} 数字 ${v}`;
+    }
+    return true;
+  }
+  snapshot();                       // 连开周围也是一步，撤销要能退回连开之前
+  const before=new Set(board.rev);
+  for(const p of board.nbs(i)){
+    if(board.rev.has(p)||board.flag.has(p)) continue;
+    board.open(p);
+    if(board.dead) break;           // 已经踩雷就别再顺着循环往下开
+  }
+  topUpAfter(before);
+  checkWin();
+  draw(); stat.textContent=`剩余 ${M-board.flag.size} · ${((Date.now()-startedAt)/1000)|0}s`;
+  return true;
+}
+
+let pressTimer=null, longFired=false;
+
+// 右键三态：空 → 旗 → 问号 → 空。问号是给自己留的备忘，
+// 不算已知的雷，也不计入剩余雷数 —— 与旗只差这一点。
+function toggleFlagAt(i){
+  if(!board || board.rev.has(i) || board.dead) return;
+  snapshot();
+  if(board.flag.has(i)){ board.flag.delete(i); board.question.add(i); }
+  else if(board.question.has(i)){ board.question.delete(i); }
+  else { board.flag.add(i); }
+  draw();
+  stat.textContent = `剩余 ${M-board.flag.size} · ${((Date.now()-startedAt)/1000)|0}s`;
+}
+let dragging=false, dragStartX=0, dragStartY=0, dragScrollL=0, dragScrollT=0;
+let pinchDist=0, pinchZoom=1, multiTouch=false;
+
+function touchDist(t){
+  const dx=t[0].clientX-t[1].clientX, dy=t[0].clientY-t[1].clientY;
+  return Math.hypot(dx,dy);
+}
+
+document.getElementById('wrap').addEventListener('touchstart', e=>{
+  if(e.touches.length===2){
+    multiTouch=true; clearTimeout(pressTimer);
+    pinchDist=touchDist(e.touches); pinchZoom=zoom;
+  }
+},{passive:true});
+
+document.getElementById('wrap').addEventListener('touchmove', e=>{
+  if(e.touches.length===2 && pinchDist>0){
+    e.preventDefault();
+    const d=touchDist(e.touches);
+    const ratio = pinchDist > 0 ? d / pinchDist : 1;
+    // 手指位移按 0.6 折算，避免轻轻一捏就跳很大
+    zoom = Math.min(2.2, Math.max(0.7, pinchZoom * (1 + (ratio - 1) * 0.6)));
+    layout(); draw();
+  }
+},{passive:false});
+
+document.getElementById('wrap').addEventListener('touchend', e=>{
+  if(e.touches.length<2){
+    pinchDist=0;
+    setTimeout(()=>{ multiTouch=false; }, 200);
+  }
+},{passive:true});
+
+cv.addEventListener('pointerdown', ev=>{
+  if(!board) return;
+  if(ev.pointerType === 'mouse'){
+    const mi = hit(ev);
+    if(mi === null) return;
+    if(ev.button === 2){ ev.preventDefault(); toggleFlagAt(mi); return; }   // 右键插旗
+    if(ev.button === 1){ ev.preventDefault(); chordAt(mi); return; }        // 中键排查
+    // 左键继续走下面的翻开逻辑
+  }
+  if(!ev.isPrimary){ clearTimeout(pressTimer); multiTouch=true; return; }
+  const i=hit(ev); if(i===null) return;
+  longFired=false; dragging=false;
+  try{ cv.setPointerCapture(ev.pointerId); }catch(e){}
+  dragStartX=ev.clientX; dragStartY=ev.clientY;
+  const wrapEl=document.getElementById('wrap');
+  dragScrollL=wrapEl.scrollLeft; dragScrollT=wrapEl.scrollTop;
+  pressTimer=setTimeout(()=>{
+    longFired=true;
+    toggleFlagAt(i);
+  }, 420);
+});
+cv.addEventListener('pointermove', ev=>{
+  if(!ev.isPrimary||multiTouch) return;
+  const dx=ev.clientX-dragStartX, dy=ev.clientY-dragStartY;
+  // 手指按住时会有几像素的抖动；8px 就判成拖动会让长按插旗时灵时不灵。
+  if(!dragging && Math.hypot(dx,dy)>10){ dragging=true; clearTimeout(pressTimer); }
+  if(dragging){
+    const wrapEl=document.getElementById('wrap');
+    wrapEl.scrollLeft=dragScrollL-dx;
+    wrapEl.scrollTop=dragScrollT-dy;
+  }
+});
+
+cv.addEventListener('pointercancel', ()=>{ dragging=false; clearTimeout(pressTimer); });
+
+cv.addEventListener('pointerup', ev=>{
+  clearTimeout(pressTimer);
+  if(dragging){ dragging=false; return; }
+  if(!board||longFired||multiTouch) return;
+  const i=hit(ev); if(i===null) return;
+  if(board.rev.has(i)){
+    // 同 chordAt：淡色占位符号不当作可讲解的提示，点它等于点一个还没数字的格。
+    const h = weak.find(w=>w.i===i&&(w.exact||w.lb>=1));
+    if(h){
+      shapeCell = i;
+      const cells = board.shapeCells(h.i, h.key).length;
+      if(h.exact) msg.textContent = `${DISP[h.key]} 覆盖 ${cells} 格：共有 ${h.lb} 颗`;
+      else msg.textContent = `${DISP[h.key]} 覆盖 ${cells} 格：至少 ${h.lb} 颗`;
+      draw();
+      setTimeout(()=>{ shapeCell=-1; draw(); }, 2600);
+      return;
+    }
+    chordAt(i);
+    return;
+  }
+  openAt(i);
+});
+cv.addEventListener('contextmenu', ev=>ev.preventDefault());
+
+document.getElementById('newgame').onclick=newGame;
+document.getElementById('undo').onclick=undo;
+
+function findMove(){
+  let [mi,sa]=board.localRules();
+  if(!mi.size&&!sa.size) [mi,sa]=board.subsetRules();
+  if(!mi.size&&!sa.size) for(const h of weak){
+    const cells=board.shapeCells(h.i,h.key).filter(p=>board.unk(p));
+    if(!cells.length) continue;
+    // 与引擎的推断口径一致：下界够到格数才是全雷；「全安全」只在剩余雷数为 0 时成立。
+    if(h.lb>=cells.length) cells.forEach(x=>mi.add(x));
+    else if(board.rest(h.i)<=0) cells.forEach(x=>sa.add(x));
+  }
+  const safe=[...sa].filter(x=>!board.rev.has(x)&&!board.flag.has(x));
+  const mines=[...mi].filter(x=>!board.rev.has(x)&&!board.flag.has(x));
+  if(safe.length) return {cell:safe[0], mine:false};
+  if(mines.length) return {cell:mines[0], mine:true};
+  return null;
+}
+
+function flashHint(cell, text){
+  hintCell = cell;
+  draw();
+  if(cell>=0){
+    const [r,c]=board.RC(cell);
+    msg.textContent = text + ` —— R${r+1}C${c+1}`;
+  } else {
+    msg.textContent = text;
+  }
+  setTimeout(()=>{ hintCell=-1; draw(); }, 9000);
+}
+
+document.getElementById('retip').onclick=()=>{
+  if(!board||board.dead) return;
+  let mv = findMove();
+  if(mv){
+    flashHint(mv.cell, mv.mine ? '这一格确定是雷，长按插旗' : '有一格能确定安全（黄框）');
+    return;
+  }
+  weak = shapeHints(board, true);        // 卡住时按当前局面重算一次
+  draw();
+  mv = findMove();
+  if(mv){
+    flashHint(mv.cell, mv.mine ? '提示已重算：这一格确定是雷' : '提示已重算：这一格能确定安全');
+  } else {
+    flashHint(-1, '重算后仍然没有能确定的格，只能赌一格');
+  }
+};
+
+document.getElementById('refresh').onclick=()=>{
+  if(!board||board.dead) return;
+  hintMap = new Map();
+  for(const h of shapeHints(board, true)) hintMap.set(h.i, h);
+  weak = [...hintMap.values()];
+  draw();
+  msg.textContent = '提示已按当前局面重算（共 ' + weak.length + ' 格）';
+};
+
+document.getElementById('zoom').onclick=()=>{
+  // 捏合停在中间倍率时，按一下先回到 1，再按再放大；zoomed class 与按钮文字由 layout 统一维护。
+  zoom = Math.abs(zoom-1) > 0.02 ? 1 : 1.7;
+  layout(); draw();
+};
+document.getElementById('level').onchange=newGame;
+window.addEventListener('resize',()=>{ setTimeout(()=>{ layout(); draw(); }, 120); });
+window.addEventListener('orientationchange',()=>{ setTimeout(()=>{ layout(); draw(); }, 200); });
+newGame();
+
+// 桌面键盘：方向键移动光标，空格翻开（已翻开的数字格则连开周围），F 插旗。
+// 触屏那套手势原样保留，两条输入路径互不干扰。
+window.addEventListener('keydown', ev=>{
+  if(!board) return;
+  const k=ev.key;
+  const arrow = k==='ArrowUp'||k==='ArrowDown'||k==='ArrowLeft'||k==='ArrowRight';
+  if(!arrow && k!==' ' && k!=='Enter' && k!=='f' && k!=='F') return;
+  if(cursor<0){ cursor = board.I(Math.floor(R/2), Math.floor(C/2)); ev.preventDefault(); draw(); return; }
+  if(k===' '||k==='Enter'){
+    ev.preventDefault();
+    if(board.dead) return;
+    if(board.rev.has(cursor)) chordAt(cursor); else openAt(cursor);
+    return;
+  }
+  if(k==='f'||k==='F'){ ev.preventDefault(); toggleFlagAt(cursor); return; }
+  ev.preventDefault();
+  const [r,c]=board.RC(cursor);
+  let nr=r, nc=c;
+  if(k==='ArrowUp') nr=Math.max(0,r-1);
+  else if(k==='ArrowDown') nr=Math.min(R-1,r+1);
+  else if(k==='ArrowLeft') nc=Math.max(0,c-1);
+  else nc=Math.min(C-1,c+1);
+  cursor = board.I(nr,nc);
+  draw();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+# build outputs
+build/
+*.apk
+*.idsig
+.gradle/
+local.properties
+
+# MIM level-1 index (machine-specific; never pushed) — OPB.md is committed
+PROJECT INDEX-L1-*.json
+
+# live API key cache (copy ai-cache.example.js locally if you need the built-in slot)
+assets/www/ai-cache.js
+
+# misc
+*.log
+.DS_Store
+# large binary media assets kept out of the public git repo (restore from the APK/assets bundle locally)
+assets/audio/
+assets/vosk/
+libs/arm64-v8a/libvosk.so

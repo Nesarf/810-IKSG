@@ -1,0 +1,2516 @@
+{
+  "name": "Oishikunaare-Moe-Moe-Kyun kaomoji library - cheerful (part 1)",
+  "version": 4,
+  "note": "good news, a job finished, agreement. Part 1 of one mood of the library, so a reader can take a part instead of the whole file. feelZh is the Chinese rendering of feel.",
+  "categories": [
+    {
+      "id": "cheerful",
+      "label": "cheerful",
+      "labelZh": "开心",
+      "use": "good news, a job finished, agreement",
+      "useZh": "好消息、事情办成了、表示同意",
+      "faces": [
+        {
+          "face": "(^＿^)",
+          "feel": "upturned eyes + fullwidth flat mouth",
+          "feelZh": "上弯眼 + 全角平嘴嘴"
+        },
+        {
+          "face": "(^。^)",
+          "feel": "upturned eyes + ideographic full stop mouth",
+          "feelZh": "上弯眼 + 句点嘴"
+        },
+        {
+          "face": "(^．^)",
+          "feel": "upturned eyes + fullwidth period mouth",
+          "feelZh": "上弯眼 + 全角句点嘴"
+        },
+        {
+          "face": "(^▽^)",
+          "feel": "upturned eyes + down triangle mouth",
+          "feelZh": "上弯眼 + 下三角嘴"
+        },
+        {
+          "face": "(^△^)",
+          "feel": "upturned eyes + up triangle mouth",
+          "feelZh": "上弯眼 + 上三角嘴"
+        },
+        {
+          "face": "(^Д^)",
+          "feel": "upturned eyes + cyrillic de capital mouth",
+          "feelZh": "上弯眼 + Д嘴"
+        },
+        {
+          "face": "(^∀^)",
+          "feel": "upturned eyes + for all mouth",
+          "feelZh": "上弯眼 + ∀嘴"
+        },
+        {
+          "face": "(^З^)",
+          "feel": "upturned eyes + cyrillic ze mouth",
+          "feelZh": "上弯眼 + З嘴"
+        },
+        {
+          "face": "(^ツ^)",
+          "feel": "upturned eyes + katakana tsu mouth",
+          "feelZh": "上弯眼 + ツ嘴"
+        },
+        {
+          "face": "(^ノ^)",
+          "feel": "upturned eyes + katakana no mouth",
+          "feelZh": "上弯眼 + ノ嘴"
+        },
+        {
+          "face": "(^ﾝ^)",
+          "feel": "upturned eyes + halfwidth no mouth",
+          "feelZh": "上弯眼 + 半角ノ嘴"
+        },
+        {
+          "face": "(^ﾟ^)",
+          "feel": "upturned eyes + halfwidth circle mouth",
+          "feelZh": "上弯眼 + 半角圆嘴"
+        },
+        {
+          "face": "(^μ^)",
+          "feel": "upturned eyes + mu mouth",
+          "feelZh": "上弯眼 + μ嘴"
+        },
+        {
+          "face": "(^≧^)",
+          "feel": "upturned eyes + greater or equal mouth",
+          "feelZh": "上弯眼 + 大等号嘴"
+        },
+        {
+          "face": "(^≦^)",
+          "feel": "upturned eyes + less or equal mouth",
+          "feelZh": "上弯眼 + 小等号嘴"
+        },
+        {
+          "face": "(^…^)",
+          "feel": "upturned eyes + ellipsis mouth",
+          "feelZh": "上弯眼 + 省略嘴"
+        },
+        {
+          "face": "(^〜^)",
+          "feel": "upturned eyes + wave dash mouth",
+          "feelZh": "上弯眼 + 全角波浪嘴"
+        },
+        {
+          "face": "(^＝^)",
+          "feel": "upturned eyes + fullwidth equals mouth",
+          "feelZh": "上弯眼 + 全角等号嘴"
+        },
+        {
+          "face": "(^─^)",
+          "feel": "upturned eyes + box drawing horizontal mouth",
+          "feelZh": "上弯眼 + 制表横线嘴"
+        },
+        {
+          "face": "(^﹏^)",
+          "feel": "upturned eyes + wavy low line mouth",
+          "feelZh": "上弯眼 + 波浪线嘴"
+        },
+        {
+          "face": "(^⁀^)",
+          "feel": "upturned eyes + character tie mouth",
+          "feelZh": "上弯眼 + 上连接嘴"
+        },
+        {
+          "face": "(^๚^)",
+          "feel": "upturned eyes + thai angkhankhu mouth",
+          "feelZh": "上弯眼 + 泰文弯嘴"
+        },
+        {
+          "face": "(^א^)",
+          "feel": "upturned eyes + hebrew alef mouth",
+          "feelZh": "上弯眼 + 希伯来 alef嘴"
+        },
+        {
+          "face": "(^∃^)",
+          "feel": "upturned eyes + there exists mouth",
+          "feelZh": "上弯眼 + 存在号嘴"
+        },
+        {
+          "face": "(^Б^)",
+          "feel": "upturned eyes + cyrillic be capital mouth",
+          "feelZh": "上弯眼 + Б嘴"
+        },
+        {
+          "face": "(^б^)",
+          "feel": "upturned eyes + cyrillic be mouth",
+          "feelZh": "上弯眼 + б嘴"
+        },
+        {
+          "face": "(^つ^)",
+          "feel": "upturned eyes + hiragana tsu mouth",
+          "feelZh": "上弯眼 + つ嘴"
+        },
+        {
+          "face": "(^し^)",
+          "feel": "upturned eyes + hiragana shi mouth",
+          "feelZh": "上弯眼 + し嘴"
+        },
+        {
+          "face": "(^レ^)",
+          "feel": "upturned eyes + katakana re mouth",
+          "feelZh": "上弯眼 + レ嘴"
+        },
+        {
+          "face": "(^ㅂ^)",
+          "feel": "upturned eyes + hangul bieup mouth",
+          "feelZh": "上弯眼 + ㅂ嘴"
+        },
+        {
+          "face": "(^ㅁ^)",
+          "feel": "upturned eyes + hangul mieum mouth",
+          "feelZh": "上弯眼 + ㅁ嘴"
+        },
+        {
+          "face": "(^∞^)",
+          "feel": "upturned eyes + infinity mouth",
+          "feelZh": "上弯眼 + ∞嘴"
+        },
+        {
+          "face": "(^∪^)",
+          "feel": "upturned eyes + union mouth",
+          "feelZh": "上弯眼 + ∪嘴"
+        },
+        {
+          "face": "(^≈^)",
+          "feel": "upturned eyes + almost equal mouth",
+          "feelZh": "上弯眼 + ≈嘴"
+        },
+        {
+          "face": "(^∼^)",
+          "feel": "upturned eyes + tilde operator mouth",
+          "feelZh": "上弯眼 + ∼嘴"
+        },
+        {
+          "face": "(^〃^)",
+          "feel": "upturned eyes + ditto mark mouth",
+          "feelZh": "上弯眼 + 〃嘴"
+        },
+        {
+          "face": "(^■^)",
+          "feel": "upturned eyes + filled square mouth",
+          "feelZh": "上弯眼 + ■嘴"
+        },
+        {
+          "face": "(^▼^)",
+          "feel": "upturned eyes + filled down triangle mouth",
+          "feelZh": "上弯眼 + ▼嘴"
+        },
+        {
+          "face": "(^◇^)",
+          "feel": "upturned eyes + white diamond mouth",
+          "feelZh": "上弯眼 + ◇嘴"
+        },
+        {
+          "face": "(^♡^)",
+          "feel": "upturned eyes + white heart mouth",
+          "feelZh": "上弯眼 + ♡嘴"
+        },
+        {
+          "face": "(^ʕ^)",
+          "feel": "upturned eyes + inverted glottal mouth",
+          "feelZh": "上弯眼 + 倒撇嘴"
+        },
+        {
+          "face": "(^ա^)",
+          "feel": "upturned eyes + armenian ayb mouth",
+          "feelZh": "上弯眼 + 亚美尼亚 a嘴"
+        },
+        {
+          "face": "(^ո^)",
+          "feel": "upturned eyes + armenian vo mouth",
+          "feelZh": "上弯眼 + 亚美尼亚 o嘴"
+        },
+        {
+          "face": "(^λ^)",
+          "feel": "upturned eyes + lambda mouth",
+          "feelZh": "上弯眼 + λ嘴"
+        },
+        {
+          "face": "(^≡^)",
+          "feel": "upturned eyes + identical mouth",
+          "feelZh": "上弯眼 + 全等嘴"
+        },
+        {
+          "face": "(^≢^)",
+          "feel": "upturned eyes + not identical mouth",
+          "feelZh": "上弯眼 + 不全等嘴"
+        },
+        {
+          "face": "(^⌢^)",
+          "feel": "upturned eyes + frown mouth",
+          "feelZh": "上弯眼 + 下弯嘴"
+        },
+        {
+          "face": "(^◡^)",
+          "feel": "upturned eyes + lower half circle mouth",
+          "feelZh": "上弯眼 + 下半圆嘴"
+        },
+        {
+          "face": "(^◠^)",
+          "feel": "upturned eyes + upper half circle mouth",
+          "feelZh": "上弯眼 + 上半圆嘴"
+        },
+        {
+          "face": "(^⊕^)",
+          "feel": "upturned eyes + circled plus mouth",
+          "feelZh": "上弯眼 + 圆圈加嘴"
+        },
+        {
+          "face": "(^σ^)",
+          "feel": "upturned eyes + sigma mouth",
+          "feelZh": "上弯眼 + σ嘴"
+        },
+        {
+          "face": "(^ﾏ^)",
+          "feel": "upturned eyes + halfwidth ra mouth",
+          "feelZh": "上弯眼 + 半角ラ嘴"
+        },
+        {
+          "face": "(＾_＾)",
+          "feel": "fullwidth circumflex eyes + flat mouth",
+          "feelZh": "全角抑扬眼 + 平嘴嘴"
+        },
+        {
+          "face": "(＾＿＾)",
+          "feel": "fullwidth circumflex eyes + fullwidth flat mouth",
+          "feelZh": "全角抑扬眼 + 全角平嘴嘴"
+        },
+        {
+          "face": "(＾．＾)",
+          "feel": "fullwidth circumflex eyes + fullwidth period mouth",
+          "feelZh": "全角抑扬眼 + 全角句点嘴"
+        },
+        {
+          "face": "(＾ω＾)",
+          "feel": "fullwidth circumflex eyes + omega mouth",
+          "feelZh": "全角抑扬眼 + ω嘴"
+        },
+        {
+          "face": "(＾▽＾)",
+          "feel": "fullwidth circumflex eyes + down triangle mouth",
+          "feelZh": "全角抑扬眼 + 下三角嘴"
+        },
+        {
+          "face": "(＾Д＾)",
+          "feel": "fullwidth circumflex eyes + cyrillic de capital mouth",
+          "feelZh": "全角抑扬眼 + Д嘴"
+        },
+        {
+          "face": "(＾д＾)",
+          "feel": "fullwidth circumflex eyes + cyrillic de mouth",
+          "feelZh": "全角抑扬眼 + д嘴"
+        },
+        {
+          "face": "(＾∀＾)",
+          "feel": "fullwidth circumflex eyes + for all mouth",
+          "feelZh": "全角抑扬眼 + ∀嘴"
+        },
+        {
+          "face": "(＾ツ＾)",
+          "feel": "fullwidth circumflex eyes + katakana tsu mouth",
+          "feelZh": "全角抑扬眼 + ツ嘴"
+        },
+        {
+          "face": "(＾ﾊ＾)",
+          "feel": "fullwidth circumflex eyes + halfwidth tsu mouth",
+          "feelZh": "全角抑扬眼 + 半角ツ嘴"
+        },
+        {
+          "face": "(＾ノ＾)",
+          "feel": "fullwidth circumflex eyes + katakana no mouth",
+          "feelZh": "全角抑扬眼 + ノ嘴"
+        },
+        {
+          "face": "(＾o＾)",
+          "feel": "fullwidth circumflex eyes + round mouth",
+          "feelZh": "全角抑扬眼 + 圆嘴"
+        },
+        {
+          "face": "(＾O＾)",
+          "feel": "fullwidth circumflex eyes + wide round mouth",
+          "feelZh": "全角抑扬眼 + 大圆嘴"
+        },
+        {
+          "face": "(＾ﾟ＾)",
+          "feel": "fullwidth circumflex eyes + halfwidth circle mouth",
+          "feelZh": "全角抑扬眼 + 半角圆嘴"
+        },
+        {
+          "face": "(＾ε＾)",
+          "feel": "fullwidth circumflex eyes + epsilon mouth",
+          "feelZh": "全角抑扬眼 + ε嘴"
+        },
+        {
+          "face": "(＾μ＾)",
+          "feel": "fullwidth circumflex eyes + mu mouth",
+          "feelZh": "全角抑扬眼 + μ嘴"
+        },
+        {
+          "face": "(＾≦＾)",
+          "feel": "fullwidth circumflex eyes + less or equal mouth",
+          "feelZh": "全角抑扬眼 + 小等号嘴"
+        },
+        {
+          "face": "(＾>＾)",
+          "feel": "fullwidth circumflex eyes + greater mouth",
+          "feelZh": "全角抑扬眼 + 大于嘴"
+        },
+        {
+          "face": "(＾<＾)",
+          "feel": "fullwidth circumflex eyes + less mouth",
+          "feelZh": "全角抑扬眼 + 小于嘴"
+        },
+        {
+          "face": "(＾v＾)",
+          "feel": "fullwidth circumflex eyes + latin v mouth",
+          "feelZh": "全角抑扬眼 + v嘴"
+        },
+        {
+          "face": "(＾.＾)",
+          "feel": "fullwidth circumflex eyes + dot mouth",
+          "feelZh": "全角抑扬眼 + 点嘴"
+        },
+        {
+          "face": "(＾..＾)",
+          "feel": "fullwidth circumflex eyes + two dots mouth",
+          "feelZh": "全角抑扬眼 + 双点嘴"
+        },
+        {
+          "face": "(＾~＾)",
+          "feel": "fullwidth circumflex eyes + tilde mouth",
+          "feelZh": "全角抑扬眼 + 波浪嘴"
+        },
+        {
+          "face": "(＾〜＾)",
+          "feel": "fullwidth circumflex eyes + wave dash mouth",
+          "feelZh": "全角抑扬眼 + 全角波浪嘴"
+        },
+        {
+          "face": "(＾-＾)",
+          "feel": "fullwidth circumflex eyes + hyphen mouth",
+          "feelZh": "全角抑扬眼 + 短横嘴"
+        },
+        {
+          "face": "(＾=＾)",
+          "feel": "fullwidth circumflex eyes + equals mouth",
+          "feelZh": "全角抑扬眼 + 等号嘴"
+        },
+        {
+          "face": "(＾＝＾)",
+          "feel": "fullwidth circumflex eyes + fullwidth equals mouth",
+          "feelZh": "全角抑扬眼 + 全角等号嘴"
+        },
+        {
+          "face": "(＾─＾)",
+          "feel": "fullwidth circumflex eyes + box drawing horizontal mouth",
+          "feelZh": "全角抑扬眼 + 制表横线嘴"
+        },
+        {
+          "face": "(＾‿＾)",
+          "feel": "fullwidth circumflex eyes + undertie mouth",
+          "feelZh": "全角抑扬眼 + 下连接嘴"
+        },
+        {
+          "face": "(＾⁀＾)",
+          "feel": "fullwidth circumflex eyes + character tie mouth",
+          "feelZh": "全角抑扬眼 + 上连接嘴"
+        },
+        {
+          "face": "(＾๚＾)",
+          "feel": "fullwidth circumflex eyes + thai angkhankhu mouth",
+          "feelZh": "全角抑扬眼 + 泰文弯嘴"
+        },
+        {
+          "face": "(＾ב＾)",
+          "feel": "fullwidth circumflex eyes + hebrew bet mouth",
+          "feelZh": "全角抑扬眼 + 希伯来 bet嘴"
+        },
+        {
+          "face": "(＾*＾)",
+          "feel": "fullwidth circumflex eyes + asterisk mouth",
+          "feelZh": "全角抑扬眼 + 星嘴"
+        },
+        {
+          "face": "(＾∃＾)",
+          "feel": "fullwidth circumflex eyes + there exists mouth",
+          "feelZh": "全角抑扬眼 + 存在号嘴"
+        },
+        {
+          "face": "(＾Б＾)",
+          "feel": "fullwidth circumflex eyes + cyrillic be capital mouth",
+          "feelZh": "全角抑扬眼 + Б嘴"
+        },
+        {
+          "face": "(＾б＾)",
+          "feel": "fullwidth circumflex eyes + cyrillic be mouth",
+          "feelZh": "全角抑扬眼 + б嘴"
+        },
+        {
+          "face": "(＾つ＾)",
+          "feel": "fullwidth circumflex eyes + hiragana tsu mouth",
+          "feelZh": "全角抑扬眼 + つ嘴"
+        },
+        {
+          "face": "(＾し＾)",
+          "feel": "fullwidth circumflex eyes + hiragana shi mouth",
+          "feelZh": "全角抑扬眼 + し嘴"
+        },
+        {
+          "face": "(＾レ＾)",
+          "feel": "fullwidth circumflex eyes + katakana re mouth",
+          "feelZh": "全角抑扬眼 + レ嘴"
+        },
+        {
+          "face": "(＾ㅂ＾)",
+          "feel": "fullwidth circumflex eyes + hangul bieup mouth",
+          "feelZh": "全角抑扬眼 + ㅂ嘴"
+        },
+        {
+          "face": "(＾ㅁ＾)",
+          "feel": "fullwidth circumflex eyes + hangul mieum mouth",
+          "feelZh": "全角抑扬眼 + ㅁ嘴"
+        },
+        {
+          "face": "(＾∞＾)",
+          "feel": "fullwidth circumflex eyes + infinity mouth",
+          "feelZh": "全角抑扬眼 + ∞嘴"
+        },
+        {
+          "face": "(＾∪＾)",
+          "feel": "fullwidth circumflex eyes + union mouth",
+          "feelZh": "全角抑扬眼 + ∪嘴"
+        },
+        {
+          "face": "(＾≈＾)",
+          "feel": "fullwidth circumflex eyes + almost equal mouth",
+          "feelZh": "全角抑扬眼 + ≈嘴"
+        },
+        {
+          "face": "(＾≠＾)",
+          "feel": "fullwidth circumflex eyes + not equal mouth",
+          "feelZh": "全角抑扬眼 + ≠嘴"
+        },
+        {
+          "face": "(＾〃＾)",
+          "feel": "fullwidth circumflex eyes + ditto mark mouth",
+          "feelZh": "全角抑扬眼 + 〃嘴"
+        },
+        {
+          "face": "(＾■＾)",
+          "feel": "fullwidth circumflex eyes + filled square mouth",
+          "feelZh": "全角抑扬眼 + ■嘴"
+        },
+        {
+          "face": "(＾▼＾)",
+          "feel": "fullwidth circumflex eyes + filled down triangle mouth",
+          "feelZh": "全角抑扬眼 + ▼嘴"
+        },
+        {
+          "face": "(＾◇＾)",
+          "feel": "fullwidth circumflex eyes + white diamond mouth",
+          "feelZh": "全角抑扬眼 + ◇嘴"
+        },
+        {
+          "face": "(＾♡＾)",
+          "feel": "fullwidth circumflex eyes + white heart mouth",
+          "feelZh": "全角抑扬眼 + ♡嘴"
+        },
+        {
+          "face": "(＾3＾)",
+          "feel": "fullwidth circumflex eyes + digit three mouth",
+          "feelZh": "全角抑扬眼 + 3嘴"
+        },
+        {
+          "face": "(＾ʕ＾)",
+          "feel": "fullwidth circumflex eyes + inverted glottal mouth",
+          "feelZh": "全角抑扬眼 + 倒撇嘴"
+        },
+        {
+          "face": "(＾ա＾)",
+          "feel": "fullwidth circumflex eyes + armenian ayb mouth",
+          "feelZh": "全角抑扬眼 + 亚美尼亚 a嘴"
+        },
+        {
+          "face": "(＾δ＾)",
+          "feel": "fullwidth circumflex eyes + delta mouth",
+          "feelZh": "全角抑扬眼 + δ嘴"
+        },
+        {
+          "face": "(＾λ＾)",
+          "feel": "fullwidth circumflex eyes + lambda mouth",
+          "feelZh": "全角抑扬眼 + λ嘴"
+        },
+        {
+          "face": "(＾≡＾)",
+          "feel": "fullwidth circumflex eyes + identical mouth",
+          "feelZh": "全角抑扬眼 + 全等嘴"
+        },
+        {
+          "face": "(＾⌣＾)",
+          "feel": "fullwidth circumflex eyes + smile mouth",
+          "feelZh": "全角抑扬眼 + 上扬嘴"
+        },
+        {
+          "face": "(＾⌢＾)",
+          "feel": "fullwidth circumflex eyes + frown mouth",
+          "feelZh": "全角抑扬眼 + 下弯嘴"
+        },
+        {
+          "face": "(＾◡＾)",
+          "feel": "fullwidth circumflex eyes + lower half circle mouth",
+          "feelZh": "全角抑扬眼 + 下半圆嘴"
+        },
+        {
+          "face": "(＾⊖＾)",
+          "feel": "fullwidth circumflex eyes + circled minus mouth",
+          "feelZh": "全角抑扬眼 + 圆圈减嘴"
+        },
+        {
+          "face": "(＾⊕＾)",
+          "feel": "fullwidth circumflex eyes + circled plus mouth",
+          "feelZh": "全角抑扬眼 + 圆圈加嘴"
+        },
+        {
+          "face": "(＾σ＾)",
+          "feel": "fullwidth circumflex eyes + sigma mouth",
+          "feelZh": "全角抑扬眼 + σ嘴"
+        },
+        {
+          "face": "(＾ﾏ＾)",
+          "feel": "fullwidth circumflex eyes + halfwidth ra mouth",
+          "feelZh": "全角抑扬眼 + 半角ラ嘴"
+        },
+        {
+          "face": "(ˆ_ˆ)",
+          "feel": "circumflex eyes + flat mouth",
+          "feelZh": "抑扬眼 + 平嘴嘴"
+        },
+        {
+          "face": "(ˆ。ˆ)",
+          "feel": "circumflex eyes + ideographic full stop mouth",
+          "feelZh": "抑扬眼 + 句点嘴"
+        },
+        {
+          "face": "(ˆ．ˆ)",
+          "feel": "circumflex eyes + fullwidth period mouth",
+          "feelZh": "抑扬眼 + 全角句点嘴"
+        },
+        {
+          "face": "(ˆωˆ)",
+          "feel": "circumflex eyes + omega mouth",
+          "feelZh": "抑扬眼 + ω嘴"
+        },
+        {
+          "face": "(ˆ△ˆ)",
+          "feel": "circumflex eyes + up triangle mouth",
+          "feelZh": "抑扬眼 + 上三角嘴"
+        },
+        {
+          "face": "(ˆДˆ)",
+          "feel": "circumflex eyes + cyrillic de capital mouth",
+          "feelZh": "抑扬眼 + Д嘴"
+        },
+        {
+          "face": "(ˆдˆ)",
+          "feel": "circumflex eyes + cyrillic de mouth",
+          "feelZh": "抑扬眼 + д嘴"
+        },
+        {
+          "face": "(ˆЗˆ)",
+          "feel": "circumflex eyes + cyrillic ze mouth",
+          "feelZh": "抑扬眼 + З嘴"
+        },
+        {
+          "face": "(ˆツˆ)",
+          "feel": "circumflex eyes + katakana tsu mouth",
+          "feelZh": "抑扬眼 + ツ嘴"
+        },
+        {
+          "face": "(ˆﾊˆ)",
+          "feel": "circumflex eyes + halfwidth tsu mouth",
+          "feelZh": "抑扬眼 + 半角ツ嘴"
+        },
+        {
+          "face": "(ˆﾝˆ)",
+          "feel": "circumflex eyes + halfwidth no mouth",
+          "feelZh": "抑扬眼 + 半角ノ嘴"
+        },
+        {
+          "face": "(ˆoˆ)",
+          "feel": "circumflex eyes + round mouth",
+          "feelZh": "抑扬眼 + 圆嘴"
+        },
+        {
+          "face": "(ˆOˆ)",
+          "feel": "circumflex eyes + wide round mouth",
+          "feelZh": "抑扬眼 + 大圆嘴"
+        },
+        {
+          "face": "(ˆwˆ)",
+          "feel": "circumflex eyes + latin w mouth",
+          "feelZh": "抑扬眼 + w嘴"
+        },
+        {
+          "face": "(ˆεˆ)",
+          "feel": "circumflex eyes + epsilon mouth",
+          "feelZh": "抑扬眼 + ε嘴"
+        },
+        {
+          "face": "(ˆμˆ)",
+          "feel": "circumflex eyes + mu mouth",
+          "feelZh": "抑扬眼 + μ嘴"
+        },
+        {
+          "face": "(ˆ≦ˆ)",
+          "feel": "circumflex eyes + less or equal mouth",
+          "feelZh": "抑扬眼 + 小等号嘴"
+        },
+        {
+          "face": "(ˆ>ˆ)",
+          "feel": "circumflex eyes + greater mouth",
+          "feelZh": "抑扬眼 + 大于嘴"
+        },
+        {
+          "face": "(ˆ＞ˆ)",
+          "feel": "circumflex eyes + fullwidth greater mouth",
+          "feelZh": "抑扬眼 + 全角大于嘴"
+        },
+        {
+          "face": "(ˆvˆ)",
+          "feel": "circumflex eyes + latin v mouth",
+          "feelZh": "抑扬眼 + v嘴"
+        },
+        {
+          "face": "(ˆ.ˆ)",
+          "feel": "circumflex eyes + dot mouth",
+          "feelZh": "抑扬眼 + 点嘴"
+        },
+        {
+          "face": "(ˆ…ˆ)",
+          "feel": "circumflex eyes + ellipsis mouth",
+          "feelZh": "抑扬眼 + 省略嘴"
+        },
+        {
+          "face": "(ˆ~ˆ)",
+          "feel": "circumflex eyes + tilde mouth",
+          "feelZh": "抑扬眼 + 波浪嘴"
+        },
+        {
+          "face": "(ˆ〜ˆ)",
+          "feel": "circumflex eyes + wave dash mouth",
+          "feelZh": "抑扬眼 + 全角波浪嘴"
+        },
+        {
+          "face": "(ˆーˆ)",
+          "feel": "circumflex eyes + katakana prolonged mouth",
+          "feelZh": "抑扬眼 + 长音嘴"
+        },
+        {
+          "face": "(ˆ=ˆ)",
+          "feel": "circumflex eyes + equals mouth",
+          "feelZh": "抑扬眼 + 等号嘴"
+        },
+        {
+          "face": "(ˆ＝ˆ)",
+          "feel": "circumflex eyes + fullwidth equals mouth",
+          "feelZh": "抑扬眼 + 全角等号嘴"
+        },
+        {
+          "face": "(ˆ﹏ˆ)",
+          "feel": "circumflex eyes + wavy low line mouth",
+          "feelZh": "抑扬眼 + 波浪线嘴"
+        },
+        {
+          "face": "(ˆ‿ˆ)",
+          "feel": "circumflex eyes + undertie mouth",
+          "feelZh": "抑扬眼 + 下连接嘴"
+        },
+        {
+          "face": "(ˆ⁀ˆ)",
+          "feel": "circumflex eyes + character tie mouth",
+          "feelZh": "抑扬眼 + 上连接嘴"
+        },
+        {
+          "face": "(ˆאˆ)",
+          "feel": "circumflex eyes + hebrew alef mouth",
+          "feelZh": "抑扬眼 + 希伯来 alef嘴"
+        },
+        {
+          "face": "(ˆבˆ)",
+          "feel": "circumflex eyes + hebrew bet mouth",
+          "feelZh": "抑扬眼 + 希伯来 bet嘴"
+        },
+        {
+          "face": "(ˆ*ˆ)",
+          "feel": "circumflex eyes + asterisk mouth",
+          "feelZh": "抑扬眼 + 星嘴"
+        },
+        {
+          "face": "(ˆ∃ˆ)",
+          "feel": "circumflex eyes + there exists mouth",
+          "feelZh": "抑扬眼 + 存在号嘴"
+        },
+        {
+          "face": "(ˆБˆ)",
+          "feel": "circumflex eyes + cyrillic be capital mouth",
+          "feelZh": "抑扬眼 + Б嘴"
+        },
+        {
+          "face": "(ˆΩˆ)",
+          "feel": "circumflex eyes + omega capital mouth",
+          "feelZh": "抑扬眼 + Ω嘴"
+        },
+        {
+          "face": "(ˆつˆ)",
+          "feel": "circumflex eyes + hiragana tsu mouth",
+          "feelZh": "抑扬眼 + つ嘴"
+        },
+        {
+          "face": "(ˆしˆ)",
+          "feel": "circumflex eyes + hiragana shi mouth",
+          "feelZh": "抑扬眼 + し嘴"
+        },
+        {
+          "face": "(ˆワˆ)",
+          "feel": "circumflex eyes + katakana wa mouth",
+          "feelZh": "抑扬眼 + ワ嘴"
+        },
+        {
+          "face": "(ˆㅂˆ)",
+          "feel": "circumflex eyes + hangul bieup mouth",
+          "feelZh": "抑扬眼 + ㅂ嘴"
+        },
+        {
+          "face": "(ˆㅁˆ)",
+          "feel": "circumflex eyes + hangul mieum mouth",
+          "feelZh": "抑扬眼 + ㅁ嘴"
+        },
+        {
+          "face": "(ˆ∩ˆ)",
+          "feel": "circumflex eyes + intersection mouth",
+          "feelZh": "抑扬眼 + ∩嘴"
+        },
+        {
+          "face": "(ˆ∪ˆ)",
+          "feel": "circumflex eyes + union mouth",
+          "feelZh": "抑扬眼 + ∪嘴"
+        },
+        {
+          "face": "(ˆ≈ˆ)",
+          "feel": "circumflex eyes + almost equal mouth",
+          "feelZh": "抑扬眼 + ≈嘴"
+        },
+        {
+          "face": "(ˆ∼ˆ)",
+          "feel": "circumflex eyes + tilde operator mouth",
+          "feelZh": "抑扬眼 + ∼嘴"
+        },
+        {
+          "face": "(ˆ〃ˆ)",
+          "feel": "circumflex eyes + ditto mark mouth",
+          "feelZh": "抑扬眼 + 〃嘴"
+        },
+        {
+          "face": "(ˆ■ˆ)",
+          "feel": "circumflex eyes + filled square mouth",
+          "feelZh": "抑扬眼 + ■嘴"
+        },
+        {
+          "face": "(ˆ▼ˆ)",
+          "feel": "circumflex eyes + filled down triangle mouth",
+          "feelZh": "抑扬眼 + ▼嘴"
+        },
+        {
+          "face": "(ˆ◇ˆ)",
+          "feel": "circumflex eyes + white diamond mouth",
+          "feelZh": "抑扬眼 + ◇嘴"
+        },
+        {
+          "face": "(ˆ♡ˆ)",
+          "feel": "circumflex eyes + white heart mouth",
+          "feelZh": "抑扬眼 + ♡嘴"
+        },
+        {
+          "face": "(ˆ3ˆ)",
+          "feel": "circumflex eyes + digit three mouth",
+          "feelZh": "抑扬眼 + 3嘴"
+        },
+        {
+          "face": "(ˆʕˆ)",
+          "feel": "circumflex eyes + inverted glottal mouth",
+          "feelZh": "抑扬眼 + 倒撇嘴"
+        },
+        {
+          "face": "(ˆոˆ)",
+          "feel": "circumflex eyes + armenian vo mouth",
+          "feelZh": "抑扬眼 + 亚美尼亚 o嘴"
+        },
+        {
+          "face": "(ˆδˆ)",
+          "feel": "circumflex eyes + delta mouth",
+          "feelZh": "抑扬眼 + δ嘴"
+        },
+        {
+          "face": "(ˆλˆ)",
+          "feel": "circumflex eyes + lambda mouth",
+          "feelZh": "抑扬眼 + λ嘴"
+        },
+        {
+          "face": "(ˆ≢ˆ)",
+          "feel": "circumflex eyes + not identical mouth",
+          "feelZh": "抑扬眼 + 不全等嘴"
+        },
+        {
+          "face": "(ˆ⌣ˆ)",
+          "feel": "circumflex eyes + smile mouth",
+          "feelZh": "抑扬眼 + 上扬嘴"
+        },
+        {
+          "face": "(ˆ⌢ˆ)",
+          "feel": "circumflex eyes + frown mouth",
+          "feelZh": "抑扬眼 + 下弯嘴"
+        },
+        {
+          "face": "(ˆ◠ˆ)",
+          "feel": "circumflex eyes + upper half circle mouth",
+          "feelZh": "抑扬眼 + 上半圆嘴"
+        },
+        {
+          "face": "(ˆ⊖ˆ)",
+          "feel": "circumflex eyes + circled minus mouth",
+          "feelZh": "抑扬眼 + 圆圈减嘴"
+        },
+        {
+          "face": "(ˆ⊕ˆ)",
+          "feel": "circumflex eyes + circled plus mouth",
+          "feelZh": "抑扬眼 + 圆圈加嘴"
+        },
+        {
+          "face": "(ˆУˆ)",
+          "feel": "circumflex eyes + cyrillic u mouth",
+          "feelZh": "抑扬眼 + У嘴"
+        },
+        {
+          "face": "(ˆﾏˆ)",
+          "feel": "circumflex eyes + halfwidth ra mouth",
+          "feelZh": "抑扬眼 + 半角ラ嘴"
+        },
+        {
+          "face": "(ˇ_ˇ)",
+          "feel": "caron eyes + flat mouth",
+          "feelZh": "抑扬符眼 + 平嘴嘴"
+        },
+        {
+          "face": "(ˇ。ˇ)",
+          "feel": "caron eyes + ideographic full stop mouth",
+          "feelZh": "抑扬符眼 + 句点嘴"
+        },
+        {
+          "face": "(ˇ．ˇ)",
+          "feel": "caron eyes + fullwidth period mouth",
+          "feelZh": "抑扬符眼 + 全角句点嘴"
+        },
+        {
+          "face": "(ˇωˇ)",
+          "feel": "caron eyes + omega mouth",
+          "feelZh": "抑扬符眼 + ω嘴"
+        },
+        {
+          "face": "(ˇ△ˇ)",
+          "feel": "caron eyes + up triangle mouth",
+          "feelZh": "抑扬符眼 + 上三角嘴"
+        },
+        {
+          "face": "(ˇДˇ)",
+          "feel": "caron eyes + cyrillic de capital mouth",
+          "feelZh": "抑扬符眼 + Д嘴"
+        },
+        {
+          "face": "(ˇ∀ˇ)",
+          "feel": "caron eyes + for all mouth",
+          "feelZh": "抑扬符眼 + ∀嘴"
+        },
+        {
+          "face": "(ˇЗˇ)",
+          "feel": "caron eyes + cyrillic ze mouth",
+          "feelZh": "抑扬符眼 + З嘴"
+        },
+        {
+          "face": "(ˇツˇ)",
+          "feel": "caron eyes + katakana tsu mouth",
+          "feelZh": "抑扬符眼 + ツ嘴"
+        },
+        {
+          "face": "(ˇノˇ)",
+          "feel": "caron eyes + katakana no mouth",
+          "feelZh": "抑扬符眼 + ノ嘴"
+        },
+        {
+          "face": "(ˇﾝˇ)",
+          "feel": "caron eyes + halfwidth no mouth",
+          "feelZh": "抑扬符眼 + 半角ノ嘴"
+        },
+        {
+          "face": "(ˇoˇ)",
+          "feel": "caron eyes + round mouth",
+          "feelZh": "抑扬符眼 + 圆嘴"
+        },
+        {
+          "face": "(ˇﾟˇ)",
+          "feel": "caron eyes + halfwidth circle mouth",
+          "feelZh": "抑扬符眼 + 半角圆嘴"
+        },
+        {
+          "face": "(ˇwˇ)",
+          "feel": "caron eyes + latin w mouth",
+          "feelZh": "抑扬符眼 + w嘴"
+        },
+        {
+          "face": "(ˇεˇ)",
+          "feel": "caron eyes + epsilon mouth",
+          "feelZh": "抑扬符眼 + ε嘴"
+        },
+        {
+          "face": "(ˇ≧ˇ)",
+          "feel": "caron eyes + greater or equal mouth",
+          "feelZh": "抑扬符眼 + 大等号嘴"
+        },
+        {
+          "face": "(ˇ≦ˇ)",
+          "feel": "caron eyes + less or equal mouth",
+          "feelZh": "抑扬符眼 + 小等号嘴"
+        },
+        {
+          "face": "(ˇ>ˇ)",
+          "feel": "caron eyes + greater mouth",
+          "feelZh": "抑扬符眼 + 大于嘴"
+        },
+        {
+          "face": "(ˇ＞ˇ)",
+          "feel": "caron eyes + fullwidth greater mouth",
+          "feelZh": "抑扬符眼 + 全角大于嘴"
+        },
+        {
+          "face": "(ˇvˇ)",
+          "feel": "caron eyes + latin v mouth",
+          "feelZh": "抑扬符眼 + v嘴"
+        },
+        {
+          "face": "(ˇ..ˇ)",
+          "feel": "caron eyes + two dots mouth",
+          "feelZh": "抑扬符眼 + 双点嘴"
+        },
+        {
+          "face": "(ˇ…ˇ)",
+          "feel": "caron eyes + ellipsis mouth",
+          "feelZh": "抑扬符眼 + 省略嘴"
+        },
+        {
+          "face": "(ˇ~ˇ)",
+          "feel": "caron eyes + tilde mouth",
+          "feelZh": "抑扬符眼 + 波浪嘴"
+        },
+        {
+          "face": "(ˇ-ˇ)",
+          "feel": "caron eyes + hyphen mouth",
+          "feelZh": "抑扬符眼 + 短横嘴"
+        },
+        {
+          "face": "(ˇーˇ)",
+          "feel": "caron eyes + katakana prolonged mouth",
+          "feelZh": "抑扬符眼 + 长音嘴"
+        },
+        {
+          "face": "(ˇ=ˇ)",
+          "feel": "caron eyes + equals mouth",
+          "feelZh": "抑扬符眼 + 等号嘴"
+        },
+        {
+          "face": "(ˇ─ˇ)",
+          "feel": "caron eyes + box drawing horizontal mouth",
+          "feelZh": "抑扬符眼 + 制表横线嘴"
+        },
+        {
+          "face": "(ˇ﹏ˇ)",
+          "feel": "caron eyes + wavy low line mouth",
+          "feelZh": "抑扬符眼 + 波浪线嘴"
+        },
+        {
+          "face": "(ˇ‿ˇ)",
+          "feel": "caron eyes + undertie mouth",
+          "feelZh": "抑扬符眼 + 下连接嘴"
+        },
+        {
+          "face": "(ˇ๚ˇ)",
+          "feel": "caron eyes + thai angkhankhu mouth",
+          "feelZh": "抑扬符眼 + 泰文弯嘴"
+        },
+        {
+          "face": "(ˇאˇ)",
+          "feel": "caron eyes + hebrew alef mouth",
+          "feelZh": "抑扬符眼 + 希伯来 alef嘴"
+        },
+        {
+          "face": "(ˇבˇ)",
+          "feel": "caron eyes + hebrew bet mouth",
+          "feelZh": "抑扬符眼 + 希伯来 bet嘴"
+        },
+        {
+          "face": "(ˇ+ˇ)",
+          "feel": "caron eyes + plus mouth",
+          "feelZh": "抑扬符眼 + 十嘴"
+        },
+        {
+          "face": "(ˇ∃ˇ)",
+          "feel": "caron eyes + there exists mouth",
+          "feelZh": "抑扬符眼 + 存在号嘴"
+        },
+        {
+          "face": "(ˇБˇ)",
+          "feel": "caron eyes + cyrillic be capital mouth",
+          "feelZh": "抑扬符眼 + Б嘴"
+        },
+        {
+          "face": "(ˇΩˇ)",
+          "feel": "caron eyes + omega capital mouth",
+          "feelZh": "抑扬符眼 + Ω嘴"
+        },
+        {
+          "face": "(ˇつˇ)",
+          "feel": "caron eyes + hiragana tsu mouth",
+          "feelZh": "抑扬符眼 + つ嘴"
+        },
+        {
+          "face": "(ˇレˇ)",
+          "feel": "caron eyes + katakana re mouth",
+          "feelZh": "抑扬符眼 + レ嘴"
+        },
+        {
+          "face": "(ˇワˇ)",
+          "feel": "caron eyes + katakana wa mouth",
+          "feelZh": "抑扬符眼 + ワ嘴"
+        },
+        {
+          "face": "(ˇㅂˇ)",
+          "feel": "caron eyes + hangul bieup mouth",
+          "feelZh": "抑扬符眼 + ㅂ嘴"
+        },
+        {
+          "face": "(ˇ∞ˇ)",
+          "feel": "caron eyes + infinity mouth",
+          "feelZh": "抑扬符眼 + ∞嘴"
+        },
+        {
+          "face": "(ˇ∩ˇ)",
+          "feel": "caron eyes + intersection mouth",
+          "feelZh": "抑扬符眼 + ∩嘴"
+        },
+        {
+          "face": "(ˇ∪ˇ)",
+          "feel": "caron eyes + union mouth",
+          "feelZh": "抑扬符眼 + ∪嘴"
+        },
+        {
+          "face": "(ˇ≠ˇ)",
+          "feel": "caron eyes + not equal mouth",
+          "feelZh": "抑扬符眼 + ≠嘴"
+        },
+        {
+          "face": "(ˇ∼ˇ)",
+          "feel": "caron eyes + tilde operator mouth",
+          "feelZh": "抑扬符眼 + ∼嘴"
+        },
+        {
+          "face": "(ˇ〃ˇ)",
+          "feel": "caron eyes + ditto mark mouth",
+          "feelZh": "抑扬符眼 + 〃嘴"
+        },
+        {
+          "face": "(ˇ▲ˇ)",
+          "feel": "caron eyes + filled up triangle mouth",
+          "feelZh": "抑扬符眼 + ▲嘴"
+        },
+        {
+          "face": "(ˇ▼ˇ)",
+          "feel": "caron eyes + filled down triangle mouth",
+          "feelZh": "抑扬符眼 + ▼嘴"
+        },
+        {
+          "face": "(ˇ◇ˇ)",
+          "feel": "caron eyes + white diamond mouth",
+          "feelZh": "抑扬符眼 + ◇嘴"
+        },
+        {
+          "face": "(ˇ・ˇ)",
+          "feel": "caron eyes + middle dot mouth",
+          "feelZh": "抑扬符眼 + 中黑点嘴"
+        },
+        {
+          "face": "(ˇ3ˇ)",
+          "feel": "caron eyes + digit three mouth",
+          "feelZh": "抑扬符眼 + 3嘴"
+        },
+        {
+          "face": "(ˇʕˇ)",
+          "feel": "caron eyes + inverted glottal mouth",
+          "feelZh": "抑扬符眼 + 倒撇嘴"
+        },
+        {
+          "face": "(ˇոˇ)",
+          "feel": "caron eyes + armenian vo mouth",
+          "feelZh": "抑扬符眼 + 亚美尼亚 o嘴"
+        },
+        {
+          "face": "(ˇδˇ)",
+          "feel": "caron eyes + delta mouth",
+          "feelZh": "抑扬符眼 + δ嘴"
+        },
+        {
+          "face": "(ˇ≡ˇ)",
+          "feel": "caron eyes + identical mouth",
+          "feelZh": "抑扬符眼 + 全等嘴"
+        },
+        {
+          "face": "(ˇ≢ˇ)",
+          "feel": "caron eyes + not identical mouth",
+          "feelZh": "抑扬符眼 + 不全等嘴"
+        },
+        {
+          "face": "(ˇ⌣ˇ)",
+          "feel": "caron eyes + smile mouth",
+          "feelZh": "抑扬符眼 + 上扬嘴"
+        },
+        {
+          "face": "(ˇ◡ˇ)",
+          "feel": "caron eyes + lower half circle mouth",
+          "feelZh": "抑扬符眼 + 下半圆嘴"
+        },
+        {
+          "face": "(ˇ◠ˇ)",
+          "feel": "caron eyes + upper half circle mouth",
+          "feelZh": "抑扬符眼 + 上半圆嘴"
+        },
+        {
+          "face": "(ˇ⊖ˇ)",
+          "feel": "caron eyes + circled minus mouth",
+          "feelZh": "抑扬符眼 + 圆圈减嘴"
+        },
+        {
+          "face": "(ˇσˇ)",
+          "feel": "caron eyes + sigma mouth",
+          "feelZh": "抑扬符眼 + σ嘴"
+        },
+        {
+          "face": "(ˇУˇ)",
+          "feel": "caron eyes + cyrillic u mouth",
+          "feelZh": "抑扬符眼 + У嘴"
+        },
+        {
+          "face": "(ˇﾏˇ)",
+          "feel": "caron eyes + halfwidth ra mouth",
+          "feelZh": "抑扬符眼 + 半角ラ嘴"
+        },
+        {
+          "face": "(o。o)",
+          "feel": "round eyes + ideographic full stop mouth",
+          "feelZh": "圆眼 + 句点嘴"
+        },
+        {
+          "face": "(o．o)",
+          "feel": "round eyes + fullwidth period mouth",
+          "feelZh": "圆眼 + 全角句点嘴"
+        },
+        {
+          "face": "(oωo)",
+          "feel": "round eyes + omega mouth",
+          "feelZh": "圆眼 + ω嘴"
+        },
+        {
+          "face": "(o△o)",
+          "feel": "round eyes + up triangle mouth",
+          "feelZh": "圆眼 + 上三角嘴"
+        },
+        {
+          "face": "(oДo)",
+          "feel": "round eyes + cyrillic de capital mouth",
+          "feelZh": "圆眼 + Д嘴"
+        },
+        {
+          "face": "(oдo)",
+          "feel": "round eyes + cyrillic de mouth",
+          "feelZh": "圆眼 + д嘴"
+        },
+        {
+          "face": "(oЗo)",
+          "feel": "round eyes + cyrillic ze mouth",
+          "feelZh": "圆眼 + З嘴"
+        },
+        {
+          "face": "(oツo)",
+          "feel": "round eyes + katakana tsu mouth",
+          "feelZh": "圆眼 + ツ嘴"
+        },
+        {
+          "face": "(oノo)",
+          "feel": "round eyes + katakana no mouth",
+          "feelZh": "圆眼 + ノ嘴"
+        },
+        {
+          "face": "(oﾝo)",
+          "feel": "round eyes + halfwidth no mouth",
+          "feelZh": "圆眼 + 半角ノ嘴"
+        },
+        {
+          "face": "(oﾟo)",
+          "feel": "round eyes + halfwidth circle mouth",
+          "feelZh": "圆眼 + 半角圆嘴"
+        },
+        {
+          "face": "(oμo)",
+          "feel": "round eyes + mu mouth",
+          "feelZh": "圆眼 + μ嘴"
+        },
+        {
+          "face": "(o≧o)",
+          "feel": "round eyes + greater or equal mouth",
+          "feelZh": "圆眼 + 大等号嘴"
+        },
+        {
+          "face": "(o≦o)",
+          "feel": "round eyes + less or equal mouth",
+          "feelZh": "圆眼 + 小等号嘴"
+        },
+        {
+          "face": "(o…o)",
+          "feel": "round eyes + ellipsis mouth",
+          "feelZh": "圆眼 + 省略嘴"
+        },
+        {
+          "face": "(o〜o)",
+          "feel": "round eyes + wave dash mouth",
+          "feelZh": "圆眼 + 全角波浪嘴"
+        },
+        {
+          "face": "(oーo)",
+          "feel": "round eyes + katakana prolonged mouth",
+          "feelZh": "圆眼 + 长音嘴"
+        },
+        {
+          "face": "(o─o)",
+          "feel": "round eyes + box drawing horizontal mouth",
+          "feelZh": "圆眼 + 制表横线嘴"
+        },
+        {
+          "face": "(o﹏o)",
+          "feel": "round eyes + wavy low line mouth",
+          "feelZh": "圆眼 + 波浪线嘴"
+        },
+        {
+          "face": "(o‿o)",
+          "feel": "round eyes + undertie mouth",
+          "feelZh": "圆眼 + 下连接嘴"
+        },
+        {
+          "face": "(o๚o)",
+          "feel": "round eyes + thai angkhankhu mouth",
+          "feelZh": "圆眼 + 泰文弯嘴"
+        },
+        {
+          "face": "(oאo)",
+          "feel": "round eyes + hebrew alef mouth",
+          "feelZh": "圆眼 + 希伯来 alef嘴"
+        },
+        {
+          "face": "(oבo)",
+          "feel": "round eyes + hebrew bet mouth",
+          "feelZh": "圆眼 + 希伯来 bet嘴"
+        },
+        {
+          "face": "(oБo)",
+          "feel": "round eyes + cyrillic be capital mouth",
+          "feelZh": "圆眼 + Б嘴"
+        },
+        {
+          "face": "(oбo)",
+          "feel": "round eyes + cyrillic be mouth",
+          "feelZh": "圆眼 + б嘴"
+        },
+        {
+          "face": "(oつo)",
+          "feel": "round eyes + hiragana tsu mouth",
+          "feelZh": "圆眼 + つ嘴"
+        },
+        {
+          "face": "(oしo)",
+          "feel": "round eyes + hiragana shi mouth",
+          "feelZh": "圆眼 + し嘴"
+        },
+        {
+          "face": "(oレo)",
+          "feel": "round eyes + katakana re mouth",
+          "feelZh": "圆眼 + レ嘴"
+        },
+        {
+          "face": "(oㅂo)",
+          "feel": "round eyes + hangul bieup mouth",
+          "feelZh": "圆眼 + ㅂ嘴"
+        },
+        {
+          "face": "(oㅁo)",
+          "feel": "round eyes + hangul mieum mouth",
+          "feelZh": "圆眼 + ㅁ嘴"
+        },
+        {
+          "face": "(o∞o)",
+          "feel": "round eyes + infinity mouth",
+          "feelZh": "圆眼 + ∞嘴"
+        },
+        {
+          "face": "(o∪o)",
+          "feel": "round eyes + union mouth",
+          "feelZh": "圆眼 + ∪嘴"
+        },
+        {
+          "face": "(o≈o)",
+          "feel": "round eyes + almost equal mouth",
+          "feelZh": "圆眼 + ≈嘴"
+        },
+        {
+          "face": "(o≠o)",
+          "feel": "round eyes + not equal mouth",
+          "feelZh": "圆眼 + ≠嘴"
+        },
+        {
+          "face": "(o〃o)",
+          "feel": "round eyes + ditto mark mouth",
+          "feelZh": "圆眼 + 〃嘴"
+        },
+        {
+          "face": "(o■o)",
+          "feel": "round eyes + filled square mouth",
+          "feelZh": "圆眼 + ■嘴"
+        },
+        {
+          "face": "(o▲o)",
+          "feel": "round eyes + filled up triangle mouth",
+          "feelZh": "圆眼 + ▲嘴"
+        },
+        {
+          "face": "(o◇o)",
+          "feel": "round eyes + white diamond mouth",
+          "feelZh": "圆眼 + ◇嘴"
+        },
+        {
+          "face": "(o♡o)",
+          "feel": "round eyes + white heart mouth",
+          "feelZh": "圆眼 + ♡嘴"
+        },
+        {
+          "face": "(oʕo)",
+          "feel": "round eyes + inverted glottal mouth",
+          "feelZh": "圆眼 + 倒撇嘴"
+        },
+        {
+          "face": "(oաo)",
+          "feel": "round eyes + armenian ayb mouth",
+          "feelZh": "圆眼 + 亚美尼亚 a嘴"
+        },
+        {
+          "face": "(oոo)",
+          "feel": "round eyes + armenian vo mouth",
+          "feelZh": "圆眼 + 亚美尼亚 o嘴"
+        },
+        {
+          "face": "(oλo)",
+          "feel": "round eyes + lambda mouth",
+          "feelZh": "圆眼 + λ嘴"
+        },
+        {
+          "face": "(o≡o)",
+          "feel": "round eyes + identical mouth",
+          "feelZh": "圆眼 + 全等嘴"
+        },
+        {
+          "face": "(o≢o)",
+          "feel": "round eyes + not identical mouth",
+          "feelZh": "圆眼 + 不全等嘴"
+        },
+        {
+          "face": "(o⌢o)",
+          "feel": "round eyes + frown mouth",
+          "feelZh": "圆眼 + 下弯嘴"
+        },
+        {
+          "face": "(o◡o)",
+          "feel": "round eyes + lower half circle mouth",
+          "feelZh": "圆眼 + 下半圆嘴"
+        },
+        {
+          "face": "(o◠o)",
+          "feel": "round eyes + upper half circle mouth",
+          "feelZh": "圆眼 + 上半圆嘴"
+        },
+        {
+          "face": "(o⊕o)",
+          "feel": "round eyes + circled plus mouth",
+          "feelZh": "圆眼 + 圆圈加嘴"
+        },
+        {
+          "face": "(oσo)",
+          "feel": "round eyes + sigma mouth",
+          "feelZh": "圆眼 + σ嘴"
+        },
+        {
+          "face": "(oУo)",
+          "feel": "round eyes + cyrillic u mouth",
+          "feelZh": "圆眼 + У嘴"
+        },
+        {
+          "face": "(ｏ_ｏ)",
+          "feel": "fullwidth round eyes + flat mouth",
+          "feelZh": "全角圆眼 + 平嘴嘴"
+        },
+        {
+          "face": "(ｏ＿ｏ)",
+          "feel": "fullwidth round eyes + fullwidth flat mouth",
+          "feelZh": "全角圆眼 + 全角平嘴嘴"
+        },
+        {
+          "face": "(ｏ。ｏ)",
+          "feel": "fullwidth round eyes + ideographic full stop mouth",
+          "feelZh": "全角圆眼 + 句点嘴"
+        },
+        {
+          "face": "(ｏωｏ)",
+          "feel": "fullwidth round eyes + omega mouth",
+          "feelZh": "全角圆眼 + ω嘴"
+        },
+        {
+          "face": "(ｏ▽ｏ)",
+          "feel": "fullwidth round eyes + down triangle mouth",
+          "feelZh": "全角圆眼 + 下三角嘴"
+        },
+        {
+          "face": "(ｏДｏ)",
+          "feel": "fullwidth round eyes + cyrillic de capital mouth",
+          "feelZh": "全角圆眼 + Д嘴"
+        },
+        {
+          "face": "(ｏдｏ)",
+          "feel": "fullwidth round eyes + cyrillic de mouth",
+          "feelZh": "全角圆眼 + д嘴"
+        },
+        {
+          "face": "(ｏ∀ｏ)",
+          "feel": "fullwidth round eyes + for all mouth",
+          "feelZh": "全角圆眼 + ∀嘴"
+        },
+        {
+          "face": "(ｏツｏ)",
+          "feel": "fullwidth round eyes + katakana tsu mouth",
+          "feelZh": "全角圆眼 + ツ嘴"
+        },
+        {
+          "face": "(ｏﾊｏ)",
+          "feel": "fullwidth round eyes + halfwidth tsu mouth",
+          "feelZh": "全角圆眼 + 半角ツ嘴"
+        },
+        {
+          "face": "(ｏノｏ)",
+          "feel": "fullwidth round eyes + katakana no mouth",
+          "feelZh": "全角圆眼 + ノ嘴"
+        },
+        {
+          "face": "(ｏoｏ)",
+          "feel": "fullwidth round eyes + round mouth",
+          "feelZh": "全角圆眼 + 圆嘴"
+        },
+        {
+          "face": "(ｏOｏ)",
+          "feel": "fullwidth round eyes + wide round mouth",
+          "feelZh": "全角圆眼 + 大圆嘴"
+        },
+        {
+          "face": "(ｏﾟｏ)",
+          "feel": "fullwidth round eyes + halfwidth circle mouth",
+          "feelZh": "全角圆眼 + 半角圆嘴"
+        },
+        {
+          "face": "(ｏεｏ)",
+          "feel": "fullwidth round eyes + epsilon mouth",
+          "feelZh": "全角圆眼 + ε嘴"
+        },
+        {
+          "face": "(ｏμｏ)",
+          "feel": "fullwidth round eyes + mu mouth",
+          "feelZh": "全角圆眼 + μ嘴"
+        },
+        {
+          "face": "(ｏ≧ｏ)",
+          "feel": "fullwidth round eyes + greater or equal mouth",
+          "feelZh": "全角圆眼 + 大等号嘴"
+        },
+        {
+          "face": "(ｏ>ｏ)",
+          "feel": "fullwidth round eyes + greater mouth",
+          "feelZh": "全角圆眼 + 大于嘴"
+        },
+        {
+          "face": "(ｏ<ｏ)",
+          "feel": "fullwidth round eyes + less mouth",
+          "feelZh": "全角圆眼 + 小于嘴"
+        },
+        {
+          "face": "(ｏ＞ｏ)",
+          "feel": "fullwidth round eyes + fullwidth greater mouth",
+          "feelZh": "全角圆眼 + 全角大于嘴"
+        },
+        {
+          "face": "(ｏ.ｏ)",
+          "feel": "fullwidth round eyes + dot mouth",
+          "feelZh": "全角圆眼 + 点嘴"
+        },
+        {
+          "face": "(ｏ..ｏ)",
+          "feel": "fullwidth round eyes + two dots mouth",
+          "feelZh": "全角圆眼 + 双点嘴"
+        },
+        {
+          "face": "(ｏ~ｏ)",
+          "feel": "fullwidth round eyes + tilde mouth",
+          "feelZh": "全角圆眼 + 波浪嘴"
+        },
+        {
+          "face": "(ｏ〜ｏ)",
+          "feel": "fullwidth round eyes + wave dash mouth",
+          "feelZh": "全角圆眼 + 全角波浪嘴"
+        },
+        {
+          "face": "(ｏ-ｏ)",
+          "feel": "fullwidth round eyes + hyphen mouth",
+          "feelZh": "全角圆眼 + 短横嘴"
+        },
+        {
+          "face": "(ｏ=ｏ)",
+          "feel": "fullwidth round eyes + equals mouth",
+          "feelZh": "全角圆眼 + 等号嘴"
+        },
+        {
+          "face": "(ｏ＝ｏ)",
+          "feel": "fullwidth round eyes + fullwidth equals mouth",
+          "feelZh": "全角圆眼 + 全角等号嘴"
+        },
+        {
+          "face": "(ｏ─ｏ)",
+          "feel": "fullwidth round eyes + box drawing horizontal mouth",
+          "feelZh": "全角圆眼 + 制表横线嘴"
+        },
+        {
+          "face": "(ｏ‿ｏ)",
+          "feel": "fullwidth round eyes + undertie mouth",
+          "feelZh": "全角圆眼 + 下连接嘴"
+        },
+        {
+          "face": "(ｏ⁀ｏ)",
+          "feel": "fullwidth round eyes + character tie mouth",
+          "feelZh": "全角圆眼 + 上连接嘴"
+        },
+        {
+          "face": "(ｏ๚ｏ)",
+          "feel": "fullwidth round eyes + thai angkhankhu mouth",
+          "feelZh": "全角圆眼 + 泰文弯嘴"
+        },
+        {
+          "face": "(ｏבｏ)",
+          "feel": "fullwidth round eyes + hebrew bet mouth",
+          "feelZh": "全角圆眼 + 希伯来 bet嘴"
+        },
+        {
+          "face": "(ｏ*ｏ)",
+          "feel": "fullwidth round eyes + asterisk mouth",
+          "feelZh": "全角圆眼 + 星嘴"
+        },
+        {
+          "face": "(ｏ+ｏ)",
+          "feel": "fullwidth round eyes + plus mouth",
+          "feelZh": "全角圆眼 + 十嘴"
+        },
+        {
+          "face": "(ｏБｏ)",
+          "feel": "fullwidth round eyes + cyrillic be capital mouth",
+          "feelZh": "全角圆眼 + Б嘴"
+        },
+        {
+          "face": "(ｏбｏ)",
+          "feel": "fullwidth round eyes + cyrillic be mouth",
+          "feelZh": "全角圆眼 + б嘴"
+        },
+        {
+          "face": "(ｏΩｏ)",
+          "feel": "fullwidth round eyes + omega capital mouth",
+          "feelZh": "全角圆眼 + Ω嘴"
+        },
+        {
+          "face": "(ｏしｏ)",
+          "feel": "fullwidth round eyes + hiragana shi mouth",
+          "feelZh": "全角圆眼 + し嘴"
+        },
+        {
+          "face": "(ｏレｏ)",
+          "feel": "fullwidth round eyes + katakana re mouth",
+          "feelZh": "全角圆眼 + レ嘴"
+        },
+        {
+          "face": "(ｏㅂｏ)",
+          "feel": "fullwidth round eyes + hangul bieup mouth",
+          "feelZh": "全角圆眼 + ㅂ嘴"
+        },
+        {
+          "face": "(ｏㅁｏ)",
+          "feel": "fullwidth round eyes + hangul mieum mouth",
+          "feelZh": "全角圆眼 + ㅁ嘴"
+        },
+        {
+          "face": "(ｏ∞ｏ)",
+          "feel": "fullwidth round eyes + infinity mouth",
+          "feelZh": "全角圆眼 + ∞嘴"
+        },
+        {
+          "face": "(ｏ∪ｏ)",
+          "feel": "fullwidth round eyes + union mouth",
+          "feelZh": "全角圆眼 + ∪嘴"
+        },
+        {
+          "face": "(ｏ≈ｏ)",
+          "feel": "fullwidth round eyes + almost equal mouth",
+          "feelZh": "全角圆眼 + ≈嘴"
+        },
+        {
+          "face": "(ｏ≠ｏ)",
+          "feel": "fullwidth round eyes + not equal mouth",
+          "feelZh": "全角圆眼 + ≠嘴"
+        },
+        {
+          "face": "(ｏ〃ｏ)",
+          "feel": "fullwidth round eyes + ditto mark mouth",
+          "feelZh": "全角圆眼 + 〃嘴"
+        },
+        {
+          "face": "(ｏ■ｏ)",
+          "feel": "fullwidth round eyes + filled square mouth",
+          "feelZh": "全角圆眼 + ■嘴"
+        },
+        {
+          "face": "(ｏ▲ｏ)",
+          "feel": "fullwidth round eyes + filled up triangle mouth",
+          "feelZh": "全角圆眼 + ▲嘴"
+        },
+        {
+          "face": "(ｏ◇ｏ)",
+          "feel": "fullwidth round eyes + white diamond mouth",
+          "feelZh": "全角圆眼 + ◇嘴"
+        },
+        {
+          "face": "(ｏ♡ｏ)",
+          "feel": "fullwidth round eyes + white heart mouth",
+          "feelZh": "全角圆眼 + ♡嘴"
+        },
+        {
+          "face": "(ｏ・ｏ)",
+          "feel": "fullwidth round eyes + middle dot mouth",
+          "feelZh": "全角圆眼 + 中黑点嘴"
+        },
+        {
+          "face": "(ｏʕｏ)",
+          "feel": "fullwidth round eyes + inverted glottal mouth",
+          "feelZh": "全角圆眼 + 倒撇嘴"
+        },
+        {
+          "face": "(ｏաｏ)",
+          "feel": "fullwidth round eyes + armenian ayb mouth",
+          "feelZh": "全角圆眼 + 亚美尼亚 a嘴"
+        },
+        {
+          "face": "(ｏոｏ)",
+          "feel": "fullwidth round eyes + armenian vo mouth",
+          "feelZh": "全角圆眼 + 亚美尼亚 o嘴"
+        },
+        {
+          "face": "(ｏλｏ)",
+          "feel": "fullwidth round eyes + lambda mouth",
+          "feelZh": "全角圆眼 + λ嘴"
+        },
+        {
+          "face": "(ｏ≡ｏ)",
+          "feel": "fullwidth round eyes + identical mouth",
+          "feelZh": "全角圆眼 + 全等嘴"
+        },
+        {
+          "face": "(ｏ⌣ｏ)",
+          "feel": "fullwidth round eyes + smile mouth",
+          "feelZh": "全角圆眼 + 上扬嘴"
+        },
+        {
+          "face": "(ｏ⌢ｏ)",
+          "feel": "fullwidth round eyes + frown mouth",
+          "feelZh": "全角圆眼 + 下弯嘴"
+        },
+        {
+          "face": "(ｏ◡ｏ)",
+          "feel": "fullwidth round eyes + lower half circle mouth",
+          "feelZh": "全角圆眼 + 下半圆嘴"
+        },
+        {
+          "face": "(ｏ⊖ｏ)",
+          "feel": "fullwidth round eyes + circled minus mouth",
+          "feelZh": "全角圆眼 + 圆圈减嘴"
+        },
+        {
+          "face": "(ｏ⊕ｏ)",
+          "feel": "fullwidth round eyes + circled plus mouth",
+          "feelZh": "全角圆眼 + 圆圈加嘴"
+        },
+        {
+          "face": "(ｏσｏ)",
+          "feel": "fullwidth round eyes + sigma mouth",
+          "feelZh": "全角圆眼 + σ嘴"
+        },
+        {
+          "face": "(ｏﾏｏ)",
+          "feel": "fullwidth round eyes + halfwidth ra mouth",
+          "feelZh": "全角圆眼 + 半角ラ嘴"
+        },
+        {
+          "face": "(O＿O)",
+          "feel": "wide round eyes + fullwidth flat mouth",
+          "feelZh": "大圆眼 + 全角平嘴嘴"
+        },
+        {
+          "face": "(O。O)",
+          "feel": "wide round eyes + ideographic full stop mouth",
+          "feelZh": "大圆眼 + 句点嘴"
+        },
+        {
+          "face": "(OωO)",
+          "feel": "wide round eyes + omega mouth",
+          "feelZh": "大圆眼 + ω嘴"
+        },
+        {
+          "face": "(O▽O)",
+          "feel": "wide round eyes + down triangle mouth",
+          "feelZh": "大圆眼 + 下三角嘴"
+        },
+        {
+          "face": "(O△O)",
+          "feel": "wide round eyes + up triangle mouth",
+          "feelZh": "大圆眼 + 上三角嘴"
+        },
+        {
+          "face": "(OдO)",
+          "feel": "wide round eyes + cyrillic de mouth",
+          "feelZh": "大圆眼 + д嘴"
+        },
+        {
+          "face": "(O∀O)",
+          "feel": "wide round eyes + for all mouth",
+          "feelZh": "大圆眼 + ∀嘴"
+        },
+        {
+          "face": "(OЗO)",
+          "feel": "wide round eyes + cyrillic ze mouth",
+          "feelZh": "大圆眼 + З嘴"
+        },
+        {
+          "face": "(OﾊO)",
+          "feel": "wide round eyes + halfwidth tsu mouth",
+          "feelZh": "大圆眼 + 半角ツ嘴"
+        },
+        {
+          "face": "(OノO)",
+          "feel": "wide round eyes + katakana no mouth",
+          "feelZh": "大圆眼 + ノ嘴"
+        },
+        {
+          "face": "(OﾟO)",
+          "feel": "wide round eyes + halfwidth circle mouth",
+          "feelZh": "大圆眼 + 半角圆嘴"
+        },
+        {
+          "face": "(OεO)",
+          "feel": "wide round eyes + epsilon mouth",
+          "feelZh": "大圆眼 + ε嘴"
+        },
+        {
+          "face": "(OμO)",
+          "feel": "wide round eyes + mu mouth",
+          "feelZh": "大圆眼 + μ嘴"
+        },
+        {
+          "face": "(O≦O)",
+          "feel": "wide round eyes + less or equal mouth",
+          "feelZh": "大圆眼 + 小等号嘴"
+        },
+        {
+          "face": "(O＞O)",
+          "feel": "wide round eyes + fullwidth greater mouth",
+          "feelZh": "大圆眼 + 全角大于嘴"
+        },
+        {
+          "face": "(O…O)",
+          "feel": "wide round eyes + ellipsis mouth",
+          "feelZh": "大圆眼 + 省略嘴"
+        },
+        {
+          "face": "(OーO)",
+          "feel": "wide round eyes + katakana prolonged mouth",
+          "feelZh": "大圆眼 + 长音嘴"
+        },
+        {
+          "face": "(O＝O)",
+          "feel": "wide round eyes + fullwidth equals mouth",
+          "feelZh": "大圆眼 + 全角等号嘴"
+        },
+        {
+          "face": "(O─O)",
+          "feel": "wide round eyes + box drawing horizontal mouth",
+          "feelZh": "大圆眼 + 制表横线嘴"
+        },
+        {
+          "face": "(O‿O)",
+          "feel": "wide round eyes + undertie mouth",
+          "feelZh": "大圆眼 + 下连接嘴"
+        },
+        {
+          "face": "(O⁀O)",
+          "feel": "wide round eyes + character tie mouth",
+          "feelZh": "大圆眼 + 上连接嘴"
+        },
+        {
+          "face": "(O๚O)",
+          "feel": "wide round eyes + thai angkhankhu mouth",
+          "feelZh": "大圆眼 + 泰文弯嘴"
+        },
+        {
+          "face": "(OבO)",
+          "feel": "wide round eyes + hebrew bet mouth",
+          "feelZh": "大圆眼 + 希伯来 bet嘴"
+        },
+        {
+          "face": "(O∃O)",
+          "feel": "wide round eyes + there exists mouth",
+          "feelZh": "大圆眼 + 存在号嘴"
+        },
+        {
+          "face": "(OбO)",
+          "feel": "wide round eyes + cyrillic be mouth",
+          "feelZh": "大圆眼 + б嘴"
+        },
+        {
+          "face": "(OΩO)",
+          "feel": "wide round eyes + omega capital mouth",
+          "feelZh": "大圆眼 + Ω嘴"
+        },
+        {
+          "face": "(OつO)",
+          "feel": "wide round eyes + hiragana tsu mouth",
+          "feelZh": "大圆眼 + つ嘴"
+        },
+        {
+          "face": "(OレO)",
+          "feel": "wide round eyes + katakana re mouth",
+          "feelZh": "大圆眼 + レ嘴"
+        },
+        {
+          "face": "(OワO)",
+          "feel": "wide round eyes + katakana wa mouth",
+          "feelZh": "大圆眼 + ワ嘴"
+        },
+        {
+          "face": "(OㅂO)",
+          "feel": "wide round eyes + hangul bieup mouth",
+          "feelZh": "大圆眼 + ㅂ嘴"
+        },
+        {
+          "face": "(O∞O)",
+          "feel": "wide round eyes + infinity mouth",
+          "feelZh": "大圆眼 + ∞嘴"
+        },
+        {
+          "face": "(O∩O)",
+          "feel": "wide round eyes + intersection mouth",
+          "feelZh": "大圆眼 + ∩嘴"
+        },
+        {
+          "face": "(O∪O)",
+          "feel": "wide round eyes + union mouth",
+          "feelZh": "大圆眼 + ∪嘴"
+        },
+        {
+          "face": "(O≠O)",
+          "feel": "wide round eyes + not equal mouth",
+          "feelZh": "大圆眼 + ≠嘴"
+        },
+        {
+          "face": "(O∼O)",
+          "feel": "wide round eyes + tilde operator mouth",
+          "feelZh": "大圆眼 + ∼嘴"
+        },
+        {
+          "face": "(O〃O)",
+          "feel": "wide round eyes + ditto mark mouth",
+          "feelZh": "大圆眼 + 〃嘴"
+        },
+        {
+          "face": "(O▲O)",
+          "feel": "wide round eyes + filled up triangle mouth",
+          "feelZh": "大圆眼 + ▲嘴"
+        },
+        {
+          "face": "(O▼O)",
+          "feel": "wide round eyes + filled down triangle mouth",
+          "feelZh": "大圆眼 + ▼嘴"
+        },
+        {
+          "face": "(O◇O)",
+          "feel": "wide round eyes + white diamond mouth",
+          "feelZh": "大圆眼 + ◇嘴"
+        },
+        {
+          "face": "(O・O)",
+          "feel": "wide round eyes + middle dot mouth",
+          "feelZh": "大圆眼 + 中黑点嘴"
+        },
+        {
+          "face": "(OʕO)",
+          "feel": "wide round eyes + inverted glottal mouth",
+          "feelZh": "大圆眼 + 倒撇嘴"
+        },
+        {
+          "face": "(OոO)",
+          "feel": "wide round eyes + armenian vo mouth",
+          "feelZh": "大圆眼 + 亚美尼亚 o嘴"
+        },
+        {
+          "face": "(OδO)",
+          "feel": "wide round eyes + delta mouth",
+          "feelZh": "大圆眼 + δ嘴"
+        },
+        {
+          "face": "(OλO)",
+          "feel": "wide round eyes + lambda mouth",
+          "feelZh": "大圆眼 + λ嘴"
+        },
+        {
+          "face": "(O≢O)",
+          "feel": "wide round eyes + not identical mouth",
+          "feelZh": "大圆眼 + 不全等嘴"
+        },
+        {
+          "face": "(O⌣O)",
+          "feel": "wide round eyes + smile mouth",
+          "feelZh": "大圆眼 + 上扬嘴"
+        },
+        {
+          "face": "(O⌢O)",
+          "feel": "wide round eyes + frown mouth",
+          "feelZh": "大圆眼 + 下弯嘴"
+        },
+        {
+          "face": "(O◠O)",
+          "feel": "wide round eyes + upper half circle mouth",
+          "feelZh": "大圆眼 + 上半圆嘴"
+        },
+        {
+          "face": "(O⊖O)",
+          "feel": "wide round eyes + circled minus mouth",
+          "feelZh": "大圆眼 + 圆圈减嘴"
+        },
+        {
+          "face": "(O⊕O)",
+          "feel": "wide round eyes + circled plus mouth",
+          "feelZh": "大圆眼 + 圆圈加嘴"
+        },
+        {
+          "face": "(OУO)",
+          "feel": "wide round eyes + cyrillic u mouth",
+          "feelZh": "大圆眼 + У嘴"
+        },
+        {
+          "face": "(OﾏO)",
+          "feel": "wide round eyes + halfwidth ra mouth",
+          "feelZh": "大圆眼 + 半角ラ嘴"
+        },
+        {
+          "face": "(ω_ω)",
+          "feel": "omega eyes + flat mouth",
+          "feelZh": "ω眼 + 平嘴嘴"
+        },
+        {
+          "face": "(ω。ω)",
+          "feel": "omega eyes + ideographic full stop mouth",
+          "feelZh": "ω眼 + 句点嘴"
+        },
+        {
+          "face": "(ω．ω)",
+          "feel": "omega eyes + fullwidth period mouth",
+          "feelZh": "ω眼 + 全角句点嘴"
+        },
+        {
+          "face": "(ωωω)",
+          "feel": "omega eyes + omega mouth",
+          "feelZh": "ω眼 + ω嘴"
+        },
+        {
+          "face": "(ω△ω)",
+          "feel": "omega eyes + up triangle mouth",
+          "feelZh": "ω眼 + 上三角嘴"
+        },
+        {
+          "face": "(ωДω)",
+          "feel": "omega eyes + cyrillic de capital mouth",
+          "feelZh": "ω眼 + Д嘴"
+        },
+        {
+          "face": "(ω∀ω)",
+          "feel": "omega eyes + for all mouth",
+          "feelZh": "ω眼 + ∀嘴"
+        },
+        {
+          "face": "(ωЗω)",
+          "feel": "omega eyes + cyrillic ze mouth",
+          "feelZh": "ω眼 + З嘴"
+        },
+        {
+          "face": "(ωツω)",
+          "feel": "omega eyes + katakana tsu mouth",
+          "feelZh": "ω眼 + ツ嘴"
+        },
+        {
+          "face": "(ωノω)",
+          "feel": "omega eyes + katakana no mouth",
+          "feelZh": "ω眼 + ノ嘴"
+        },
+        {
+          "face": "(ωﾝω)",
+          "feel": "omega eyes + halfwidth no mouth",
+          "feelZh": "ω眼 + 半角ノ嘴"
+        },
+        {
+          "face": "(ωoω)",
+          "feel": "omega eyes + round mouth",
+          "feelZh": "ω眼 + 圆嘴"
+        },
+        {
+          "face": "(ωﾟω)",
+          "feel": "omega eyes + halfwidth circle mouth",
+          "feelZh": "ω眼 + 半角圆嘴"
+        },
+        {
+          "face": "(ωwω)",
+          "feel": "omega eyes + latin w mouth",
+          "feelZh": "ω眼 + w嘴"
+        },
+        {
+          "face": "(ωεω)",
+          "feel": "omega eyes + epsilon mouth",
+          "feelZh": "ω眼 + ε嘴"
+        },
+        {
+          "face": "(ω≧ω)",
+          "feel": "omega eyes + greater or equal mouth",
+          "feelZh": "ω眼 + 大等号嘴"
+        },
+        {
+          "face": "(ω≦ω)",
+          "feel": "omega eyes + less or equal mouth",
+          "feelZh": "ω眼 + 小等号嘴"
+        },
+        {
+          "face": "(ω>ω)",
+          "feel": "omega eyes + greater mouth",
+          "feelZh": "ω眼 + 大于嘴"
+        },
+        {
+          "face": "(ω＞ω)",
+          "feel": "omega eyes + fullwidth greater mouth",
+          "feelZh": "ω眼 + 全角大于嘴"
+        },
+        {
+          "face": "(ωvω)",
+          "feel": "omega eyes + latin v mouth",
+          "feelZh": "ω眼 + v嘴"
+        },
+        {
+          "face": "(ω.ω)",
+          "feel": "omega eyes + dot mouth",
+          "feelZh": "ω眼 + 点嘴"
+        },
+        {
+          "face": "(ω…ω)",
+          "feel": "omega eyes + ellipsis mouth",
+          "feelZh": "ω眼 + 省略嘴"
+        },
+        {
+          "face": "(ω~ω)",
+          "feel": "omega eyes + tilde mouth",
+          "feelZh": "ω眼 + 波浪嘴"
+        },
+        {
+          "face": "(ω-ω)",
+          "feel": "omega eyes + hyphen mouth",
+          "feelZh": "ω眼 + 短横嘴"
+        },
+        {
+          "face": "(ωーω)",
+          "feel": "omega eyes + katakana prolonged mouth",
+          "feelZh": "ω眼 + 长音嘴"
+        },
+        {
+          "face": "(ω=ω)",
+          "feel": "omega eyes + equals mouth",
+          "feelZh": "ω眼 + 等号嘴"
+        },
+        {
+          "face": "(ω─ω)",
+          "feel": "omega eyes + box drawing horizontal mouth",
+          "feelZh": "ω眼 + 制表横线嘴"
+        },
+        {
+          "face": "(ω﹏ω)",
+          "feel": "omega eyes + wavy low line mouth",
+          "feelZh": "ω眼 + 波浪线嘴"
+        },
+        {
+          "face": "(ω‿ω)",
+          "feel": "omega eyes + undertie mouth",
+          "feelZh": "ω眼 + 下连接嘴"
+        },
+        {
+          "face": "(ω๚ω)",
+          "feel": "omega eyes + thai angkhankhu mouth",
+          "feelZh": "ω眼 + 泰文弯嘴"
+        },
+        {
+          "face": "(ωאω)",
+          "feel": "omega eyes + hebrew alef mouth",
+          "feelZh": "ω眼 + 希伯来 alef嘴"
+        },
+        {
+          "face": "(ωבω)",
+          "feel": "omega eyes + hebrew bet mouth",
+          "feelZh": "ω眼 + 希伯来 bet嘴"
+        },
+        {
+          "face": "(ω+ω)",
+          "feel": "omega eyes + plus mouth",
+          "feelZh": "ω眼 + 十嘴"
+        },
+        {
+          "face": "(ω∃ω)",
+          "feel": "omega eyes + there exists mouth",
+          "feelZh": "ω眼 + 存在号嘴"
+        },
+        {
+          "face": "(ωБω)",
+          "feel": "omega eyes + cyrillic be capital mouth",
+          "feelZh": "ω眼 + Б嘴"
+        },
+        {
+          "face": "(ωΩω)",
+          "feel": "omega eyes + omega capital mouth",
+          "feelZh": "ω眼 + Ω嘴"
+        },
+        {
+          "face": "(ωつω)",
+          "feel": "omega eyes + hiragana tsu mouth",
+          "feelZh": "ω眼 + つ嘴"
+        },
+        {
+          "face": "(ωしω)",
+          "feel": "omega eyes + hiragana shi mouth",
+          "feelZh": "ω眼 + し嘴"
+        },
+        {
+          "face": "(ωワω)",
+          "feel": "omega eyes + katakana wa mouth",
+          "feelZh": "ω眼 + ワ嘴"
+        },
+        {
+          "face": "(ωㅂω)",
+          "feel": "omega eyes + hangul bieup mouth",
+          "feelZh": "ω眼 + ㅂ嘴"
+        },
+        {
+          "face": "(ω∞ω)",
+          "feel": "omega eyes + infinity mouth",
+          "feelZh": "ω眼 + ∞嘴"
+        },
+        {
+          "face": "(ω∩ω)",
+          "feel": "omega eyes + intersection mouth",
+          "feelZh": "ω眼 + ∩嘴"
+        },
+        {
+          "face": "(ω∪ω)",
+          "feel": "omega eyes + union mouth",
+          "feelZh": "ω眼 + ∪嘴"
+        },
+        {
+          "face": "(ω≠ω)",
+          "feel": "omega eyes + not equal mouth",
+          "feelZh": "ω眼 + ≠嘴"
+        },
+        {
+          "face": "(ω∼ω)",
+          "feel": "omega eyes + tilde operator mouth",
+          "feelZh": "ω眼 + ∼嘴"
+        },
+        {
+          "face": "(ω〃ω)",
+          "feel": "omega eyes + ditto mark mouth",
+          "feelZh": "ω眼 + 〃嘴"
+        },
+        {
+          "face": "(ω▲ω)",
+          "feel": "omega eyes + filled up triangle mouth",
+          "feelZh": "ω眼 + ▲嘴"
+        },
+        {
+          "face": "(ω▼ω)",
+          "feel": "omega eyes + filled down triangle mouth",
+          "feelZh": "ω眼 + ▼嘴"
+        },
+        {
+          "face": "(ω◇ω)",
+          "feel": "omega eyes + white diamond mouth",
+          "feelZh": "ω眼 + ◇嘴"
+        },
+        {
+          "face": "(ω・ω)",
+          "feel": "omega eyes + middle dot mouth",
+          "feelZh": "ω眼 + 中黑点嘴"
+        },
+        {
+          "face": "(ω3ω)",
+          "feel": "omega eyes + digit three mouth",
+          "feelZh": "ω眼 + 3嘴"
+        },
+        {
+          "face": "(ωʕω)",
+          "feel": "omega eyes + inverted glottal mouth",
+          "feelZh": "ω眼 + 倒撇嘴"
+        },
+        {
+          "face": "(ωոω)",
+          "feel": "omega eyes + armenian vo mouth",
+          "feelZh": "ω眼 + 亚美尼亚 o嘴"
+        },
+        {
+          "face": "(ωδω)",
+          "feel": "omega eyes + delta mouth",
+          "feelZh": "ω眼 + δ嘴"
+        },
+        {
+          "face": "(ωλω)",
+          "feel": "omega eyes + lambda mouth",
+          "feelZh": "ω眼 + λ嘴"
+        },
+        {
+          "face": "(ω≢ω)",
+          "feel": "omega eyes + not identical mouth",
+          "feelZh": "ω眼 + 不全等嘴"
+        },
+        {
+          "face": "(ω⌣ω)",
+          "feel": "omega eyes + smile mouth",
+          "feelZh": "ω眼 + 上扬嘴"
+        },
+        {
+          "face": "(ω◡ω)",
+          "feel": "omega eyes + lower half circle mouth",
+          "feelZh": "ω眼 + 下半圆嘴"
+        },
+        {
+          "face": "(ω◠ω)",
+          "feel": "omega eyes + upper half circle mouth",
+          "feelZh": "ω眼 + 上半圆嘴"
+        },
+        {
+          "face": "(ω⊖ω)",
+          "feel": "omega eyes + circled minus mouth",
+          "feelZh": "ω眼 + 圆圈减嘴"
+        },
+        {
+          "face": "(ωσω)",
+          "feel": "omega eyes + sigma mouth",
+          "feelZh": "ω眼 + σ嘴"
+        },
+        {
+          "face": "(ωУω)",
+          "feel": "omega eyes + cyrillic u mouth",
+          "feelZh": "ω眼 + У嘴"
+        },
+        {
+          "face": "(ωﾏω)",
+          "feel": "omega eyes + halfwidth ra mouth",
+          "feelZh": "ω眼 + 半角ラ嘴"
+        },
+        {
+          "face": "(μ＿μ)",
+          "feel": "mu eyes + fullwidth flat mouth",
+          "feelZh": "μ眼 + 全角平嘴嘴"
+        },
+        {
+          "face": "(μ。μ)",
+          "feel": "mu eyes + ideographic full stop mouth",
+          "feelZh": "μ眼 + 句点嘴"
+        },
+        {
+          "face": "(μ．μ)",
+          "feel": "mu eyes + fullwidth period mouth",
+          "feelZh": "μ眼 + 全角句点嘴"
+        },
+        {
+          "face": "(μ▽μ)",
+          "feel": "mu eyes + down triangle mouth",
+          "feelZh": "μ眼 + 下三角嘴"
+        },
+        {
+          "face": "(μ△μ)",
+          "feel": "mu eyes + up triangle mouth",
+          "feelZh": "μ眼 + 上三角嘴"
+        },
+        {
+          "face": "(μДμ)",
+          "feel": "mu eyes + cyrillic de capital mouth",
+          "feelZh": "μ眼 + Д嘴"
+        },
+        {
+          "face": "(μ∀μ)",
+          "feel": "mu eyes + for all mouth",
+          "feelZh": "μ眼 + ∀嘴"
+        },
+        {
+          "face": "(μЗμ)",
+          "feel": "mu eyes + cyrillic ze mouth",
+          "feelZh": "μ眼 + З嘴"
+        },
+        {
+          "face": "(μﾊμ)",
+          "feel": "mu eyes + halfwidth tsu mouth",
+          "feelZh": "μ眼 + 半角ツ嘴"
+        },
+        {
+          "face": "(μノμ)",
+          "feel": "mu eyes + katakana no mouth",
+          "feelZh": "μ眼 + ノ嘴"
+        },
+        {
+          "face": "(μﾝμ)",
+          "feel": "mu eyes + halfwidth no mouth",
+          "feelZh": "μ眼 + 半角ノ嘴"
+        },
+        {
+          "face": "(μOμ)",
+          "feel": "mu eyes + wide round mouth",
+          "feelZh": "μ眼 + 大圆嘴"
+        },
+        {
+          "face": "(μﾟμ)",
+          "feel": "mu eyes + halfwidth circle mouth",
+          "feelZh": "μ眼 + 半角圆嘴"
+        },
+        {
+          "face": "(μwμ)",
+          "feel": "mu eyes + latin w mouth",
+          "feelZh": "μ眼 + w嘴"
+        },
+        {
+          "face": "(μμμ)",
+          "feel": "mu eyes + mu mouth",
+          "feelZh": "μ眼 + μ嘴"
+        },
+        {
+          "face": "(μ≧μ)",
+          "feel": "mu eyes + greater or equal mouth",
+          "feelZh": "μ眼 + 大等号嘴"
+        },
+        {
+          "face": "(μ≦μ)",
+          "feel": "mu eyes + less or equal mouth",
+          "feelZh": "μ眼 + 小等号嘴"
+        },
+        {
+          "face": "(μ<μ)",
+          "feel": "mu eyes + less mouth",
+          "feelZh": "μ眼 + 小于嘴"
+        },
+        {
+          "face": "(μ＞μ)",
+          "feel": "mu eyes + fullwidth greater mouth",
+          "feelZh": "μ眼 + 全角大于嘴"
+        },
+        {
+          "face": "(μvμ)",
+          "feel": "mu eyes + latin v mouth",
+          "feelZh": "μ眼 + v嘴"
+        },
+        {
+          "face": "(μ..μ)",
+          "feel": "mu eyes + two dots mouth",
+          "feelZh": "μ眼 + 双点嘴"
+        },
+        {
+          "face": "(μ…μ)",
+          "feel": "mu eyes + ellipsis mouth",
+          "feelZh": "μ眼 + 省略嘴"
+        },
+        {
+          "face": "(μ~μ)",
+          "feel": "mu eyes + tilde mouth",
+          "feelZh": "μ眼 + 波浪嘴"
+        },
+        {
+          "face": "(μ-μ)",
+          "feel": "mu eyes + hyphen mouth",
+          "feelZh": "μ眼 + 短横嘴"
+        },
+        {
+          "face": "(μーμ)",
+          "feel": "mu eyes + katakana prolonged mouth",
+          "feelZh": "μ眼 + 长音嘴"
+        },
+        {
+          "face": "(μ＝μ)",
+          "feel": "mu eyes + fullwidth equals mouth",
+          "feelZh": "μ眼 + 全角等号嘴"
+        },
+        {
+          "face": "(μ─μ)",
+          "feel": "mu eyes + box drawing horizontal mouth",
+          "feelZh": "μ眼 + 制表横线嘴"
+        },
+        {
+          "face": "(μ﹏μ)",
+          "feel": "mu eyes + wavy low line mouth",
+          "feelZh": "μ眼 + 波浪线嘴"
+        },
+        {
+          "face": "(μ⁀μ)",
+          "feel": "mu eyes + character tie mouth",
+          "feelZh": "μ眼 + 上连接嘴"
+        },
+        {
+          "face": "(μ๚μ)",
+          "feel": "mu eyes + thai angkhankhu mouth",
+          "feelZh": "μ眼 + 泰文弯嘴"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,83 @@
+{
+  "name": "dsh-shell-surfaces",
+  "version": "1.1.1",
+  "private": true,
+  "license": "MIT",
+  "description": "The machine's execution surfaces as one DSH tool: a WSL Linux userland, nushell's structured pipelines, the MSYS2 userland (bash/zsh/fish/brush), PowerShell itself, and a real console for interactive programs. Background jobs, timeout promotion, sandbox escalation and persistent sessions ride the same call, so a session stops reaching for another shell tool.",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "shell",
+    "terminal",
+    "pty",
+    "wsl",
+    "msys2",
+    "git-bash",
+    "bash",
+    "zsh",
+    "fish",
+    "pwsh",
+    "powershell",
+    "nushell",
+    "containers"
+  ],
+  "type": "module",
+  "main": "./lib/index.js",
+  "icon": "./assets/icon.png",
+  "exports": {
+    ".": {
+      "default": "./lib/index.js"
+    },
+    "./client": {
+      "default": "./lib/client.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "README.md",
+    "cordis.patch.yml",
+    "icon.png",
+    "assets",
+    "lib",
+    "scripts",
+    "test"
+  ],
+  "scripts": {
+    "test": "node test/surfaces-test.mjs",
+    "live": "node scripts/live-check.mjs"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-tool"
+      ],
+      "platform": "web"
+    }
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "~4.3.0",
+    "@deepseek-ai/dsh-llm": "^0.4.0-rc.1",
+    "@deepseek-ai/dsh-sandbox": "^0.4.0-rc.1",
+    "@deepseek-ai/dsh-session": "^0.4.0-rc.1"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh": "^0.4.0-rc.1",
+    "@deepseek-ai/dsh-sandbox": "^0.4.0-rc.1"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/dsh": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-sandbox": {
+      "optional": true
+    }
+  }
+}

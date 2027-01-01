@@ -1,0 +1,67 @@
+{
+  "name": "volcano-separator",
+  "version": "1.6.0",
+  "description": "A Windows workstation supervisor: keeps a service reachable and makes the machine say what it is doing -- activity record, process custody, and a read-only MCP surface.",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Nesarf/volcano-separator.git"
+  },
+  "homepage": "https://github.com/Nesarf/volcano-separator#readme",
+  "bugs": {
+    "url": "https://github.com/Nesarf/volcano-separator/issues"
+  },
+  "author": "Nesarf",
+  "publishConfig": {
+    "access": "public"
+  },
+  "bin": {
+    "volcano-separator": "bin/cli.mjs",
+    "vos": "bin/cli.mjs"
+  },
+  "exports": {
+    ".": "./lib/core.mjs",
+    "./core": "./lib/core.mjs",
+    "./mcp": "./lib/mcp.mjs",
+    "./tools": "./lib/tools.mjs",
+    "./ptc": "./lib/ptc.mjs"
+  },
+  "files": [
+    "lib/**",
+    "bin/**",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20.12"
+  },
+  "scripts": {
+    "test": "node test/smoke.mjs",
+    "syntax": "node test/syntax.mjs",
+    "status": "node bin/cli.mjs status",
+    "heal": "node bin/cli.mjs heal",
+    "doctor": "node bin/cli.mjs doctor",
+    "mcp": "node lib/mcp.mjs",
+    "web": "node bin/cli.mjs web",
+    "commands": "node test/commands.mjs"
+  },
+  "dependencies": {},
+  "keywords": [
+    "hindsight",
+    "uv",
+    "daemon",
+    "supervisor",
+    "watchdog",
+    "self-healing",
+    "health-check",
+    "mcp",
+    "model-context-protocol",
+    "cli",
+    "nodejs",
+    "windows",
+    "scheduled-tasks",
+    "deepseek-harness",
+    "reliability",
+    "developer-tools"
+  ]
+}

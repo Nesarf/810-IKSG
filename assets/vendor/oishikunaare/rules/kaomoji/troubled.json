@@ -1,0 +1,2516 @@
+{
+  "name": "Oishikunaare-Moe-Moe-Kyun kaomoji library - troubled (part 1)",
+  "version": 4,
+  "note": "a bug, a failure, bad news. Part 1 of one mood of the library, so a reader can take a part instead of the whole file. feelZh is the Chinese rendering of feel.",
+  "categories": [
+    {
+      "id": "troubled",
+      "label": "troubled",
+      "labelZh": "出状况",
+      "use": "a bug, a failure, bad news",
+      "useZh": "出bug、失败了、坏消息",
+      "faces": [
+        {
+          "face": "(ヾ0_0)",
+          "feel": "a drunk mark in front, zero eyes + flat mouth",
+          "feelZh": "前面叹号，零眼 + 平嘴嘴"
+        },
+        {
+          "face": "ﾉ(0＿0)",
+          "feel": "a hand in front, zero eyes + fullwidth flat mouth",
+          "feelZh": "前面一只手，零眼 + 全角平嘴嘴"
+        },
+        {
+          "face": "ყ(0。0)",
+          "feel": "a georgian mark in front, zero eyes + ideographic full stop mouth",
+          "feelZh": "前面格鲁吉亚记号，零眼 + 句点嘴"
+        },
+        {
+          "face": "(0．0)｀;",
+          "feel": "a sweat drop after, zero eyes + fullwidth period mouth",
+          "feelZh": "后面一滴汗，零眼 + 全角句点嘴"
+        },
+        {
+          "face": "(0ω0);",
+          "feel": "a sweat after, zero eyes + omega mouth",
+          "feelZh": "后面一滴汗，零眼 + ω嘴"
+        },
+        {
+          "face": "(0▽0)ﾉ",
+          "feel": "a hand pushing after, zero eyes + down triangle mouth",
+          "feelZh": "后面推开的手，零眼 + 下三角嘴"
+        },
+        {
+          "face": "(0△0)ﾉ",
+          "feel": "a hand pushing after, zero eyes + up triangle mouth",
+          "feelZh": "后面推开的手，零眼 + 上三角嘴"
+        },
+        {
+          "face": "(0Д0)！",
+          "feel": "an exclamation after, zero eyes + cyrillic de capital mouth",
+          "feelZh": "后面叹号，零眼 + Д嘴"
+        },
+        {
+          "face": "(0д0)？",
+          "feel": "a question mark after, zero eyes + cyrillic de mouth",
+          "feelZh": "后面问号，零眼 + д嘴"
+        },
+        {
+          "face": "(0∀0)ﾟ;",
+          "feel": "a half sweat after, zero eyes + for all mouth",
+          "feelZh": "后面半滴汗，零眼 + ∀嘴"
+        },
+        {
+          "face": "(0З0)つ",
+          "feel": "a hiragana tsu after, zero eyes + cyrillic ze mouth",
+          "feelZh": "后面小つ，零眼 + З嘴"
+        },
+        {
+          "face": "(0ツ0)つ",
+          "feel": "a hiragana tsu after, zero eyes + katakana tsu mouth",
+          "feelZh": "后面小つ，零眼 + ツ嘴"
+        },
+        {
+          "face": "(ヾ0ノ0)",
+          "feel": "a drunk mark in front, zero eyes + katakana no mouth",
+          "feelZh": "前面叹号，零眼 + ノ嘴"
+        },
+        {
+          "face": "ﾉ(0ﾝ0)",
+          "feel": "a hand in front, zero eyes + halfwidth no mouth",
+          "feelZh": "前面一只手，零眼 + 半角ノ嘴"
+        },
+        {
+          "face": "(ヾ0ﾟ0)",
+          "feel": "a drunk mark in front, zero eyes + halfwidth circle mouth",
+          "feelZh": "前面叹号，零眼 + 半角圆嘴"
+        },
+        {
+          "face": "(ヾ0ε0)",
+          "feel": "a drunk mark in front, zero eyes + epsilon mouth",
+          "feelZh": "前面叹号，零眼 + ε嘴"
+        },
+        {
+          "face": "(｀;0μ0)",
+          "feel": "a sweat drop in front, zero eyes + mu mouth",
+          "feelZh": "前面一滴汗，零眼 + μ嘴"
+        },
+        {
+          "face": "(0μ0)ﾟ;",
+          "feel": "a half sweat after, zero eyes + mu mouth",
+          "feelZh": "后面半滴汗，零眼 + μ嘴"
+        },
+        {
+          "face": "(0≧0)！",
+          "feel": "an exclamation after, zero eyes + greater or equal mouth",
+          "feelZh": "后面叹号，零眼 + 大等号嘴"
+        },
+        {
+          "face": "(0≦0);",
+          "feel": "a sweat after, zero eyes + less or equal mouth",
+          "feelZh": "后面一滴汗，零眼 + 小等号嘴"
+        },
+        {
+          "face": "ყ(0>0)",
+          "feel": "a georgian mark in front, zero eyes + greater mouth",
+          "feelZh": "前面格鲁吉亚记号，零眼 + 大于嘴"
+        },
+        {
+          "face": "ﾉ(0<0)",
+          "feel": "a hand in front, zero eyes + less mouth",
+          "feelZh": "前面一只手，零眼 + 小于嘴"
+        },
+        {
+          "face": "(つ0＞0)",
+          "feel": "a hiragana tsu in front, zero eyes + fullwidth greater mouth",
+          "feelZh": "前面小つ，零眼 + 全角大于嘴"
+        },
+        {
+          "face": "(｀;0v0)",
+          "feel": "a sweat drop in front, zero eyes + latin v mouth",
+          "feelZh": "前面一滴汗，零眼 + v嘴"
+        },
+        {
+          "face": "(0.0)ﾉ",
+          "feel": "a hand pushing after, zero eyes + dot mouth",
+          "feelZh": "后面推开的手，零眼 + 点嘴"
+        },
+        {
+          "face": "(0..0)｀;",
+          "feel": "a sweat drop after, zero eyes + two dots mouth",
+          "feelZh": "后面一滴汗，零眼 + 双点嘴"
+        },
+        {
+          "face": "ყ(0…0)",
+          "feel": "a georgian mark in front, zero eyes + ellipsis mouth",
+          "feelZh": "前面格鲁吉亚记号，零眼 + 省略嘴"
+        },
+        {
+          "face": "ყ(д_д)",
+          "feel": "a georgian mark in front, cyrillic de eyes + flat mouth",
+          "feelZh": "前面格鲁吉亚记号，西里尔 d眼 + 平嘴嘴"
+        },
+        {
+          "face": "(д＿д)｀;",
+          "feel": "a sweat drop after, cyrillic de eyes + fullwidth flat mouth",
+          "feelZh": "后面一滴汗，西里尔 d眼 + 全角平嘴嘴"
+        },
+        {
+          "face": "(д。д);",
+          "feel": "a sweat after, cyrillic de eyes + ideographic full stop mouth",
+          "feelZh": "后面一滴汗，西里尔 d眼 + 句点嘴"
+        },
+        {
+          "face": "(д．д)ﾉ",
+          "feel": "a hand pushing after, cyrillic de eyes + fullwidth period mouth",
+          "feelZh": "后面推开的手，西里尔 d眼 + 全角句点嘴"
+        },
+        {
+          "face": "(дωд)！",
+          "feel": "an exclamation after, cyrillic de eyes + omega mouth",
+          "feelZh": "后面叹号，西里尔 d眼 + ω嘴"
+        },
+        {
+          "face": "(д▽д)！",
+          "feel": "an exclamation after, cyrillic de eyes + down triangle mouth",
+          "feelZh": "后面叹号，西里尔 d眼 + 下三角嘴"
+        },
+        {
+          "face": "(д△д)？",
+          "feel": "a question mark after, cyrillic de eyes + up triangle mouth",
+          "feelZh": "后面问号，西里尔 d眼 + 上三角嘴"
+        },
+        {
+          "face": "(дДд)ﾟ;",
+          "feel": "a half sweat after, cyrillic de eyes + cyrillic de capital mouth",
+          "feelZh": "后面半滴汗，西里尔 d眼 + Д嘴"
+        },
+        {
+          "face": "(ддд)つ",
+          "feel": "a hiragana tsu after, cyrillic de eyes + cyrillic de mouth",
+          "feelZh": "后面小つ，西里尔 d眼 + д嘴"
+        },
+        {
+          "face": "(ヾдЗд)",
+          "feel": "a drunk mark in front, cyrillic de eyes + cyrillic ze mouth",
+          "feelZh": "前面叹号，西里尔 d眼 + З嘴"
+        },
+        {
+          "face": "ﾉ(дツд)",
+          "feel": "a hand in front, cyrillic de eyes + katakana tsu mouth",
+          "feelZh": "前面一只手，西里尔 d眼 + ツ嘴"
+        },
+        {
+          "face": "ﾉ(дﾊд)",
+          "feel": "a hand in front, cyrillic de eyes + halfwidth tsu mouth",
+          "feelZh": "前面一只手，西里尔 d眼 + 半角ツ嘴"
+        },
+        {
+          "face": "ყ(дノд)",
+          "feel": "a georgian mark in front, cyrillic de eyes + katakana no mouth",
+          "feelZh": "前面格鲁吉亚记号，西里尔 d眼 + ノ嘴"
+        },
+        {
+          "face": "(дﾝд)｀;",
+          "feel": "a sweat drop after, cyrillic de eyes + halfwidth no mouth",
+          "feelZh": "后面一滴汗，西里尔 d眼 + 半角ノ嘴"
+        },
+        {
+          "face": "(дoд);",
+          "feel": "a sweat after, cyrillic de eyes + round mouth",
+          "feelZh": "后面一滴汗，西里尔 d眼 + 圆嘴"
+        },
+        {
+          "face": "(дOд)ﾉ",
+          "feel": "a hand pushing after, cyrillic de eyes + wide round mouth",
+          "feelZh": "后面推开的手，西里尔 d眼 + 大圆嘴"
+        },
+        {
+          "face": "(дﾟд)ﾉ",
+          "feel": "a hand pushing after, cyrillic de eyes + halfwidth circle mouth",
+          "feelZh": "后面推开的手，西里尔 d眼 + 半角圆嘴"
+        },
+        {
+          "face": "(дwд)！",
+          "feel": "an exclamation after, cyrillic de eyes + latin w mouth",
+          "feelZh": "后面叹号，西里尔 d眼 + w嘴"
+        },
+        {
+          "face": "(дεд)？",
+          "feel": "a question mark after, cyrillic de eyes + epsilon mouth",
+          "feelZh": "后面问号，西里尔 d眼 + ε嘴"
+        },
+        {
+          "face": "(дμд)ﾉ",
+          "feel": "a hand pushing after, cyrillic de eyes + mu mouth",
+          "feelZh": "后面推开的手，西里尔 d眼 + μ嘴"
+        },
+        {
+          "face": "(д≧д)｀;",
+          "feel": "a sweat drop after, cyrillic de eyes + greater or equal mouth",
+          "feelZh": "后面一滴汗，西里尔 d眼 + 大等号嘴"
+        },
+        {
+          "face": "(？д≦д)",
+          "feel": "a question mark in front, cyrillic de eyes + less or equal mouth",
+          "feelZh": "前面问号，西里尔 d眼 + 小等号嘴"
+        },
+        {
+          "face": "(ヾд>д)",
+          "feel": "a drunk mark in front, cyrillic de eyes + greater mouth",
+          "feelZh": "前面叹号，西里尔 d眼 + 大于嘴"
+        },
+        {
+          "face": "(д>д)つ",
+          "feel": "a hiragana tsu after, cyrillic de eyes + greater mouth",
+          "feelZh": "后面小つ，西里尔 d眼 + 大于嘴"
+        },
+        {
+          "face": "(д<д)？",
+          "feel": "a question mark after, cyrillic de eyes + less mouth",
+          "feelZh": "后面问号，西里尔 d眼 + 小于嘴"
+        },
+        {
+          "face": "(д＞д)ﾉ",
+          "feel": "a hand pushing after, cyrillic de eyes + fullwidth greater mouth",
+          "feelZh": "后面推开的手，西里尔 d眼 + 全角大于嘴"
+        },
+        {
+          "face": "(дvд)｀;",
+          "feel": "a sweat drop after, cyrillic de eyes + latin v mouth",
+          "feelZh": "后面一滴汗，西里尔 d眼 + v嘴"
+        },
+        {
+          "face": "(？д.д)",
+          "feel": "a question mark in front, cyrillic de eyes + dot mouth",
+          "feelZh": "前面问号，西里尔 d眼 + 点嘴"
+        },
+        {
+          "face": "(ヾд..д)",
+          "feel": "a drunk mark in front, cyrillic de eyes + two dots mouth",
+          "feelZh": "前面叹号，西里尔 d眼 + 双点嘴"
+        },
+        {
+          "face": "(д..д)つ",
+          "feel": "a hiragana tsu after, cyrillic de eyes + two dots mouth",
+          "feelZh": "后面小つ，西里尔 d眼 + 双点嘴"
+        },
+        {
+          "face": "(д…д)？",
+          "feel": "a question mark after, cyrillic de eyes + ellipsis mouth",
+          "feelZh": "后面问号，西里尔 d眼 + 省略嘴"
+        },
+        {
+          "face": "(°_°)ﾟ;",
+          "feel": "a half sweat after, degree eyes + flat mouth",
+          "feelZh": "后面半滴汗，度眼 + 平嘴嘴"
+        },
+        {
+          "face": "(°＿°)ﾟ;",
+          "feel": "a half sweat after, degree eyes + fullwidth flat mouth",
+          "feelZh": "后面半滴汗，度眼 + 全角平嘴嘴"
+        },
+        {
+          "face": "(°。°)つ",
+          "feel": "a hiragana tsu after, degree eyes + ideographic full stop mouth",
+          "feelZh": "后面小つ，度眼 + 句点嘴"
+        },
+        {
+          "face": "(ヾ°ω°)",
+          "feel": "a drunk mark in front, degree eyes + omega mouth",
+          "feelZh": "前面叹号，度眼 + ω嘴"
+        },
+        {
+          "face": "ﾉ(°▽°)",
+          "feel": "a hand in front, degree eyes + down triangle mouth",
+          "feelZh": "前面一只手，度眼 + 下三角嘴"
+        },
+        {
+          "face": "ყ(°△°)",
+          "feel": "a georgian mark in front, degree eyes + up triangle mouth",
+          "feelZh": "前面格鲁吉亚记号，度眼 + 上三角嘴"
+        },
+        {
+          "face": "ყ(°Д°)",
+          "feel": "a georgian mark in front, degree eyes + cyrillic de capital mouth",
+          "feelZh": "前面格鲁吉亚记号，度眼 + Д嘴"
+        },
+        {
+          "face": "(°д°)｀;",
+          "feel": "a sweat drop after, degree eyes + cyrillic de mouth",
+          "feelZh": "后面一滴汗，度眼 + д嘴"
+        },
+        {
+          "face": "(°∀°);",
+          "feel": "a sweat after, degree eyes + for all mouth",
+          "feelZh": "后面一滴汗，度眼 + ∀嘴"
+        },
+        {
+          "face": "(°З°)ﾉ",
+          "feel": "a hand pushing after, degree eyes + cyrillic ze mouth",
+          "feelZh": "后面推开的手，度眼 + З嘴"
+        },
+        {
+          "face": "(°ツ°)！",
+          "feel": "an exclamation after, degree eyes + katakana tsu mouth",
+          "feelZh": "后面叹号，度眼 + ツ嘴"
+        },
+        {
+          "face": "(°ﾊ°)！",
+          "feel": "an exclamation after, degree eyes + halfwidth tsu mouth",
+          "feelZh": "后面叹号，度眼 + 半角ツ嘴"
+        },
+        {
+          "face": "(°ノ°)？",
+          "feel": "a question mark after, degree eyes + katakana no mouth",
+          "feelZh": "后面问号，度眼 + ノ嘴"
+        },
+        {
+          "face": "(°ﾝ°)ﾟ;",
+          "feel": "a half sweat after, degree eyes + halfwidth no mouth",
+          "feelZh": "后面半滴汗，度眼 + 半角ノ嘴"
+        },
+        {
+          "face": "(°o°)つ",
+          "feel": "a hiragana tsu after, degree eyes + round mouth",
+          "feelZh": "后面小つ，度眼 + 圆嘴"
+        },
+        {
+          "face": "(ヾ°ﾟ°)",
+          "feel": "a drunk mark in front, degree eyes + halfwidth circle mouth",
+          "feelZh": "前面叹号，度眼 + 半角圆嘴"
+        },
+        {
+          "face": "ﾉ(°w°)",
+          "feel": "a hand in front, degree eyes + latin w mouth",
+          "feelZh": "前面一只手，度眼 + w嘴"
+        },
+        {
+          "face": "ﾉ(°ε°)",
+          "feel": "a hand in front, degree eyes + epsilon mouth",
+          "feelZh": "前面一只手，度眼 + ε嘴"
+        },
+        {
+          "face": "(つ°μ°)",
+          "feel": "a hiragana tsu in front, degree eyes + mu mouth",
+          "feelZh": "前面小つ，度眼 + μ嘴"
+        },
+        {
+          "face": "(｀;°≧°)",
+          "feel": "a sweat drop in front, degree eyes + greater or equal mouth",
+          "feelZh": "前面一滴汗，度眼 + 大等号嘴"
+        },
+        {
+          "face": "(°≧°)ﾟ;",
+          "feel": "a half sweat after, degree eyes + greater or equal mouth",
+          "feelZh": "后面半滴汗，度眼 + 大等号嘴"
+        },
+        {
+          "face": "(°≦°)！",
+          "feel": "an exclamation after, degree eyes + less or equal mouth",
+          "feelZh": "后面叹号，度眼 + 小等号嘴"
+        },
+        {
+          "face": "(°>°)｀;",
+          "feel": "a sweat drop after, degree eyes + greater mouth",
+          "feelZh": "后面一滴汗，度眼 + 大于嘴"
+        },
+        {
+          "face": "ﾉ(°<°)",
+          "feel": "a hand in front, degree eyes + less mouth",
+          "feelZh": "前面一只手，度眼 + 小于嘴"
+        },
+        {
+          "face": "(つ°＞°)",
+          "feel": "a hiragana tsu in front, degree eyes + fullwidth greater mouth",
+          "feelZh": "前面小つ，度眼 + 全角大于嘴"
+        },
+        {
+          "face": "(｀;°v°)",
+          "feel": "a sweat drop in front, degree eyes + latin v mouth",
+          "feelZh": "前面一滴汗，度眼 + v嘴"
+        },
+        {
+          "face": "(°v°)ﾟ;",
+          "feel": "a half sweat after, degree eyes + latin v mouth",
+          "feelZh": "后面半滴汗，度眼 + v嘴"
+        },
+        {
+          "face": "(°.°)ﾉ",
+          "feel": "a hand pushing after, degree eyes + dot mouth",
+          "feelZh": "后面推开的手，度眼 + 点嘴"
+        },
+        {
+          "face": "(°..°)｀;",
+          "feel": "a sweat drop after, degree eyes + two dots mouth",
+          "feelZh": "后面一滴汗，度眼 + 双点嘴"
+        },
+        {
+          "face": "ﾉ(°…°)",
+          "feel": "a hand in front, degree eyes + ellipsis mouth",
+          "feelZh": "前面一只手，度眼 + 省略嘴"
+        },
+        {
+          "face": "ყ(+_+)",
+          "feel": "a georgian mark in front, plus eyes + flat mouth",
+          "feelZh": "前面格鲁吉亚记号，十眼 + 平嘴嘴"
+        },
+        {
+          "face": "(+＿+);",
+          "feel": "a sweat after, plus eyes + fullwidth flat mouth",
+          "feelZh": "后面一滴汗，十眼 + 全角平嘴嘴"
+        },
+        {
+          "face": "(+。+)ﾉ",
+          "feel": "a hand pushing after, plus eyes + ideographic full stop mouth",
+          "feelZh": "后面推开的手，十眼 + 句点嘴"
+        },
+        {
+          "face": "(+．+)ﾉ",
+          "feel": "a hand pushing after, plus eyes + fullwidth period mouth",
+          "feelZh": "后面推开的手，十眼 + 全角句点嘴"
+        },
+        {
+          "face": "(+ω+)！",
+          "feel": "an exclamation after, plus eyes + omega mouth",
+          "feelZh": "后面叹号，十眼 + ω嘴"
+        },
+        {
+          "face": "(+▽+)？",
+          "feel": "a question mark after, plus eyes + down triangle mouth",
+          "feelZh": "后面问号，十眼 + 下三角嘴"
+        },
+        {
+          "face": "(+△+)ﾟ;",
+          "feel": "a half sweat after, plus eyes + up triangle mouth",
+          "feelZh": "后面半滴汗，十眼 + 上三角嘴"
+        },
+        {
+          "face": "(+Д+)つ",
+          "feel": "a hiragana tsu after, plus eyes + cyrillic de capital mouth",
+          "feelZh": "后面小つ，十眼 + Д嘴"
+        },
+        {
+          "face": "(+д+)つ",
+          "feel": "a hiragana tsu after, plus eyes + cyrillic de mouth",
+          "feelZh": "后面小つ，十眼 + д嘴"
+        },
+        {
+          "face": "(ヾ+З+)",
+          "feel": "a drunk mark in front, plus eyes + cyrillic ze mouth",
+          "feelZh": "前面叹号，十眼 + З嘴"
+        },
+        {
+          "face": "ﾉ(+ツ+)",
+          "feel": "a hand in front, plus eyes + katakana tsu mouth",
+          "feelZh": "前面一只手，十眼 + ツ嘴"
+        },
+        {
+          "face": "ყ(+ﾊ+)",
+          "feel": "a georgian mark in front, plus eyes + halfwidth tsu mouth",
+          "feelZh": "前面格鲁吉亚记号，十眼 + 半角ツ嘴"
+        },
+        {
+          "face": "(+ノ+)｀;",
+          "feel": "a sweat drop after, plus eyes + katakana no mouth",
+          "feelZh": "后面一滴汗，十眼 + ノ嘴"
+        },
+        {
+          "face": "(+ﾝ+)｀;",
+          "feel": "a sweat drop after, plus eyes + halfwidth no mouth",
+          "feelZh": "后面一滴汗，十眼 + 半角ノ嘴"
+        },
+        {
+          "face": "(+o+)ﾉ",
+          "feel": "a hand pushing after, plus eyes + round mouth",
+          "feelZh": "后面推开的手，十眼 + 圆嘴"
+        },
+        {
+          "face": "(+O+)？",
+          "feel": "a question mark after, plus eyes + wide round mouth",
+          "feelZh": "后面问号，十眼 + 大圆嘴"
+        },
+        {
+          "face": "(+ﾟ+)ﾟ;",
+          "feel": "a half sweat after, plus eyes + halfwidth circle mouth",
+          "feelZh": "后面半滴汗，十眼 + 半角圆嘴"
+        },
+        {
+          "face": "(ヾ+ε+)",
+          "feel": "a drunk mark in front, plus eyes + epsilon mouth",
+          "feelZh": "前面叹号，十眼 + ε嘴"
+        },
+        {
+          "face": "(ヾ+μ+)",
+          "feel": "a drunk mark in front, plus eyes + mu mouth",
+          "feelZh": "前面叹号，十眼 + μ嘴"
+        },
+        {
+          "face": "(+μ+)ﾟ;",
+          "feel": "a half sweat after, plus eyes + mu mouth",
+          "feelZh": "后面半滴汗，十眼 + μ嘴"
+        },
+        {
+          "face": "(+≧+)！",
+          "feel": "an exclamation after, plus eyes + greater or equal mouth",
+          "feelZh": "后面叹号，十眼 + 大等号嘴"
+        },
+        {
+          "face": "(+≦+);",
+          "feel": "a sweat after, plus eyes + less or equal mouth",
+          "feelZh": "后面一滴汗，十眼 + 小等号嘴"
+        },
+        {
+          "face": "ყ(+>+)",
+          "feel": "a georgian mark in front, plus eyes + greater mouth",
+          "feelZh": "前面格鲁吉亚记号，十眼 + 大于嘴"
+        },
+        {
+          "face": "ﾉ(+<+)",
+          "feel": "a hand in front, plus eyes + less mouth",
+          "feelZh": "前面一只手，十眼 + 小于嘴"
+        },
+        {
+          "face": "(つ+＞+)",
+          "feel": "a hiragana tsu in front, plus eyes + fullwidth greater mouth",
+          "feelZh": "前面小つ，十眼 + 全角大于嘴"
+        },
+        {
+          "face": "(｀;+v+)",
+          "feel": "a sweat drop in front, plus eyes + latin v mouth",
+          "feelZh": "前面一滴汗，十眼 + v嘴"
+        },
+        {
+          "face": "(+v+)つ",
+          "feel": "a hiragana tsu after, plus eyes + latin v mouth",
+          "feelZh": "后面小つ，十眼 + v嘴"
+        },
+        {
+          "face": "(+.+)ﾟ;",
+          "feel": "a half sweat after, plus eyes + dot mouth",
+          "feelZh": "后面半滴汗，十眼 + 点嘴"
+        },
+        {
+          "face": "(+..+)？",
+          "feel": "a question mark after, plus eyes + two dots mouth",
+          "feelZh": "后面问号，十眼 + 双点嘴"
+        },
+        {
+          "face": "(+…+);",
+          "feel": "a sweat after, plus eyes + ellipsis mouth",
+          "feelZh": "后面一滴汗，十眼 + 省略嘴"
+        },
+        {
+          "face": "(x_x)！",
+          "feel": "an exclamation after, lowercase x eyes + flat mouth",
+          "feelZh": "后面叹号，小叉眼 + 平嘴嘴"
+        },
+        {
+          "face": "(x＿x)？",
+          "feel": "a question mark after, lowercase x eyes + fullwidth flat mouth",
+          "feelZh": "后面问号，小叉眼 + 全角平嘴嘴"
+        },
+        {
+          "face": "(x。x)ﾟ;",
+          "feel": "a half sweat after, lowercase x eyes + ideographic full stop mouth",
+          "feelZh": "后面半滴汗，小叉眼 + 句点嘴"
+        },
+        {
+          "face": "(x．x)つ",
+          "feel": "a hiragana tsu after, lowercase x eyes + fullwidth period mouth",
+          "feelZh": "后面小つ，小叉眼 + 全角句点嘴"
+        },
+        {
+          "face": "(xωx)つ",
+          "feel": "a hiragana tsu after, lowercase x eyes + omega mouth",
+          "feelZh": "后面小つ，小叉眼 + ω嘴"
+        },
+        {
+          "face": "(ヾx△x)",
+          "feel": "a drunk mark in front, lowercase x eyes + up triangle mouth",
+          "feelZh": "前面叹号，小叉眼 + 上三角嘴"
+        },
+        {
+          "face": "ﾉ(xДx)",
+          "feel": "a hand in front, lowercase x eyes + cyrillic de capital mouth",
+          "feelZh": "前面一只手，小叉眼 + Д嘴"
+        },
+        {
+          "face": "ყ(xдx)",
+          "feel": "a georgian mark in front, lowercase x eyes + cyrillic de mouth",
+          "feelZh": "前面格鲁吉亚记号，小叉眼 + д嘴"
+        },
+        {
+          "face": "(x∀x)｀;",
+          "feel": "a sweat drop after, lowercase x eyes + for all mouth",
+          "feelZh": "后面一滴汗，小叉眼 + ∀嘴"
+        },
+        {
+          "face": "(xЗx);",
+          "feel": "a sweat after, lowercase x eyes + cyrillic ze mouth",
+          "feelZh": "后面一滴汗，小叉眼 + З嘴"
+        },
+        {
+          "face": "(xツx);",
+          "feel": "a sweat after, lowercase x eyes + katakana tsu mouth",
+          "feelZh": "后面一滴汗，小叉眼 + ツ嘴"
+        },
+        {
+          "face": "(xﾊx)ﾉ",
+          "feel": "a hand pushing after, lowercase x eyes + halfwidth tsu mouth",
+          "feelZh": "后面推开的手，小叉眼 + 半角ツ嘴"
+        },
+        {
+          "face": "(xノx)！",
+          "feel": "an exclamation after, lowercase x eyes + katakana no mouth",
+          "feelZh": "后面叹号，小叉眼 + ノ嘴"
+        },
+        {
+          "face": "(xﾝx)？",
+          "feel": "a question mark after, lowercase x eyes + halfwidth no mouth",
+          "feelZh": "后面问号，小叉眼 + 半角ノ嘴"
+        },
+        {
+          "face": "(xﾟx)！",
+          "feel": "an exclamation after, lowercase x eyes + halfwidth circle mouth",
+          "feelZh": "后面叹号，小叉眼 + 半角圆嘴"
+        },
+        {
+          "face": "(xεx)ﾉ",
+          "feel": "a hand pushing after, lowercase x eyes + epsilon mouth",
+          "feelZh": "后面推开的手，小叉眼 + ε嘴"
+        },
+        {
+          "face": "(xμx)｀;",
+          "feel": "a sweat drop after, lowercase x eyes + mu mouth",
+          "feelZh": "后面一滴汗，小叉眼 + μ嘴"
+        },
+        {
+          "face": "ﾉ(x≧x)",
+          "feel": "a hand in front, lowercase x eyes + greater or equal mouth",
+          "feelZh": "前面一只手，小叉眼 + 大等号嘴"
+        },
+        {
+          "face": "(つx≦x)",
+          "feel": "a hiragana tsu in front, lowercase x eyes + less or equal mouth",
+          "feelZh": "前面小つ，小叉眼 + 小等号嘴"
+        },
+        {
+          "face": "(｀;x>x)",
+          "feel": "a sweat drop in front, lowercase x eyes + greater mouth",
+          "feelZh": "前面一滴汗，小叉眼 + 大于嘴"
+        },
+        {
+          "face": "(x>x)ﾟ;",
+          "feel": "a half sweat after, lowercase x eyes + greater mouth",
+          "feelZh": "后面半滴汗，小叉眼 + 大于嘴"
+        },
+        {
+          "face": "(x<x)？",
+          "feel": "a question mark after, lowercase x eyes + less mouth",
+          "feelZh": "后面问号，小叉眼 + 小于嘴"
+        },
+        {
+          "face": "(x＞x)ﾉ",
+          "feel": "a hand pushing after, lowercase x eyes + fullwidth greater mouth",
+          "feelZh": "后面推开的手，小叉眼 + 全角大于嘴"
+        },
+        {
+          "face": "(つx.x)",
+          "feel": "a hiragana tsu in front, lowercase x eyes + dot mouth",
+          "feelZh": "前面小つ，小叉眼 + 点嘴"
+        },
+        {
+          "face": "(ヾx..x)",
+          "feel": "a drunk mark in front, lowercase x eyes + two dots mouth",
+          "feelZh": "前面叹号，小叉眼 + 双点嘴"
+        },
+        {
+          "face": "(｀;x…x)",
+          "feel": "a sweat drop in front, lowercase x eyes + ellipsis mouth",
+          "feelZh": "前面一滴汗，小叉眼 + 省略嘴"
+        },
+        {
+          "face": "(x…x)？",
+          "feel": "a question mark after, lowercase x eyes + ellipsis mouth",
+          "feelZh": "后面问号，小叉眼 + 省略嘴"
+        },
+        {
+          "face": "(X_X)つ",
+          "feel": "a hiragana tsu after, uppercase x eyes + flat mouth",
+          "feelZh": "后面小つ，大叉眼 + 平嘴嘴"
+        },
+        {
+          "face": "(ヾX。X)",
+          "feel": "a drunk mark in front, uppercase x eyes + ideographic full stop mouth",
+          "feelZh": "前面叹号，大叉眼 + 句点嘴"
+        },
+        {
+          "face": "ﾉ(X．X)",
+          "feel": "a hand in front, uppercase x eyes + fullwidth period mouth",
+          "feelZh": "前面一只手，大叉眼 + 全角句点嘴"
+        },
+        {
+          "face": "ყ(XωX)",
+          "feel": "a georgian mark in front, uppercase x eyes + omega mouth",
+          "feelZh": "前面格鲁吉亚记号，大叉眼 + ω嘴"
+        },
+        {
+          "face": "ყ(X▽X)",
+          "feel": "a georgian mark in front, uppercase x eyes + down triangle mouth",
+          "feelZh": "前面格鲁吉亚记号，大叉眼 + 下三角嘴"
+        },
+        {
+          "face": "(X△X)｀;",
+          "feel": "a sweat drop after, uppercase x eyes + up triangle mouth",
+          "feelZh": "后面一滴汗，大叉眼 + 上三角嘴"
+        },
+        {
+          "face": "(XДX);",
+          "feel": "a sweat after, uppercase x eyes + cyrillic de capital mouth",
+          "feelZh": "后面一滴汗，大叉眼 + Д嘴"
+        },
+        {
+          "face": "(XдX)ﾉ",
+          "feel": "a hand pushing after, uppercase x eyes + cyrillic de mouth",
+          "feelZh": "后面推开的手，大叉眼 + д嘴"
+        },
+        {
+          "face": "(X∀X)！",
+          "feel": "an exclamation after, uppercase x eyes + for all mouth",
+          "feelZh": "后面叹号，大叉眼 + ∀嘴"
+        },
+        {
+          "face": "(XЗX)！",
+          "feel": "an exclamation after, uppercase x eyes + cyrillic ze mouth",
+          "feelZh": "后面叹号，大叉眼 + З嘴"
+        },
+        {
+          "face": "(XツX)？",
+          "feel": "a question mark after, uppercase x eyes + katakana tsu mouth",
+          "feelZh": "后面问号，大叉眼 + ツ嘴"
+        },
+        {
+          "face": "(XﾊX)ﾟ;",
+          "feel": "a half sweat after, uppercase x eyes + halfwidth tsu mouth",
+          "feelZh": "后面半滴汗，大叉眼 + 半角ツ嘴"
+        },
+        {
+          "face": "(XノX)つ",
+          "feel": "a hiragana tsu after, uppercase x eyes + katakana no mouth",
+          "feelZh": "后面小つ，大叉眼 + ノ嘴"
+        },
+        {
+          "face": "(ヾXoX)",
+          "feel": "a drunk mark in front, uppercase x eyes + round mouth",
+          "feelZh": "前面叹号，大叉眼 + 圆嘴"
+        },
+        {
+          "face": "(XﾟX)つ",
+          "feel": "a hiragana tsu after, uppercase x eyes + halfwidth circle mouth",
+          "feelZh": "后面小つ，大叉眼 + 半角圆嘴"
+        },
+        {
+          "face": "(XεX)ﾟ;",
+          "feel": "a half sweat after, uppercase x eyes + epsilon mouth",
+          "feelZh": "后面半滴汗，大叉眼 + ε嘴"
+        },
+        {
+          "face": "(XμX)！",
+          "feel": "an exclamation after, uppercase x eyes + mu mouth",
+          "feelZh": "后面叹号，大叉眼 + μ嘴"
+        },
+        {
+          "face": "(X≧X);",
+          "feel": "a sweat after, uppercase x eyes + greater or equal mouth",
+          "feelZh": "后面一滴汗，大叉眼 + 大等号嘴"
+        },
+        {
+          "face": "ყ(X≦X)",
+          "feel": "a georgian mark in front, uppercase x eyes + less or equal mouth",
+          "feelZh": "前面格鲁吉亚记号，大叉眼 + 小等号嘴"
+        },
+        {
+          "face": "(？X>X)",
+          "feel": "a question mark in front, uppercase x eyes + greater mouth",
+          "feelZh": "前面问号，大叉眼 + 大于嘴"
+        },
+        {
+          "face": "(ヾX<X)",
+          "feel": "a drunk mark in front, uppercase x eyes + less mouth",
+          "feelZh": "前面叹号，大叉眼 + 小于嘴"
+        },
+        {
+          "face": "(｀;X＞X)",
+          "feel": "a sweat drop in front, uppercase x eyes + fullwidth greater mouth",
+          "feelZh": "前面一滴汗，大叉眼 + 全角大于嘴"
+        },
+        {
+          "face": "(X＞X)ﾟ;",
+          "feel": "a half sweat after, uppercase x eyes + fullwidth greater mouth",
+          "feelZh": "后面半滴汗，大叉眼 + 全角大于嘴"
+        },
+        {
+          "face": "ყ(X.X)",
+          "feel": "a georgian mark in front, uppercase x eyes + dot mouth",
+          "feelZh": "前面格鲁吉亚记号，大叉眼 + 点嘴"
+        },
+        {
+          "face": "ﾉ(X..X)",
+          "feel": "a hand in front, uppercase x eyes + two dots mouth",
+          "feelZh": "前面一只手，大叉眼 + 双点嘴"
+        },
+        {
+          "face": "(つX…X)",
+          "feel": "a hiragana tsu in front, uppercase x eyes + ellipsis mouth",
+          "feelZh": "前面小つ，大叉眼 + 省略嘴"
+        },
+        {
+          "face": "(ヾ×_×)",
+          "feel": "a drunk mark in front, multiplication eyes + flat mouth",
+          "feelZh": "前面叹号，乘号眼 + 平嘴嘴"
+        },
+        {
+          "face": "ﾉ(×＿×)",
+          "feel": "a hand in front, multiplication eyes + fullwidth flat mouth",
+          "feelZh": "前面一只手，乘号眼 + 全角平嘴嘴"
+        },
+        {
+          "face": "ყ(×。×)",
+          "feel": "a georgian mark in front, multiplication eyes + ideographic full stop mouth",
+          "feelZh": "前面格鲁吉亚记号，乘号眼 + 句点嘴"
+        },
+        {
+          "face": "(×．×)｀;",
+          "feel": "a sweat drop after, multiplication eyes + fullwidth period mouth",
+          "feelZh": "后面一滴汗，乘号眼 + 全角句点嘴"
+        },
+        {
+          "face": "(×ω×);",
+          "feel": "a sweat after, multiplication eyes + omega mouth",
+          "feelZh": "后面一滴汗，乘号眼 + ω嘴"
+        },
+        {
+          "face": "(×▽×);",
+          "feel": "a sweat after, multiplication eyes + down triangle mouth",
+          "feelZh": "后面一滴汗，乘号眼 + 下三角嘴"
+        },
+        {
+          "face": "(×△×)ﾉ",
+          "feel": "a hand pushing after, multiplication eyes + up triangle mouth",
+          "feelZh": "后面推开的手，乘号眼 + 上三角嘴"
+        },
+        {
+          "face": "(×Д×)！",
+          "feel": "an exclamation after, multiplication eyes + cyrillic de capital mouth",
+          "feelZh": "后面叹号，乘号眼 + Д嘴"
+        },
+        {
+          "face": "(×д×)？",
+          "feel": "a question mark after, multiplication eyes + cyrillic de mouth",
+          "feelZh": "后面问号，乘号眼 + д嘴"
+        },
+        {
+          "face": "(×∀×)ﾟ;",
+          "feel": "a half sweat after, multiplication eyes + for all mouth",
+          "feelZh": "后面半滴汗，乘号眼 + ∀嘴"
+        },
+        {
+          "face": "(×З×)ﾟ;",
+          "feel": "a half sweat after, multiplication eyes + cyrillic ze mouth",
+          "feelZh": "后面半滴汗，乘号眼 + З嘴"
+        },
+        {
+          "face": "(×ツ×)つ",
+          "feel": "a hiragana tsu after, multiplication eyes + katakana tsu mouth",
+          "feelZh": "后面小つ，乘号眼 + ツ嘴"
+        },
+        {
+          "face": "(ヾ×ノ×)",
+          "feel": "a drunk mark in front, multiplication eyes + katakana no mouth",
+          "feelZh": "前面叹号，乘号眼 + ノ嘴"
+        },
+        {
+          "face": "ﾉ(×ﾝ×)",
+          "feel": "a hand in front, multiplication eyes + halfwidth no mouth",
+          "feelZh": "前面一只手，乘号眼 + 半角ノ嘴"
+        },
+        {
+          "face": "ყ(×o×)",
+          "feel": "a georgian mark in front, multiplication eyes + round mouth",
+          "feelZh": "前面格鲁吉亚记号，乘号眼 + 圆嘴"
+        },
+        {
+          "face": "ყ(×O×)",
+          "feel": "a georgian mark in front, multiplication eyes + wide round mouth",
+          "feelZh": "前面格鲁吉亚记号，乘号眼 + 大圆嘴"
+        },
+        {
+          "face": "(×ﾟ×)｀;",
+          "feel": "a sweat drop after, multiplication eyes + halfwidth circle mouth",
+          "feelZh": "后面一滴汗，乘号眼 + 半角圆嘴"
+        },
+        {
+          "face": "(×w×);",
+          "feel": "a sweat after, multiplication eyes + latin w mouth",
+          "feelZh": "后面一滴汗，乘号眼 + w嘴"
+        },
+        {
+          "face": "(×ε×)ﾉ",
+          "feel": "a hand pushing after, multiplication eyes + epsilon mouth",
+          "feelZh": "后面推开的手，乘号眼 + ε嘴"
+        },
+        {
+          "face": "(×μ×)｀;",
+          "feel": "a sweat drop after, multiplication eyes + mu mouth",
+          "feelZh": "后面一滴汗，乘号眼 + μ嘴"
+        },
+        {
+          "face": "(？×≧×)",
+          "feel": "a question mark in front, multiplication eyes + greater or equal mouth",
+          "feelZh": "前面问号，乘号眼 + 大等号嘴"
+        },
+        {
+          "face": "(ヾ×≦×)",
+          "feel": "a drunk mark in front, multiplication eyes + less or equal mouth",
+          "feelZh": "前面叹号，乘号眼 + 小等号嘴"
+        },
+        {
+          "face": "(×≦×)つ",
+          "feel": "a hiragana tsu after, multiplication eyes + less or equal mouth",
+          "feelZh": "后面小つ，乘号眼 + 小等号嘴"
+        },
+        {
+          "face": "(×>×)？",
+          "feel": "a question mark after, multiplication eyes + greater mouth",
+          "feelZh": "后面问号，乘号眼 + 大于嘴"
+        },
+        {
+          "face": "(×<×)ﾉ",
+          "feel": "a hand pushing after, multiplication eyes + less mouth",
+          "feelZh": "后面推开的手，乘号眼 + 小于嘴"
+        },
+        {
+          "face": "(×＞×)｀;",
+          "feel": "a sweat drop after, multiplication eyes + fullwidth greater mouth",
+          "feelZh": "后面一滴汗，乘号眼 + 全角大于嘴"
+        },
+        {
+          "face": "(？×v×)",
+          "feel": "a question mark in front, multiplication eyes + latin v mouth",
+          "feelZh": "前面问号，乘号眼 + v嘴"
+        },
+        {
+          "face": "(ヾ×.×)",
+          "feel": "a drunk mark in front, multiplication eyes + dot mouth",
+          "feelZh": "前面叹号，乘号眼 + 点嘴"
+        },
+        {
+          "face": "(×.×)つ",
+          "feel": "a hiragana tsu after, multiplication eyes + dot mouth",
+          "feelZh": "后面小つ，乘号眼 + 点嘴"
+        },
+        {
+          "face": "(×..×)？",
+          "feel": "a question mark after, multiplication eyes + two dots mouth",
+          "feelZh": "后面问号，乘号眼 + 双点嘴"
+        },
+        {
+          "face": "(×…×)ﾉ",
+          "feel": "a hand pushing after, multiplication eyes + ellipsis mouth",
+          "feelZh": "后面推开的手，乘号眼 + 省略嘴"
+        },
+        {
+          "face": "(>_<)！",
+          "feel": "an exclamation after, narrow eyes + flat mouth",
+          "feelZh": "后面叹号，窄眼 + 平嘴嘴"
+        },
+        {
+          "face": "(>＿<)？",
+          "feel": "a question mark after, narrow eyes + fullwidth flat mouth",
+          "feelZh": "后面问号，窄眼 + 全角平嘴嘴"
+        },
+        {
+          "face": "(>。<)ﾟ;",
+          "feel": "a half sweat after, narrow eyes + ideographic full stop mouth",
+          "feelZh": "后面半滴汗，窄眼 + 句点嘴"
+        },
+        {
+          "face": "(>．<)つ",
+          "feel": "a hiragana tsu after, narrow eyes + fullwidth period mouth",
+          "feelZh": "后面小つ，窄眼 + 全角句点嘴"
+        },
+        {
+          "face": "(ヾ>▽<)",
+          "feel": "a drunk mark in front, narrow eyes + down triangle mouth",
+          "feelZh": "前面叹号，窄眼 + 下三角嘴"
+        },
+        {
+          "face": "(ヾ>△<)",
+          "feel": "a drunk mark in front, narrow eyes + up triangle mouth",
+          "feelZh": "前面叹号，窄眼 + 上三角嘴"
+        },
+        {
+          "face": "ﾉ(>Д<)",
+          "feel": "a hand in front, narrow eyes + cyrillic de capital mouth",
+          "feelZh": "前面一只手，窄眼 + Д嘴"
+        },
+        {
+          "face": "ყ(>д<)",
+          "feel": "a georgian mark in front, narrow eyes + cyrillic de mouth",
+          "feelZh": "前面格鲁吉亚记号，窄眼 + д嘴"
+        },
+        {
+          "face": "(>∀<)｀;",
+          "feel": "a sweat drop after, narrow eyes + for all mouth",
+          "feelZh": "后面一滴汗，窄眼 + ∀嘴"
+        },
+        {
+          "face": "(>З<);",
+          "feel": "a sweat after, narrow eyes + cyrillic ze mouth",
+          "feelZh": "后面一滴汗，窄眼 + З嘴"
+        },
+        {
+          "face": "(>ツ<)ﾉ",
+          "feel": "a hand pushing after, narrow eyes + katakana tsu mouth",
+          "feelZh": "后面推开的手，窄眼 + ツ嘴"
+        },
+        {
+          "face": "(>ﾊ<)ﾉ",
+          "feel": "a hand pushing after, narrow eyes + halfwidth tsu mouth",
+          "feelZh": "后面推开的手，窄眼 + 半角ツ嘴"
+        },
+        {
+          "face": "(>ノ<)！",
+          "feel": "an exclamation after, narrow eyes + katakana no mouth",
+          "feelZh": "后面叹号，窄眼 + ノ嘴"
+        },
+        {
+          "face": "(>ﾝ<)？",
+          "feel": "a question mark after, narrow eyes + halfwidth no mouth",
+          "feelZh": "后面问号，窄眼 + 半角ノ嘴"
+        },
+        {
+          "face": "(>o<)つ",
+          "feel": "a hiragana tsu after, narrow eyes + round mouth",
+          "feelZh": "后面小つ，窄眼 + 圆嘴"
+        },
+        {
+          "face": "ﾉ(>ﾟ<)",
+          "feel": "a hand in front, narrow eyes + halfwidth circle mouth",
+          "feelZh": "前面一只手，窄眼 + 半角圆嘴"
+        },
+        {
+          "face": "ﾉ(>w<)",
+          "feel": "a hand in front, narrow eyes + latin w mouth",
+          "feelZh": "前面一只手，窄眼 + w嘴"
+        },
+        {
+          "face": "(>ε<)｀;",
+          "feel": "a sweat drop after, narrow eyes + epsilon mouth",
+          "feelZh": "后面一滴汗，窄眼 + ε嘴"
+        },
+        {
+          "face": "ﾉ(>μ<)",
+          "feel": "a hand in front, narrow eyes + mu mouth",
+          "feelZh": "前面一只手，窄眼 + μ嘴"
+        },
+        {
+          "face": "(つ>≧<)",
+          "feel": "a hiragana tsu in front, narrow eyes + greater or equal mouth",
+          "feelZh": "前面小つ，窄眼 + 大等号嘴"
+        },
+        {
+          "face": "(｀;>≦<)",
+          "feel": "a sweat drop in front, narrow eyes + less or equal mouth",
+          "feelZh": "前面一滴汗，窄眼 + 小等号嘴"
+        },
+        {
+          "face": "(>≦<)？",
+          "feel": "a question mark after, narrow eyes + less or equal mouth",
+          "feelZh": "后面问号，窄眼 + 小等号嘴"
+        },
+        {
+          "face": "(>><)！",
+          "feel": "an exclamation after, narrow eyes + greater mouth",
+          "feelZh": "后面叹号，窄眼 + 大于嘴"
+        },
+        {
+          "face": "(><<)ﾉ",
+          "feel": "a hand pushing after, narrow eyes + less mouth",
+          "feelZh": "后面推开的手，窄眼 + 小于嘴"
+        },
+        {
+          "face": "(>＞<)｀;",
+          "feel": "a sweat drop after, narrow eyes + fullwidth greater mouth",
+          "feelZh": "后面一滴汗，窄眼 + 全角大于嘴"
+        },
+        {
+          "face": "ﾉ(>v<)",
+          "feel": "a hand in front, narrow eyes + latin v mouth",
+          "feelZh": "前面一只手，窄眼 + v嘴"
+        },
+        {
+          "face": "(？>.<)",
+          "feel": "a question mark in front, narrow eyes + dot mouth",
+          "feelZh": "前面问号，窄眼 + 点嘴"
+        },
+        {
+          "face": "(ヾ>..<)",
+          "feel": "a drunk mark in front, narrow eyes + two dots mouth",
+          "feelZh": "前面叹号，窄眼 + 双点嘴"
+        },
+        {
+          "face": "(｀;>…<)",
+          "feel": "a sweat drop in front, narrow eyes + ellipsis mouth",
+          "feelZh": "前面一滴汗，窄眼 + 省略嘴"
+        },
+        {
+          "face": "(>…<)ﾟ;",
+          "feel": "a half sweat after, narrow eyes + ellipsis mouth",
+          "feelZh": "后面半滴汗，窄眼 + 省略嘴"
+        },
+        {
+          "face": "(ヾ<＿>)",
+          "feel": "a drunk mark in front, inverted narrow eyes + fullwidth flat mouth",
+          "feelZh": "前面叹号，外窄眼 + 全角平嘴嘴"
+        },
+        {
+          "face": "ﾉ(<。>)",
+          "feel": "a hand in front, inverted narrow eyes + ideographic full stop mouth",
+          "feelZh": "前面一只手，外窄眼 + 句点嘴"
+        },
+        {
+          "face": "ﾉ(<．>)",
+          "feel": "a hand in front, inverted narrow eyes + fullwidth period mouth",
+          "feelZh": "前面一只手，外窄眼 + 全角句点嘴"
+        },
+        {
+          "face": "ყ(<ω>)",
+          "feel": "a georgian mark in front, inverted narrow eyes + omega mouth",
+          "feelZh": "前面格鲁吉亚记号，外窄眼 + ω嘴"
+        },
+        {
+          "face": "(<▽>)｀;",
+          "feel": "a sweat drop after, inverted narrow eyes + down triangle mouth",
+          "feelZh": "后面一滴汗，外窄眼 + 下三角嘴"
+        },
+        {
+          "face": "(<△>);",
+          "feel": "a sweat after, inverted narrow eyes + up triangle mouth",
+          "feelZh": "后面一滴汗，外窄眼 + 上三角嘴"
+        },
+        {
+          "face": "(<Д>)ﾉ",
+          "feel": "a hand pushing after, inverted narrow eyes + cyrillic de capital mouth",
+          "feelZh": "后面推开的手，外窄眼 + Д嘴"
+        },
+        {
+          "face": "(<д>)ﾉ",
+          "feel": "a hand pushing after, inverted narrow eyes + cyrillic de mouth",
+          "feelZh": "后面推开的手，外窄眼 + д嘴"
+        },
+        {
+          "face": "(<∀>)！",
+          "feel": "an exclamation after, inverted narrow eyes + for all mouth",
+          "feelZh": "后面叹号，外窄眼 + ∀嘴"
+        },
+        {
+          "face": "(<З>)？",
+          "feel": "a question mark after, inverted narrow eyes + cyrillic ze mouth",
+          "feelZh": "后面问号，外窄眼 + З嘴"
+        },
+        {
+          "face": "(<ツ>)ﾟ;",
+          "feel": "a half sweat after, inverted narrow eyes + katakana tsu mouth",
+          "feelZh": "后面半滴汗，外窄眼 + ツ嘴"
+        },
+        {
+          "face": "(<ﾊ>)つ",
+          "feel": "a hiragana tsu after, inverted narrow eyes + halfwidth tsu mouth",
+          "feelZh": "后面小つ，外窄眼 + 半角ツ嘴"
+        },
+        {
+          "face": "(<ノ>)つ",
+          "feel": "a hiragana tsu after, inverted narrow eyes + katakana no mouth",
+          "feelZh": "后面小つ，外窄眼 + ノ嘴"
+        },
+        {
+          "face": "(ヾ<o>)",
+          "feel": "a drunk mark in front, inverted narrow eyes + round mouth",
+          "feelZh": "前面叹号，外窄眼 + 圆嘴"
+        },
+        {
+          "face": "ყ(<O>)",
+          "feel": "a georgian mark in front, inverted narrow eyes + wide round mouth",
+          "feelZh": "前面格鲁吉亚记号，外窄眼 + 大圆嘴"
+        },
+        {
+          "face": "(<ﾟ>);",
+          "feel": "a sweat after, inverted narrow eyes + halfwidth circle mouth",
+          "feelZh": "后面一滴汗，外窄眼 + 半角圆嘴"
+        },
+        {
+          "face": "(<w>)！",
+          "feel": "an exclamation after, inverted narrow eyes + latin w mouth",
+          "feelZh": "后面叹号，外窄眼 + w嘴"
+        },
+        {
+          "face": "(<ε>)？",
+          "feel": "a question mark after, inverted narrow eyes + epsilon mouth",
+          "feelZh": "后面问号，外窄眼 + ε嘴"
+        },
+        {
+          "face": "(<μ>);",
+          "feel": "a sweat after, inverted narrow eyes + mu mouth",
+          "feelZh": "后面一滴汗，外窄眼 + μ嘴"
+        },
+        {
+          "face": "ყ(<≧>)",
+          "feel": "a georgian mark in front, inverted narrow eyes + greater or equal mouth",
+          "feelZh": "前面格鲁吉亚记号，外窄眼 + 大等号嘴"
+        },
+        {
+          "face": "(？<≦>)",
+          "feel": "a question mark in front, inverted narrow eyes + less or equal mouth",
+          "feelZh": "前面问号，外窄眼 + 小等号嘴"
+        },
+        {
+          "face": "(ヾ<>>)",
+          "feel": "a drunk mark in front, inverted narrow eyes + greater mouth",
+          "feelZh": "前面叹号，外窄眼 + 大于嘴"
+        },
+        {
+          "face": "(｀;<<>)",
+          "feel": "a sweat drop in front, inverted narrow eyes + less mouth",
+          "feelZh": "前面一滴汗，外窄眼 + 小于嘴"
+        },
+        {
+          "face": "(<<>)ﾟ;",
+          "feel": "a half sweat after, inverted narrow eyes + less mouth",
+          "feelZh": "后面半滴汗，外窄眼 + 小于嘴"
+        },
+        {
+          "face": "(<＞>)！",
+          "feel": "an exclamation after, inverted narrow eyes + fullwidth greater mouth",
+          "feelZh": "后面叹号，外窄眼 + 全角大于嘴"
+        },
+        {
+          "face": "(<v>)ﾉ",
+          "feel": "a hand pushing after, inverted narrow eyes + latin v mouth",
+          "feelZh": "后面推开的手，外窄眼 + v嘴"
+        },
+        {
+          "face": "(<.>)｀;",
+          "feel": "a sweat drop after, inverted narrow eyes + dot mouth",
+          "feelZh": "后面一滴汗，外窄眼 + 点嘴"
+        },
+        {
+          "face": "ყ(<..>)",
+          "feel": "a georgian mark in front, inverted narrow eyes + two dots mouth",
+          "feelZh": "前面格鲁吉亚记号，外窄眼 + 双点嘴"
+        },
+        {
+          "face": "(？<…>)",
+          "feel": "a question mark in front, inverted narrow eyes + ellipsis mouth",
+          "feelZh": "前面问号，外窄眼 + 省略嘴"
+        },
+        {
+          "face": "ﾉ(＞_＜)",
+          "feel": "a hand in front, fullwidth narrow eyes + flat mouth",
+          "feelZh": "前面一只手，全角窄眼 + 平嘴嘴"
+        },
+        {
+          "face": "ყ(＞＿＜)",
+          "feel": "a georgian mark in front, fullwidth narrow eyes + fullwidth flat mouth",
+          "feelZh": "前面格鲁吉亚记号，全角窄眼 + 全角平嘴嘴"
+        },
+        {
+          "face": "(＞。＜)｀;",
+          "feel": "a sweat drop after, fullwidth narrow eyes + ideographic full stop mouth",
+          "feelZh": "后面一滴汗，全角窄眼 + 句点嘴"
+        },
+        {
+          "face": "(＞．＜);",
+          "feel": "a sweat after, fullwidth narrow eyes + fullwidth period mouth",
+          "feelZh": "后面一滴汗，全角窄眼 + 全角句点嘴"
+        },
+        {
+          "face": "(＞ω＜)ﾉ",
+          "feel": "a hand pushing after, fullwidth narrow eyes + omega mouth",
+          "feelZh": "后面推开的手，全角窄眼 + ω嘴"
+        },
+        {
+          "face": "(＞▽＜)ﾉ",
+          "feel": "a hand pushing after, fullwidth narrow eyes + down triangle mouth",
+          "feelZh": "后面推开的手，全角窄眼 + 下三角嘴"
+        },
+        {
+          "face": "(＞△＜)！",
+          "feel": "an exclamation after, fullwidth narrow eyes + up triangle mouth",
+          "feelZh": "后面叹号，全角窄眼 + 上三角嘴"
+        },
+        {
+          "face": "(＞Д＜)？",
+          "feel": "a question mark after, fullwidth narrow eyes + cyrillic de capital mouth",
+          "feelZh": "后面问号，全角窄眼 + Д嘴"
+        },
+        {
+          "face": "(＞д＜)ﾟ;",
+          "feel": "a half sweat after, fullwidth narrow eyes + cyrillic de mouth",
+          "feelZh": "后面半滴汗，全角窄眼 + д嘴"
+        },
+        {
+          "face": "(＞∀＜)つ",
+          "feel": "a hiragana tsu after, fullwidth narrow eyes + for all mouth",
+          "feelZh": "后面小つ，全角窄眼 + ∀嘴"
+        },
+        {
+          "face": "(＞З＜)つ",
+          "feel": "a hiragana tsu after, fullwidth narrow eyes + cyrillic ze mouth",
+          "feelZh": "后面小つ，全角窄眼 + З嘴"
+        },
+        {
+          "face": "(ヾ＞ﾊ＜)",
+          "feel": "a drunk mark in front, fullwidth narrow eyes + halfwidth tsu mouth",
+          "feelZh": "前面叹号，全角窄眼 + 半角ツ嘴"
+        },
+        {
+          "face": "ﾉ(＞ノ＜)",
+          "feel": "a hand in front, fullwidth narrow eyes + katakana no mouth",
+          "feelZh": "前面一只手，全角窄眼 + ノ嘴"
+        },
+        {
+          "face": "ყ(＞ﾝ＜)",
+          "feel": "a georgian mark in front, fullwidth narrow eyes + halfwidth no mouth",
+          "feelZh": "前面格鲁吉亚记号，全角窄眼 + 半角ノ嘴"
+        },
+        {
+          "face": "(＞o＜)｀;",
+          "feel": "a sweat drop after, fullwidth narrow eyes + round mouth",
+          "feelZh": "后面一滴汗，全角窄眼 + 圆嘴"
+        },
+        {
+          "face": "(＞O＜)｀;",
+          "feel": "a sweat drop after, fullwidth narrow eyes + wide round mouth",
+          "feelZh": "后面一滴汗，全角窄眼 + 大圆嘴"
+        },
+        {
+          "face": "(＞ﾟ＜);",
+          "feel": "a sweat after, fullwidth narrow eyes + halfwidth circle mouth",
+          "feelZh": "后面一滴汗，全角窄眼 + 半角圆嘴"
+        },
+        {
+          "face": "(＞w＜)ﾉ",
+          "feel": "a hand pushing after, fullwidth narrow eyes + latin w mouth",
+          "feelZh": "后面推开的手，全角窄眼 + w嘴"
+        },
+        {
+          "face": "(＞ε＜)！",
+          "feel": "an exclamation after, fullwidth narrow eyes + epsilon mouth",
+          "feelZh": "后面叹号，全角窄眼 + ε嘴"
+        },
+        {
+          "face": "(＞μ＜);",
+          "feel": "a sweat after, fullwidth narrow eyes + mu mouth",
+          "feelZh": "后面一滴汗，全角窄眼 + μ嘴"
+        },
+        {
+          "face": "ყ(＞≧＜)",
+          "feel": "a georgian mark in front, fullwidth narrow eyes + greater or equal mouth",
+          "feelZh": "前面格鲁吉亚记号，全角窄眼 + 大等号嘴"
+        },
+        {
+          "face": "(つ＞≦＜)",
+          "feel": "a hiragana tsu in front, fullwidth narrow eyes + less or equal mouth",
+          "feelZh": "前面小つ，全角窄眼 + 小等号嘴"
+        },
+        {
+          "face": "(｀;＞>＜)",
+          "feel": "a sweat drop in front, fullwidth narrow eyes + greater mouth",
+          "feelZh": "前面一滴汗，全角窄眼 + 大于嘴"
+        },
+        {
+          "face": "(＞>＜)ﾟ;",
+          "feel": "a half sweat after, fullwidth narrow eyes + greater mouth",
+          "feelZh": "后面半滴汗，全角窄眼 + 大于嘴"
+        },
+        {
+          "face": "(＞<＜)！",
+          "feel": "an exclamation after, fullwidth narrow eyes + less mouth",
+          "feelZh": "后面叹号，全角窄眼 + 小于嘴"
+        },
+        {
+          "face": "(＞＞＜);",
+          "feel": "a sweat after, fullwidth narrow eyes + fullwidth greater mouth",
+          "feelZh": "后面一滴汗，全角窄眼 + 全角大于嘴"
+        },
+        {
+          "face": "ﾉ(＞v＜)",
+          "feel": "a hand in front, fullwidth narrow eyes + latin v mouth",
+          "feelZh": "前面一只手，全角窄眼 + v嘴"
+        },
+        {
+          "face": "(つ＞.＜)",
+          "feel": "a hiragana tsu in front, fullwidth narrow eyes + dot mouth",
+          "feelZh": "前面小つ，全角窄眼 + 点嘴"
+        },
+        {
+          "face": "(｀;＞..＜)",
+          "feel": "a sweat drop in front, fullwidth narrow eyes + two dots mouth",
+          "feelZh": "前面一滴汗，全角窄眼 + 双点嘴"
+        },
+        {
+          "face": "(＞..＜)ﾟ;",
+          "feel": "a half sweat after, fullwidth narrow eyes + two dots mouth",
+          "feelZh": "后面半滴汗，全角窄眼 + 双点嘴"
+        },
+        {
+          "face": "(＞…＜)！",
+          "feel": "an exclamation after, fullwidth narrow eyes + ellipsis mouth",
+          "feelZh": "后面叹号，全角窄眼 + 省略嘴"
+        },
+        {
+          "face": "(T_T)？",
+          "feel": "a question mark after, latin tee eyes + flat mouth",
+          "feelZh": "后面问号，T眼 + 平嘴嘴"
+        },
+        {
+          "face": "(T＿T)ﾟ;",
+          "feel": "a half sweat after, latin tee eyes + fullwidth flat mouth",
+          "feelZh": "后面半滴汗，T眼 + 全角平嘴嘴"
+        },
+        {
+          "face": "(T。T)つ",
+          "feel": "a hiragana tsu after, latin tee eyes + ideographic full stop mouth",
+          "feelZh": "后面小つ，T眼 + 句点嘴"
+        },
+        {
+          "face": "(ヾTωT)",
+          "feel": "a drunk mark in front, latin tee eyes + omega mouth",
+          "feelZh": "前面叹号，T眼 + ω嘴"
+        },
+        {
+          "face": "ﾉ(T▽T)",
+          "feel": "a hand in front, latin tee eyes + down triangle mouth",
+          "feelZh": "前面一只手，T眼 + 下三角嘴"
+        },
+        {
+          "face": "ﾉ(T△T)",
+          "feel": "a hand in front, latin tee eyes + up triangle mouth",
+          "feelZh": "前面一只手，T眼 + 上三角嘴"
+        },
+        {
+          "face": "ყ(TДT)",
+          "feel": "a georgian mark in front, latin tee eyes + cyrillic de capital mouth",
+          "feelZh": "前面格鲁吉亚记号，T眼 + Д嘴"
+        },
+        {
+          "face": "(TдT)｀;",
+          "feel": "a sweat drop after, latin tee eyes + cyrillic de mouth",
+          "feelZh": "后面一滴汗，T眼 + д嘴"
+        },
+        {
+          "face": "(T∀T);",
+          "feel": "a sweat after, latin tee eyes + for all mouth",
+          "feelZh": "后面一滴汗，T眼 + ∀嘴"
+        },
+        {
+          "face": "(TЗT)ﾉ",
+          "feel": "a hand pushing after, latin tee eyes + cyrillic ze mouth",
+          "feelZh": "后面推开的手，T眼 + З嘴"
+        },
+        {
+          "face": "(TツT)！",
+          "feel": "an exclamation after, latin tee eyes + katakana tsu mouth",
+          "feelZh": "后面叹号，T眼 + ツ嘴"
+        },
+        {
+          "face": "(TﾊT)！",
+          "feel": "an exclamation after, latin tee eyes + halfwidth tsu mouth",
+          "feelZh": "后面叹号，T眼 + 半角ツ嘴"
+        },
+        {
+          "face": "(TノT)？",
+          "feel": "a question mark after, latin tee eyes + katakana no mouth",
+          "feelZh": "后面问号，T眼 + ノ嘴"
+        },
+        {
+          "face": "(TﾝT)ﾟ;",
+          "feel": "a half sweat after, latin tee eyes + halfwidth no mouth",
+          "feelZh": "后面半滴汗，T眼 + 半角ノ嘴"
+        },
+        {
+          "face": "(TﾟT)？",
+          "feel": "a question mark after, latin tee eyes + halfwidth circle mouth",
+          "feelZh": "后面问号，T眼 + 半角圆嘴"
+        },
+        {
+          "face": "(TεT)？",
+          "feel": "a question mark after, latin tee eyes + epsilon mouth",
+          "feelZh": "后面问号，T眼 + ε嘴"
+        },
+        {
+          "face": "(TμT);",
+          "feel": "a sweat after, latin tee eyes + mu mouth",
+          "feelZh": "后面一滴汗，T眼 + μ嘴"
+        },
+        {
+          "face": "ყ(T≧T)",
+          "feel": "a georgian mark in front, latin tee eyes + greater or equal mouth",
+          "feelZh": "前面格鲁吉亚记号，T眼 + 大等号嘴"
+        },
+        {
+          "face": "(？T≦T)",
+          "feel": "a question mark in front, latin tee eyes + less or equal mouth",
+          "feelZh": "前面问号，T眼 + 小等号嘴"
+        },
+        {
+          "face": "(ヾT>T)",
+          "feel": "a drunk mark in front, latin tee eyes + greater mouth",
+          "feelZh": "前面叹号，T眼 + 大于嘴"
+        },
+        {
+          "face": "(｀;T<T)",
+          "feel": "a sweat drop in front, latin tee eyes + less mouth",
+          "feelZh": "前面一滴汗，T眼 + 小于嘴"
+        },
+        {
+          "face": "(T<T)ﾟ;",
+          "feel": "a half sweat after, latin tee eyes + less mouth",
+          "feelZh": "后面半滴汗，T眼 + 小于嘴"
+        },
+        {
+          "face": "(T＞T)！",
+          "feel": "an exclamation after, latin tee eyes + fullwidth greater mouth",
+          "feelZh": "后面叹号，T眼 + 全角大于嘴"
+        },
+        {
+          "face": "(？T.T)",
+          "feel": "a question mark in front, latin tee eyes + dot mouth",
+          "feelZh": "前面问号，T眼 + 点嘴"
+        },
+        {
+          "face": "(つT..T)",
+          "feel": "a hiragana tsu in front, latin tee eyes + two dots mouth",
+          "feelZh": "前面小つ，T眼 + 双点嘴"
+        },
+        {
+          "face": "(ヾT…T)",
+          "feel": "a drunk mark in front, latin tee eyes + ellipsis mouth",
+          "feelZh": "前面叹号，T眼 + 省略嘴"
+        },
+        {
+          "face": "(T…T)つ",
+          "feel": "a hiragana tsu after, latin tee eyes + ellipsis mouth",
+          "feelZh": "后面小つ，T眼 + 省略嘴"
+        },
+        {
+          "face": "(Т_Т)つ",
+          "feel": "a hiragana tsu after, cyrillic te eyes + flat mouth",
+          "feelZh": "后面小つ，西里尔 T眼 + 平嘴嘴"
+        },
+        {
+          "face": "(ヾТ。Т)",
+          "feel": "a drunk mark in front, cyrillic te eyes + ideographic full stop mouth",
+          "feelZh": "前面叹号，西里尔 T眼 + 句点嘴"
+        },
+        {
+          "face": "ﾉ(Т．Т)",
+          "feel": "a hand in front, cyrillic te eyes + fullwidth period mouth",
+          "feelZh": "前面一只手，西里尔 T眼 + 全角句点嘴"
+        },
+        {
+          "face": "ყ(ТωТ)",
+          "feel": "a georgian mark in front, cyrillic te eyes + omega mouth",
+          "feelZh": "前面格鲁吉亚记号，西里尔 T眼 + ω嘴"
+        },
+        {
+          "face": "(Т▽Т)｀;",
+          "feel": "a sweat drop after, cyrillic te eyes + down triangle mouth",
+          "feelZh": "后面一滴汗，西里尔 T眼 + 下三角嘴"
+        },
+        {
+          "face": "(Т△Т)｀;",
+          "feel": "a sweat drop after, cyrillic te eyes + up triangle mouth",
+          "feelZh": "后面一滴汗，西里尔 T眼 + 上三角嘴"
+        },
+        {
+          "face": "(ТДТ);",
+          "feel": "a sweat after, cyrillic te eyes + cyrillic de capital mouth",
+          "feelZh": "后面一滴汗，西里尔 T眼 + Д嘴"
+        },
+        {
+          "face": "(ТдТ)ﾉ",
+          "feel": "a hand pushing after, cyrillic te eyes + cyrillic de mouth",
+          "feelZh": "后面推开的手，西里尔 T眼 + д嘴"
+        },
+        {
+          "face": "(Т∀Т)！",
+          "feel": "an exclamation after, cyrillic te eyes + for all mouth",
+          "feelZh": "后面叹号，西里尔 T眼 + ∀嘴"
+        },
+        {
+          "face": "(ТЗТ)？",
+          "feel": "a question mark after, cyrillic te eyes + cyrillic ze mouth",
+          "feelZh": "后面问号，西里尔 T眼 + З嘴"
+        },
+        {
+          "face": "(ТツТ)？",
+          "feel": "a question mark after, cyrillic te eyes + katakana tsu mouth",
+          "feelZh": "后面问号，西里尔 T眼 + ツ嘴"
+        },
+        {
+          "face": "(ТﾊТ)ﾟ;",
+          "feel": "a half sweat after, cyrillic te eyes + halfwidth tsu mouth",
+          "feelZh": "后面半滴汗，西里尔 T眼 + 半角ツ嘴"
+        },
+        {
+          "face": "(ТノТ)つ",
+          "feel": "a hiragana tsu after, cyrillic te eyes + katakana no mouth",
+          "feelZh": "后面小つ，西里尔 T眼 + ノ嘴"
+        },
+        {
+          "face": "(ヾТoТ)",
+          "feel": "a drunk mark in front, cyrillic te eyes + round mouth",
+          "feelZh": "前面叹号，西里尔 T眼 + 圆嘴"
+        },
+        {
+          "face": "ﾉ(ТOТ)",
+          "feel": "a hand in front, cyrillic te eyes + wide round mouth",
+          "feelZh": "前面一只手，西里尔 T眼 + 大圆嘴"
+        },
+        {
+          "face": "ყ(ТﾟТ)",
+          "feel": "a georgian mark in front, cyrillic te eyes + halfwidth circle mouth",
+          "feelZh": "前面格鲁吉亚记号，西里尔 T眼 + 半角圆嘴"
+        },
+        {
+          "face": "ყ(ТwТ)",
+          "feel": "a georgian mark in front, cyrillic te eyes + latin w mouth",
+          "feelZh": "前面格鲁吉亚记号，西里尔 T眼 + w嘴"
+        },
+        {
+          "face": "(ТεТ)｀;",
+          "feel": "a sweat drop after, cyrillic te eyes + epsilon mouth",
+          "feelZh": "后面一滴汗，西里尔 T眼 + ε嘴"
+        },
+        {
+          "face": "ﾉ(ТμТ)",
+          "feel": "a hand in front, cyrillic te eyes + mu mouth",
+          "feelZh": "前面一只手，西里尔 T眼 + μ嘴"
+        },
+        {
+          "face": "(つТ≧Т)",
+          "feel": "a hiragana tsu in front, cyrillic te eyes + greater or equal mouth",
+          "feelZh": "前面小つ，西里尔 T眼 + 大等号嘴"
+        },
+        {
+          "face": "(｀;Т≦Т)",
+          "feel": "a sweat drop in front, cyrillic te eyes + less or equal mouth",
+          "feelZh": "前面一滴汗，西里尔 T眼 + 小等号嘴"
+        },
+        {
+          "face": "(Т≦Т)？",
+          "feel": "a question mark after, cyrillic te eyes + less or equal mouth",
+          "feelZh": "后面问号，西里尔 T眼 + 小等号嘴"
+        },
+        {
+          "face": "(Т>Т)ﾉ",
+          "feel": "a hand pushing after, cyrillic te eyes + greater mouth",
+          "feelZh": "后面推开的手，西里尔 T眼 + 大于嘴"
+        },
+        {
+          "face": "(Т<Т)｀;",
+          "feel": "a sweat drop after, cyrillic te eyes + less mouth",
+          "feelZh": "后面一滴汗，西里尔 T眼 + 小于嘴"
+        },
+        {
+          "face": "ﾉ(Т＞Т)",
+          "feel": "a hand in front, cyrillic te eyes + fullwidth greater mouth",
+          "feelZh": "前面一只手，西里尔 T眼 + 全角大于嘴"
+        },
+        {
+          "face": "(つТvТ)",
+          "feel": "a hiragana tsu in front, cyrillic te eyes + latin v mouth",
+          "feelZh": "前面小つ，西里尔 T眼 + v嘴"
+        },
+        {
+          "face": "(ТvТ)つ",
+          "feel": "a hiragana tsu after, cyrillic te eyes + latin v mouth",
+          "feelZh": "后面小つ，西里尔 T眼 + v嘴"
+        },
+        {
+          "face": "(Т.Т)？",
+          "feel": "a question mark after, cyrillic te eyes + dot mouth",
+          "feelZh": "后面问号，西里尔 T眼 + 点嘴"
+        },
+        {
+          "face": "(Т..Т)ﾉ",
+          "feel": "a hand pushing after, cyrillic te eyes + two dots mouth",
+          "feelZh": "后面推开的手，西里尔 T眼 + 双点嘴"
+        },
+        {
+          "face": "(Т…Т)｀;",
+          "feel": "a sweat drop after, cyrillic te eyes + ellipsis mouth",
+          "feelZh": "后面一滴汗，西里尔 T眼 + 省略嘴"
+        },
+        {
+          "face": "(ʕ_ʕ);",
+          "feel": "a sweat after, inverted glottal eyes + flat mouth",
+          "feelZh": "后面一滴汗，倒撇眼 + 平嘴嘴"
+        },
+        {
+          "face": "(ʕ＿ʕ)ﾉ",
+          "feel": "a hand pushing after, inverted glottal eyes + fullwidth flat mouth",
+          "feelZh": "后面推开的手，倒撇眼 + 全角平嘴嘴"
+        },
+        {
+          "face": "(ʕ。ʕ)ﾉ",
+          "feel": "a hand pushing after, inverted glottal eyes + ideographic full stop mouth",
+          "feelZh": "后面推开的手，倒撇眼 + 句点嘴"
+        },
+        {
+          "face": "(ʕ．ʕ)！",
+          "feel": "an exclamation after, inverted glottal eyes + fullwidth period mouth",
+          "feelZh": "后面叹号，倒撇眼 + 全角句点嘴"
+        },
+        {
+          "face": "(ʕωʕ)？",
+          "feel": "a question mark after, inverted glottal eyes + omega mouth",
+          "feelZh": "后面问号，倒撇眼 + ω嘴"
+        },
+        {
+          "face": "(ʕ▽ʕ)ﾟ;",
+          "feel": "a half sweat after, inverted glottal eyes + down triangle mouth",
+          "feelZh": "后面半滴汗，倒撇眼 + 下三角嘴"
+        },
+        {
+          "face": "(ʕ△ʕ)つ",
+          "feel": "a hiragana tsu after, inverted glottal eyes + up triangle mouth",
+          "feelZh": "后面小つ，倒撇眼 + 上三角嘴"
+        },
+        {
+          "face": "(ʕДʕ)つ",
+          "feel": "a hiragana tsu after, inverted glottal eyes + cyrillic de capital mouth",
+          "feelZh": "后面小つ，倒撇眼 + Д嘴"
+        },
+        {
+          "face": "(ヾʕ∀ʕ)",
+          "feel": "a drunk mark in front, inverted glottal eyes + for all mouth",
+          "feelZh": "前面叹号，倒撇眼 + ∀嘴"
+        },
+        {
+          "face": "ﾉ(ʕЗʕ)",
+          "feel": "a hand in front, inverted glottal eyes + cyrillic ze mouth",
+          "feelZh": "前面一只手，倒撇眼 + З嘴"
+        },
+        {
+          "face": "ყ(ʕツʕ)",
+          "feel": "a georgian mark in front, inverted glottal eyes + katakana tsu mouth",
+          "feelZh": "前面格鲁吉亚记号，倒撇眼 + ツ嘴"
+        },
+        {
+          "face": "(ʕﾊʕ)｀;",
+          "feel": "a sweat drop after, inverted glottal eyes + halfwidth tsu mouth",
+          "feelZh": "后面一滴汗，倒撇眼 + 半角ツ嘴"
+        },
+        {
+          "face": "(ʕノʕ)｀;",
+          "feel": "a sweat drop after, inverted glottal eyes + katakana no mouth",
+          "feelZh": "后面一滴汗，倒撇眼 + ノ嘴"
+        },
+        {
+          "face": "(ʕﾝʕ);",
+          "feel": "a sweat after, inverted glottal eyes + halfwidth no mouth",
+          "feelZh": "后面一滴汗，倒撇眼 + 半角ノ嘴"
+        },
+        {
+          "face": "(ʕoʕ)ﾉ",
+          "feel": "a hand pushing after, inverted glottal eyes + round mouth",
+          "feelZh": "后面推开的手，倒撇眼 + 圆嘴"
+        },
+        {
+          "face": "(ʕOʕ)！",
+          "feel": "an exclamation after, inverted glottal eyes + wide round mouth",
+          "feelZh": "后面叹号，倒撇眼 + 大圆嘴"
+        },
+        {
+          "face": "(ʕﾟʕ)？",
+          "feel": "a question mark after, inverted glottal eyes + halfwidth circle mouth",
+          "feelZh": "后面问号，倒撇眼 + 半角圆嘴"
+        },
+        {
+          "face": "(ʕwʕ)？",
+          "feel": "a question mark after, inverted glottal eyes + latin w mouth",
+          "feelZh": "后面问号，倒撇眼 + w嘴"
+        },
+        {
+          "face": "(ʕεʕ)ﾟ;",
+          "feel": "a half sweat after, inverted glottal eyes + epsilon mouth",
+          "feelZh": "后面半滴汗，倒撇眼 + ε嘴"
+        },
+        {
+          "face": "(ʕμʕ)！",
+          "feel": "an exclamation after, inverted glottal eyes + mu mouth",
+          "feelZh": "后面叹号，倒撇眼 + μ嘴"
+        },
+        {
+          "face": "(ʕ≧ʕ);",
+          "feel": "a sweat after, inverted glottal eyes + greater or equal mouth",
+          "feelZh": "后面一滴汗，倒撇眼 + 大等号嘴"
+        },
+        {
+          "face": "ყ(ʕ≦ʕ)",
+          "feel": "a georgian mark in front, inverted glottal eyes + less or equal mouth",
+          "feelZh": "前面格鲁吉亚记号，倒撇眼 + 小等号嘴"
+        },
+        {
+          "face": "(？ʕ>ʕ)",
+          "feel": "a question mark in front, inverted glottal eyes + greater mouth",
+          "feelZh": "前面问号，倒撇眼 + 大于嘴"
+        },
+        {
+          "face": "(｀;ʕ<ʕ)",
+          "feel": "a sweat drop in front, inverted glottal eyes + less mouth",
+          "feelZh": "前面一滴汗，倒撇眼 + 小于嘴"
+        },
+        {
+          "face": "(ʕ<ʕ)ﾟ;",
+          "feel": "a half sweat after, inverted glottal eyes + less mouth",
+          "feelZh": "后面半滴汗，倒撇眼 + 小于嘴"
+        },
+        {
+          "face": "(ʕ＞ʕ)！",
+          "feel": "an exclamation after, inverted glottal eyes + fullwidth greater mouth",
+          "feelZh": "后面叹号，倒撇眼 + 全角大于嘴"
+        },
+        {
+          "face": "(ʕvʕ);",
+          "feel": "a sweat after, inverted glottal eyes + latin v mouth",
+          "feelZh": "后面一滴汗，倒撇眼 + v嘴"
+        },
+        {
+          "face": "ყ(ʕ.ʕ)",
+          "feel": "a georgian mark in front, inverted glottal eyes + dot mouth",
+          "feelZh": "前面格鲁吉亚记号，倒撇眼 + 点嘴"
+        },
+        {
+          "face": "(つʕ..ʕ)",
+          "feel": "a hiragana tsu in front, inverted glottal eyes + two dots mouth",
+          "feelZh": "前面小つ，倒撇眼 + 双点嘴"
+        },
+        {
+          "face": "(｀;ʕ…ʕ)",
+          "feel": "a sweat drop in front, inverted glottal eyes + ellipsis mouth",
+          "feelZh": "前面一滴汗，倒撇眼 + 省略嘴"
+        },
+        {
+          "face": "(ʕ…ʕ)ﾟ;",
+          "feel": "a half sweat after, inverted glottal eyes + ellipsis mouth",
+          "feelZh": "后面半滴汗，倒撇眼 + 省略嘴"
+        },
+        {
+          "face": "(ˈ_ˈ)つ",
+          "feel": "a hiragana tsu after, vertical stroke eyes + flat mouth",
+          "feelZh": "后面小つ，重音眼 + 平嘴嘴"
+        },
+        {
+          "face": "(ヾˈ。ˈ)",
+          "feel": "a drunk mark in front, vertical stroke eyes + ideographic full stop mouth",
+          "feelZh": "前面叹号，重音眼 + 句点嘴"
+        },
+        {
+          "face": "(ヾˈ．ˈ)",
+          "feel": "a drunk mark in front, vertical stroke eyes + fullwidth period mouth",
+          "feelZh": "前面叹号，重音眼 + 全角句点嘴"
+        },
+        {
+          "face": "ﾉ(ˈωˈ)",
+          "feel": "a hand in front, vertical stroke eyes + omega mouth",
+          "feelZh": "前面一只手，重音眼 + ω嘴"
+        },
+        {
+          "face": "ყ(ˈ▽ˈ)",
+          "feel": "a georgian mark in front, vertical stroke eyes + down triangle mouth",
+          "feelZh": "前面格鲁吉亚记号，重音眼 + 下三角嘴"
+        },
+        {
+          "face": "(ˈ△ˈ)｀;",
+          "feel": "a sweat drop after, vertical stroke eyes + up triangle mouth",
+          "feelZh": "后面一滴汗，重音眼 + 上三角嘴"
+        },
+        {
+          "face": "(ˈДˈ);",
+          "feel": "a sweat after, vertical stroke eyes + cyrillic de capital mouth",
+          "feelZh": "后面一滴汗，重音眼 + Д嘴"
+        },
+        {
+          "face": "(ˈдˈ)ﾉ",
+          "feel": "a hand pushing after, vertical stroke eyes + cyrillic de mouth",
+          "feelZh": "后面推开的手，重音眼 + д嘴"
+        },
+        {
+          "face": "(ˈ∀ˈ)ﾉ",
+          "feel": "a hand pushing after, vertical stroke eyes + for all mouth",
+          "feelZh": "后面推开的手，重音眼 + ∀嘴"
+        },
+        {
+          "face": "(ˈЗˈ)！",
+          "feel": "an exclamation after, vertical stroke eyes + cyrillic ze mouth",
+          "feelZh": "后面叹号，重音眼 + З嘴"
+        },
+        {
+          "face": "(ˈツˈ)？",
+          "feel": "a question mark after, vertical stroke eyes + katakana tsu mouth",
+          "feelZh": "后面问号，重音眼 + ツ嘴"
+        },
+        {
+          "face": "(ˈﾊˈ)ﾟ;",
+          "feel": "a half sweat after, vertical stroke eyes + halfwidth tsu mouth",
+          "feelZh": "后面半滴汗，重音眼 + 半角ツ嘴"
+        },
+        {
+          "face": "(ˈノˈ)つ",
+          "feel": "a hiragana tsu after, vertical stroke eyes + katakana no mouth",
+          "feelZh": "后面小つ，重音眼 + ノ嘴"
+        },
+        {
+          "face": "(ˈﾝˈ)つ",
+          "feel": "a hiragana tsu after, vertical stroke eyes + halfwidth no mouth",
+          "feelZh": "后面小つ，重音眼 + 半角ノ嘴"
+        },
+        {
+          "face": "(ヾˈOˈ)",
+          "feel": "a drunk mark in front, vertical stroke eyes + wide round mouth",
+          "feelZh": "前面叹号，重音眼 + 大圆嘴"
+        },
+        {
+          "face": "ﾉ(ˈﾟˈ)",
+          "feel": "a hand in front, vertical stroke eyes + halfwidth circle mouth",
+          "feelZh": "前面一只手，重音眼 + 半角圆嘴"
+        },
+        {
+          "face": "ყ(ˈwˈ)",
+          "feel": "a georgian mark in front, vertical stroke eyes + latin w mouth",
+          "feelZh": "前面格鲁吉亚记号，重音眼 + w嘴"
+        },
+        {
+          "face": "(ˈεˈ)｀;",
+          "feel": "a sweat drop after, vertical stroke eyes + epsilon mouth",
+          "feelZh": "后面一滴汗，重音眼 + ε嘴"
+        },
+        {
+          "face": "(？ˈμˈ)",
+          "feel": "a question mark in front, vertical stroke eyes + mu mouth",
+          "feelZh": "前面问号，重音眼 + μ嘴"
+        },
+        {
+          "face": "(ヾˈ≧ˈ)",
+          "feel": "a drunk mark in front, vertical stroke eyes + greater or equal mouth",
+          "feelZh": "前面叹号，重音眼 + 大等号嘴"
+        },
+        {
+          "face": "(ˈ≧ˈ)つ",
+          "feel": "a hiragana tsu after, vertical stroke eyes + greater or equal mouth",
+          "feelZh": "后面小つ，重音眼 + 大等号嘴"
+        },
+        {
+          "face": "(ˈ≦ˈ)？",
+          "feel": "a question mark after, vertical stroke eyes + less or equal mouth",
+          "feelZh": "后面问号，重音眼 + 小等号嘴"
+        },
+        {
+          "face": "(ˈ>ˈ)ﾉ",
+          "feel": "a hand pushing after, vertical stroke eyes + greater mouth",
+          "feelZh": "后面推开的手，重音眼 + 大于嘴"
+        },
+        {
+          "face": "(ˈ<ˈ)｀;",
+          "feel": "a sweat drop after, vertical stroke eyes + less mouth",
+          "feelZh": "后面一滴汗，重音眼 + 小于嘴"
+        },
+        {
+          "face": "(？ˈ＞ˈ)",
+          "feel": "a question mark in front, vertical stroke eyes + fullwidth greater mouth",
+          "feelZh": "前面问号，重音眼 + 全角大于嘴"
+        },
+        {
+          "face": "(ヾˈvˈ)",
+          "feel": "a drunk mark in front, vertical stroke eyes + latin v mouth",
+          "feelZh": "前面叹号，重音眼 + v嘴"
+        },
+        {
+          "face": "(ˈvˈ)つ",
+          "feel": "a hiragana tsu after, vertical stroke eyes + latin v mouth",
+          "feelZh": "后面小つ，重音眼 + v嘴"
+        },
+        {
+          "face": "(ˈ.ˈ)？",
+          "feel": "a question mark after, vertical stroke eyes + dot mouth",
+          "feelZh": "后面问号，重音眼 + 点嘴"
+        },
+        {
+          "face": "(ˈ..ˈ)ﾉ",
+          "feel": "a hand pushing after, vertical stroke eyes + two dots mouth",
+          "feelZh": "后面推开的手，重音眼 + 双点嘴"
+        },
+        {
+          "face": "ყ(ˈ…ˈ)",
+          "feel": "a georgian mark in front, vertical stroke eyes + ellipsis mouth",
+          "feelZh": "前面格鲁吉亚记号，重音眼 + 省略嘴"
+        },
+        {
+          "face": "(｀_｀)｀;",
+          "feel": "a sweat drop after, fullwidth grave eyes + flat mouth",
+          "feelZh": "后面一滴汗，全角反引号眼 + 平嘴嘴"
+        },
+        {
+          "face": "(｀＿｀);",
+          "feel": "a sweat after, fullwidth grave eyes + fullwidth flat mouth",
+          "feelZh": "后面一滴汗，全角反引号眼 + 全角平嘴嘴"
+        },
+        {
+          "face": "(｀。｀)ﾉ",
+          "feel": "a hand pushing after, fullwidth grave eyes + ideographic full stop mouth",
+          "feelZh": "后面推开的手，全角反引号眼 + 句点嘴"
+        },
+        {
+          "face": "(｀．｀)！",
+          "feel": "an exclamation after, fullwidth grave eyes + fullwidth period mouth",
+          "feelZh": "后面叹号，全角反引号眼 + 全角句点嘴"
+        },
+        {
+          "face": "(｀ω｀)！",
+          "feel": "an exclamation after, fullwidth grave eyes + omega mouth",
+          "feelZh": "后面叹号，全角反引号眼 + ω嘴"
+        },
+        {
+          "face": "(｀▽｀)？",
+          "feel": "a question mark after, fullwidth grave eyes + down triangle mouth",
+          "feelZh": "后面问号，全角反引号眼 + 下三角嘴"
+        },
+        {
+          "face": "(｀△｀)ﾟ;",
+          "feel": "a half sweat after, fullwidth grave eyes + up triangle mouth",
+          "feelZh": "后面半滴汗，全角反引号眼 + 上三角嘴"
+        },
+        {
+          "face": "(｀Д｀)つ",
+          "feel": "a hiragana tsu after, fullwidth grave eyes + cyrillic de capital mouth",
+          "feelZh": "后面小つ，全角反引号眼 + Д嘴"
+        },
+        {
+          "face": "(ヾ｀∀｀)",
+          "feel": "a drunk mark in front, fullwidth grave eyes + for all mouth",
+          "feelZh": "前面叹号，全角反引号眼 + ∀嘴"
+        },
+        {
+          "face": "(ヾ｀З｀)",
+          "feel": "a drunk mark in front, fullwidth grave eyes + cyrillic ze mouth",
+          "feelZh": "前面叹号，全角反引号眼 + З嘴"
+        },
+        {
+          "face": "ﾉ(｀ツ｀)",
+          "feel": "a hand in front, fullwidth grave eyes + katakana tsu mouth",
+          "feelZh": "前面一只手，全角反引号眼 + ツ嘴"
+        },
+        {
+          "face": "ყ(｀ﾊ｀)",
+          "feel": "a georgian mark in front, fullwidth grave eyes + halfwidth tsu mouth",
+          "feelZh": "前面格鲁吉亚记号，全角反引号眼 + 半角ツ嘴"
+        },
+        {
+          "face": "(｀ノ｀)｀;",
+          "feel": "a sweat drop after, fullwidth grave eyes + katakana no mouth",
+          "feelZh": "后面一滴汗，全角反引号眼 + ノ嘴"
+        },
+        {
+          "face": "(｀ﾝ｀);",
+          "feel": "a sweat after, fullwidth grave eyes + halfwidth no mouth",
+          "feelZh": "后面一滴汗，全角反引号眼 + 半角ノ嘴"
+        },
+        {
+          "face": "(｀o｀)ﾉ",
+          "feel": "a hand pushing after, fullwidth grave eyes + round mouth",
+          "feelZh": "后面推开的手，全角反引号眼 + 圆嘴"
+        },
+        {
+          "face": "(｀O｀)ﾉ",
+          "feel": "a hand pushing after, fullwidth grave eyes + wide round mouth",
+          "feelZh": "后面推开的手，全角反引号眼 + 大圆嘴"
+        },
+        {
+          "face": "(｀ﾟ｀)！",
+          "feel": "an exclamation after, fullwidth grave eyes + halfwidth circle mouth",
+          "feelZh": "后面叹号，全角反引号眼 + 半角圆嘴"
+        },
+        {
+          "face": "(｀w｀)？",
+          "feel": "a question mark after, fullwidth grave eyes + latin w mouth",
+          "feelZh": "后面问号，全角反引号眼 + w嘴"
+        },
+        {
+          "face": "(｀ε｀)ﾟ;",
+          "feel": "a half sweat after, fullwidth grave eyes + epsilon mouth",
+          "feelZh": "后面半滴汗，全角反引号眼 + ε嘴"
+        },
+        {
+          "face": "(｀μ｀)！",
+          "feel": "an exclamation after, fullwidth grave eyes + mu mouth",
+          "feelZh": "后面叹号，全角反引号眼 + μ嘴"
+        },
+        {
+          "face": "(｀≧｀)｀;",
+          "feel": "a sweat drop after, fullwidth grave eyes + greater or equal mouth",
+          "feelZh": "后面一滴汗，全角反引号眼 + 大等号嘴"
+        },
+        {
+          "face": "ﾉ(｀≦｀)",
+          "feel": "a hand in front, fullwidth grave eyes + less or equal mouth",
+          "feelZh": "前面一只手，全角反引号眼 + 小等号嘴"
+        },
+        {
+          "face": "(つ｀>｀)",
+          "feel": "a hiragana tsu in front, fullwidth grave eyes + greater mouth",
+          "feelZh": "前面小つ，全角反引号眼 + 大于嘴"
+        },
+        {
+          "face": "(｀;｀<｀)",
+          "feel": "a sweat drop in front, fullwidth grave eyes + less mouth",
+          "feelZh": "前面一滴汗，全角反引号眼 + 小于嘴"
+        },
+        {
+          "face": "(｀<｀)ﾟ;",
+          "feel": "a half sweat after, fullwidth grave eyes + less mouth",
+          "feelZh": "后面半滴汗，全角反引号眼 + 小于嘴"
+        },
+        {
+          "face": "(｀＞｀)ﾉ",
+          "feel": "a hand pushing after, fullwidth grave eyes + fullwidth greater mouth",
+          "feelZh": "后面推开的手，全角反引号眼 + 全角大于嘴"
+        },
+        {
+          "face": "(｀v｀)｀;",
+          "feel": "a sweat drop after, fullwidth grave eyes + latin v mouth",
+          "feelZh": "后面一滴汗，全角反引号眼 + v嘴"
+        },
+        {
+          "face": "ﾉ(｀.｀)",
+          "feel": "a hand in front, fullwidth grave eyes + dot mouth",
+          "feelZh": "前面一只手，全角反引号眼 + 点嘴"
+        },
+        {
+          "face": "(つ｀..｀)",
+          "feel": "a hiragana tsu in front, fullwidth grave eyes + two dots mouth",
+          "feelZh": "前面小つ，全角反引号眼 + 双点嘴"
+        },
+        {
+          "face": "(｀;｀…｀)",
+          "feel": "a sweat drop in front, fullwidth grave eyes + ellipsis mouth",
+          "feelZh": "前面一滴汗，全角反引号眼 + 省略嘴"
+        },
+        {
+          "face": "(｀…｀)ﾟ;",
+          "feel": "a half sweat after, fullwidth grave eyes + ellipsis mouth",
+          "feelZh": "后面半滴汗，全角反引号眼 + 省略嘴"
+        },
+        {
+          "face": "(`_`)つ",
+          "feel": "a hiragana tsu after, grave eyes + flat mouth",
+          "feelZh": "后面小つ，反引号眼 + 平嘴嘴"
+        },
+        {
+          "face": "(ヾ`。`)",
+          "feel": "a drunk mark in front, grave eyes + ideographic full stop mouth",
+          "feelZh": "前面叹号，反引号眼 + 句点嘴"
+        },
+        {
+          "face": "ﾉ(`．`)",
+          "feel": "a hand in front, grave eyes + fullwidth period mouth",
+          "feelZh": "前面一只手，反引号眼 + 全角句点嘴"
+        },
+        {
+          "face": "ყ(`ω`)",
+          "feel": "a georgian mark in front, grave eyes + omega mouth",
+          "feelZh": "前面格鲁吉亚记号，反引号眼 + ω嘴"
+        },
+        {
+          "face": "(`▽`)｀;",
+          "feel": "a sweat drop after, grave eyes + down triangle mouth",
+          "feelZh": "后面一滴汗，反引号眼 + 下三角嘴"
+        },
+        {
+          "face": "(`△`)｀;",
+          "feel": "a sweat drop after, grave eyes + up triangle mouth",
+          "feelZh": "后面一滴汗，反引号眼 + 上三角嘴"
+        },
+        {
+          "face": "(`Д`);",
+          "feel": "a sweat after, grave eyes + cyrillic de capital mouth",
+          "feelZh": "后面一滴汗，反引号眼 + Д嘴"
+        },
+        {
+          "face": "(`д`)ﾉ",
+          "feel": "a hand pushing after, grave eyes + cyrillic de mouth",
+          "feelZh": "后面推开的手，反引号眼 + д嘴"
+        },
+        {
+          "face": "(`∀`)！",
+          "feel": "an exclamation after, grave eyes + for all mouth",
+          "feelZh": "后面叹号，反引号眼 + ∀嘴"
+        },
+        {
+          "face": "(`З`)？",
+          "feel": "a question mark after, grave eyes + cyrillic ze mouth",
+          "feelZh": "后面问号，反引号眼 + З嘴"
+        },
+        {
+          "face": "(`ツ`)？",
+          "feel": "a question mark after, grave eyes + katakana tsu mouth",
+          "feelZh": "后面问号，反引号眼 + ツ嘴"
+        },
+        {
+          "face": "(`ﾊ`)ﾟ;",
+          "feel": "a half sweat after, grave eyes + halfwidth tsu mouth",
+          "feelZh": "后面半滴汗，反引号眼 + 半角ツ嘴"
+        },
+        {
+          "face": "(`ノ`)つ",
+          "feel": "a hiragana tsu after, grave eyes + katakana no mouth",
+          "feelZh": "后面小つ，反引号眼 + ノ嘴"
+        },
+        {
+          "face": "(ヾ`o`)",
+          "feel": "a drunk mark in front, grave eyes + round mouth",
+          "feelZh": "前面叹号，反引号眼 + 圆嘴"
+        },
+        {
+          "face": "ყ(`O`)",
+          "feel": "a georgian mark in front, grave eyes + wide round mouth",
+          "feelZh": "前面格鲁吉亚记号，反引号眼 + 大圆嘴"
+        },
+        {
+          "face": "(`ﾟ`);",
+          "feel": "a sweat after, grave eyes + halfwidth circle mouth",
+          "feelZh": "后面一滴汗，反引号眼 + 半角圆嘴"
+        },
+        {
+          "face": "(`w`)ﾉ",
+          "feel": "a hand pushing after, grave eyes + latin w mouth",
+          "feelZh": "后面推开的手，反引号眼 + w嘴"
+        },
+        {
+          "face": "(`ε`)！",
+          "feel": "an exclamation after, grave eyes + epsilon mouth",
+          "feelZh": "后面叹号，反引号眼 + ε嘴"
+        },
+        {
+          "face": "(`μ`);",
+          "feel": "a sweat after, grave eyes + mu mouth",
+          "feelZh": "后面一滴汗，反引号眼 + μ嘴"
+        },
+        {
+          "face": "ყ(`≧`)",
+          "feel": "a georgian mark in front, grave eyes + greater or equal mouth",
+          "feelZh": "前面格鲁吉亚记号，反引号眼 + 大等号嘴"
+        },
+        {
+          "face": "(？`≦`)",
+          "feel": "a question mark in front, grave eyes + less or equal mouth",
+          "feelZh": "前面问号，反引号眼 + 小等号嘴"
+        },
+        {
+          "face": "(｀;`>`)",
+          "feel": "a sweat drop in front, grave eyes + greater mouth",
+          "feelZh": "前面一滴汗，反引号眼 + 大于嘴"
+        },
+        {
+          "face": "(`>`)つ",
+          "feel": "a hiragana tsu after, grave eyes + greater mouth",
+          "feelZh": "后面小つ，反引号眼 + 大于嘴"
+        },
+        {
+          "face": "(`<`)ﾟ;",
+          "feel": "a half sweat after, grave eyes + less mouth",
+          "feelZh": "后面半滴汗，反引号眼 + 小于嘴"
+        },
+        {
+          "face": "(`＞`)！",
+          "feel": "an exclamation after, grave eyes + fullwidth greater mouth",
+          "feelZh": "后面叹号，反引号眼 + 全角大于嘴"
+        },
+        {
+          "face": "(`v`)ﾉ",
+          "feel": "a hand pushing after, grave eyes + latin v mouth",
+          "feelZh": "后面推开的手，反引号眼 + v嘴"
+        },
+        {
+          "face": "ყ(`.`)",
+          "feel": "a georgian mark in front, grave eyes + dot mouth",
+          "feelZh": "前面格鲁吉亚记号，反引号眼 + 点嘴"
+        },
+        {
+          "face": "ﾉ(`..`)",
+          "feel": "a hand in front, grave eyes + two dots mouth",
+          "feelZh": "前面一只手，反引号眼 + 双点嘴"
+        },
+        {
+          "face": "(？`…`)",
+          "feel": "a question mark in front, grave eyes + ellipsis mouth",
+          "feelZh": "前面问号，反引号眼 + 省略嘴"
+        },
+        {
+          "face": "ﾉ(´_´)",
+          "feel": "a hand in front, acute eyes + flat mouth",
+          "feelZh": "前面一只手，撇号眼 + 平嘴嘴"
+        },
+        {
+          "face": "ყ(´＿´)",
+          "feel": "a georgian mark in front, acute eyes + fullwidth flat mouth",
+          "feelZh": "前面格鲁吉亚记号，撇号眼 + 全角平嘴嘴"
+        },
+        {
+          "face": "ყ(´。´)",
+          "feel": "a georgian mark in front, acute eyes + ideographic full stop mouth",
+          "feelZh": "前面格鲁吉亚记号，撇号眼 + 句点嘴"
+        },
+        {
+          "face": "(´．´)｀;",
+          "feel": "a sweat drop after, acute eyes + fullwidth period mouth",
+          "feelZh": "后面一滴汗，撇号眼 + 全角句点嘴"
+        },
+        {
+          "face": "(´ω´);",
+          "feel": "a sweat after, acute eyes + omega mouth",
+          "feelZh": "后面一滴汗，撇号眼 + ω嘴"
+        },
+        {
+          "face": "(´▽´)ﾉ",
+          "feel": "a hand pushing after, acute eyes + down triangle mouth",
+          "feelZh": "后面推开的手，撇号眼 + 下三角嘴"
+        },
+        {
+          "face": "(´△´)！",
+          "feel": "an exclamation after, acute eyes + up triangle mouth",
+          "feelZh": "后面叹号，撇号眼 + 上三角嘴"
+        },
+        {
+          "face": "(´Д´)？",
+          "feel": "a question mark after, acute eyes + cyrillic de capital mouth",
+          "feelZh": "后面问号，撇号眼 + Д嘴"
+        },
+        {
+          "face": "(´д´)？",
+          "feel": "a question mark after, acute eyes + cyrillic de mouth",
+          "feelZh": "后面问号，撇号眼 + д嘴"
+        },
+        {
+          "face": "(´∀´)ﾟ;",
+          "feel": "a half sweat after, acute eyes + for all mouth",
+          "feelZh": "后面半滴汗，撇号眼 + ∀嘴"
+        },
+        {
+          "face": "(´З´)つ",
+          "feel": "a hiragana tsu after, acute eyes + cyrillic ze mouth",
+          "feelZh": "后面小つ，撇号眼 + З嘴"
+        },
+        {
+          "face": "(ヾ´ﾊ´)",
+          "feel": "a drunk mark in front, acute eyes + halfwidth tsu mouth",
+          "feelZh": "前面叹号，撇号眼 + 半角ツ嘴"
+        },
+        {
+          "face": "ﾉ(´ノ´)",
+          "feel": "a hand in front, acute eyes + katakana no mouth",
+          "feelZh": "前面一只手，撇号眼 + ノ嘴"
+        },
+        {
+          "face": "ﾉ(´ﾝ´)",
+          "feel": "a hand in front, acute eyes + halfwidth no mouth",
+          "feelZh": "前面一只手，撇号眼 + 半角ノ嘴"
+        },
+        {
+          "face": "ყ(´o´)",
+          "feel": "a georgian mark in front, acute eyes + round mouth",
+          "feelZh": "前面格鲁吉亚记号，撇号眼 + 圆嘴"
+        },
+        {
+          "face": "(´O´)｀;",
+          "feel": "a sweat drop after, acute eyes + wide round mouth",
+          "feelZh": "后面一滴汗，撇号眼 + 大圆嘴"
+        },
+        {
+          "face": "(´ﾟ´);",
+          "feel": "a sweat after, acute eyes + halfwidth circle mouth",
+          "feelZh": "后面一滴汗，撇号眼 + 半角圆嘴"
+        },
+        {
+          "face": "(´w´)ﾉ",
+          "feel": "a hand pushing after, acute eyes + latin w mouth",
+          "feelZh": "后面推开的手，撇号眼 + w嘴"
+        },
+        {
+          "face": "(´ε´)ﾉ",
+          "feel": "a hand pushing after, acute eyes + epsilon mouth",
+          "feelZh": "后面推开的手，撇号眼 + ε嘴"
+        },
+        {
+          "face": "(´μ´)｀;",
+          "feel": "a sweat drop after, acute eyes + mu mouth",
+          "feelZh": "后面一滴汗，撇号眼 + μ嘴"
+        },
+        {
+          "face": "ﾉ(´≧´)",
+          "feel": "a hand in front, acute eyes + greater or equal mouth",
+          "feelZh": "前面一只手，撇号眼 + 大等号嘴"
+        },
+        {
+          "face": "(つ´≦´)",
+          "feel": "a hiragana tsu in front, acute eyes + less or equal mouth",
+          "feelZh": "前面小つ，撇号眼 + 小等号嘴"
+        },
+        {
+          "face": "(｀;´>´)",
+          "feel": "a sweat drop in front, acute eyes + greater mouth",
+          "feelZh": "前面一滴汗，撇号眼 + 大于嘴"
+        },
+        {
+          "face": "(´>´)ﾟ;",
+          "feel": "a half sweat after, acute eyes + greater mouth",
+          "feelZh": "后面半滴汗，撇号眼 + 大于嘴"
+        },
+        {
+          "face": "(´<´)ﾉ",
+          "feel": "a hand pushing after, acute eyes + less mouth",
+          "feelZh": "后面推开的手，撇号眼 + 小于嘴"
+        },
+        {
+          "face": "(´＞´)｀;",
+          "feel": "a sweat drop after, acute eyes + fullwidth greater mouth",
+          "feelZh": "后面一滴汗，撇号眼 + 全角大于嘴"
+        },
+        {
+          "face": "ﾉ(´v´)",
+          "feel": "a hand in front, acute eyes + latin v mouth",
+          "feelZh": "前面一只手，撇号眼 + v嘴"
+        },
+        {
+          "face": "(つ´.´)",
+          "feel": "a hiragana tsu in front, acute eyes + dot mouth",
+          "feelZh": "前面小つ，撇号眼 + 点嘴"
+        },
+        {
+          "face": "(｀;´..´)",
+          "feel": "a sweat drop in front, acute eyes + two dots mouth",
+          "feelZh": "前面一滴汗，撇号眼 + 双点嘴"
+        },
+        {
+          "face": "(´..´)？",
+          "feel": "a question mark after, acute eyes + two dots mouth",
+          "feelZh": "后面问号，撇号眼 + 双点嘴"
+        }
+      ]
+    }
+  ]
+}

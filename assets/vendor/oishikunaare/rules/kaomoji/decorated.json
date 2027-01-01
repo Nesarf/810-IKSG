@@ -1,0 +1,2516 @@
+{
+  "name": "Oishikunaare-Moe-Moe-Kyun kaomoji library - decorated (part 1)",
+  "version": 4,
+  "note": "a face with a sparkle, heart or note beside it. Part 1 of one mood of the library, so a reader can take a part instead of the whole file. feelZh is the Chinese rendering of feel.",
+  "categories": [
+    {
+      "id": "decorated",
+      "label": "decorated",
+      "labelZh": "带装饰",
+      "use": "a face with a sparkle, heart or note beside it",
+      "useZh": "旁边带星星、爱心或音符",
+      "faces": [
+        {
+          "face": "(✧^_^✧)",
+          "feel": "upturned eyes + flat mouth with a ✧",
+          "feelZh": "上弯眼 + 平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(☆^_^☆)",
+          "feel": "upturned eyes + flat mouth with a ☆",
+          "feelZh": "上弯眼 + 平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♥^_^♥)",
+          "feel": "upturned eyes + flat mouth with a ♥",
+          "feelZh": "上弯眼 + 平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♡^_^♡)",
+          "feel": "upturned eyes + flat mouth with a ♡",
+          "feelZh": "上弯眼 + 平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(°^_^°)",
+          "feel": "upturned eyes + flat mouth with a °",
+          "feelZh": "上弯眼 + 平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(☆^＿^☆)",
+          "feel": "upturned eyes + fullwidth flat mouth with a ☆",
+          "feelZh": "上弯眼 + 全角平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♥^＿^♥)",
+          "feel": "upturned eyes + fullwidth flat mouth with a ♥",
+          "feelZh": "上弯眼 + 全角平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♡^＿^♡)",
+          "feel": "upturned eyes + fullwidth flat mouth with a ♡",
+          "feelZh": "上弯眼 + 全角平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(°^＿^°)",
+          "feel": "upturned eyes + fullwidth flat mouth with a °",
+          "feelZh": "上弯眼 + 全角平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(☆^。^☆)",
+          "feel": "upturned eyes + ideographic full stop mouth with a ☆",
+          "feelZh": "上弯眼 + 句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♥^。^♥)",
+          "feel": "upturned eyes + ideographic full stop mouth with a ♥",
+          "feelZh": "上弯眼 + 句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♡^。^♡)",
+          "feel": "upturned eyes + ideographic full stop mouth with a ♡",
+          "feelZh": "上弯眼 + 句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(°^。^°)",
+          "feel": "upturned eyes + ideographic full stop mouth with a °",
+          "feelZh": "上弯眼 + 句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(☆^．^☆)",
+          "feel": "upturned eyes + fullwidth period mouth with a ☆",
+          "feelZh": "上弯眼 + 全角句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♥^．^♥)",
+          "feel": "upturned eyes + fullwidth period mouth with a ♥",
+          "feelZh": "上弯眼 + 全角句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♡^．^♡)",
+          "feel": "upturned eyes + fullwidth period mouth with a ♡",
+          "feelZh": "上弯眼 + 全角句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(°^．^°)",
+          "feel": "upturned eyes + fullwidth period mouth with a °",
+          "feelZh": "上弯眼 + 全角句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(☆^ω^☆)",
+          "feel": "upturned eyes + omega mouth with a ☆",
+          "feelZh": "上弯眼 + ω嘴，旁边一个装饰"
+        },
+        {
+          "face": "(★^ω^★)",
+          "feel": "upturned eyes + omega mouth with a ★",
+          "feelZh": "上弯眼 + ω嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♪^ω^♪)",
+          "feel": "upturned eyes + omega mouth with a ♪",
+          "feelZh": "上弯眼 + ω嘴，旁边一个装饰"
+        },
+        {
+          "face": "(•^ω^•)",
+          "feel": "upturned eyes + omega mouth with a •",
+          "feelZh": "上弯眼 + ω嘴，旁边一个装饰"
+        },
+        {
+          "face": "(✧^▽^✧)",
+          "feel": "upturned eyes + down triangle mouth with a ✧",
+          "feelZh": "上弯眼 + 下三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(★^▽^★)",
+          "feel": "upturned eyes + down triangle mouth with a ★",
+          "feelZh": "上弯眼 + 下三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♪^▽^♪)",
+          "feel": "upturned eyes + down triangle mouth with a ♪",
+          "feelZh": "上弯眼 + 下三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(•^▽^•)",
+          "feel": "upturned eyes + down triangle mouth with a •",
+          "feelZh": "上弯眼 + 下三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(✧^△^✧)",
+          "feel": "upturned eyes + up triangle mouth with a ✧",
+          "feelZh": "上弯眼 + 上三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(★^△^★)",
+          "feel": "upturned eyes + up triangle mouth with a ★",
+          "feelZh": "上弯眼 + 上三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♪^△^♪)",
+          "feel": "upturned eyes + up triangle mouth with a ♪",
+          "feelZh": "上弯眼 + 上三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(•^△^•)",
+          "feel": "upturned eyes + up triangle mouth with a •",
+          "feelZh": "上弯眼 + 上三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(✧^Д^✧)",
+          "feel": "upturned eyes + cyrillic de capital mouth with a ✧",
+          "feelZh": "上弯眼 + Д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(★^Д^★)",
+          "feel": "upturned eyes + cyrillic de capital mouth with a ★",
+          "feelZh": "上弯眼 + Д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♪^Д^♪)",
+          "feel": "upturned eyes + cyrillic de capital mouth with a ♪",
+          "feelZh": "上弯眼 + Д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(•^Д^•)",
+          "feel": "upturned eyes + cyrillic de capital mouth with a •",
+          "feelZh": "上弯眼 + Д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(✧^д^✧)",
+          "feel": "upturned eyes + cyrillic de mouth with a ✧",
+          "feelZh": "上弯眼 + д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(★^д^★)",
+          "feel": "upturned eyes + cyrillic de mouth with a ★",
+          "feelZh": "上弯眼 + д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♪^д^♪)",
+          "feel": "upturned eyes + cyrillic de mouth with a ♪",
+          "feelZh": "上弯眼 + д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♡^д^♡)",
+          "feel": "upturned eyes + cyrillic de mouth with a ♡",
+          "feelZh": "上弯眼 + д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(°^д^°)",
+          "feel": "upturned eyes + cyrillic de mouth with a °",
+          "feelZh": "上弯眼 + д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(☆^∀^☆)",
+          "feel": "upturned eyes + for all mouth with a ☆",
+          "feelZh": "上弯眼 + ∀嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♥^∀^♥)",
+          "feel": "upturned eyes + for all mouth with a ♥",
+          "feelZh": "上弯眼 + ∀嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♡^∀^♡)",
+          "feel": "upturned eyes + for all mouth with a ♡",
+          "feelZh": "上弯眼 + ∀嘴，旁边一个装饰"
+        },
+        {
+          "face": "(°^∀^°)",
+          "feel": "upturned eyes + for all mouth with a °",
+          "feelZh": "上弯眼 + ∀嘴，旁边一个装饰"
+        },
+        {
+          "face": "(☆＾_＾☆)",
+          "feel": "fullwidth circumflex eyes + flat mouth with a ☆",
+          "feelZh": "全角抑扬眼 + 平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♥＾_＾♥)",
+          "feel": "fullwidth circumflex eyes + flat mouth with a ♥",
+          "feelZh": "全角抑扬眼 + 平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♡＾_＾♡)",
+          "feel": "fullwidth circumflex eyes + flat mouth with a ♡",
+          "feelZh": "全角抑扬眼 + 平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(°＾_＾°)",
+          "feel": "fullwidth circumflex eyes + flat mouth with a °",
+          "feelZh": "全角抑扬眼 + 平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(☆＾＿＾☆)",
+          "feel": "fullwidth circumflex eyes + fullwidth flat mouth with a ☆",
+          "feelZh": "全角抑扬眼 + 全角平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♥＾＿＾♥)",
+          "feel": "fullwidth circumflex eyes + fullwidth flat mouth with a ♥",
+          "feelZh": "全角抑扬眼 + 全角平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♡＾＿＾♡)",
+          "feel": "fullwidth circumflex eyes + fullwidth flat mouth with a ♡",
+          "feelZh": "全角抑扬眼 + 全角平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(°＾＿＾°)",
+          "feel": "fullwidth circumflex eyes + fullwidth flat mouth with a °",
+          "feelZh": "全角抑扬眼 + 全角平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(☆＾。＾☆)",
+          "feel": "fullwidth circumflex eyes + ideographic full stop mouth with a ☆",
+          "feelZh": "全角抑扬眼 + 句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♥＾。＾♥)",
+          "feel": "fullwidth circumflex eyes + ideographic full stop mouth with a ♥",
+          "feelZh": "全角抑扬眼 + 句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♡＾。＾♡)",
+          "feel": "fullwidth circumflex eyes + ideographic full stop mouth with a ♡",
+          "feelZh": "全角抑扬眼 + 句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(•＾。＾•)",
+          "feel": "fullwidth circumflex eyes + ideographic full stop mouth with a •",
+          "feelZh": "全角抑扬眼 + 句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(✧＾．＾✧)",
+          "feel": "fullwidth circumflex eyes + fullwidth period mouth with a ✧",
+          "feelZh": "全角抑扬眼 + 全角句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(★＾．＾★)",
+          "feel": "fullwidth circumflex eyes + fullwidth period mouth with a ★",
+          "feelZh": "全角抑扬眼 + 全角句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♪＾．＾♪)",
+          "feel": "fullwidth circumflex eyes + fullwidth period mouth with a ♪",
+          "feelZh": "全角抑扬眼 + 全角句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(•＾．＾•)",
+          "feel": "fullwidth circumflex eyes + fullwidth period mouth with a •",
+          "feelZh": "全角抑扬眼 + 全角句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(✧＾ω＾✧)",
+          "feel": "fullwidth circumflex eyes + omega mouth with a ✧",
+          "feelZh": "全角抑扬眼 + ω嘴，旁边一个装饰"
+        },
+        {
+          "face": "(★＾ω＾★)",
+          "feel": "fullwidth circumflex eyes + omega mouth with a ★",
+          "feelZh": "全角抑扬眼 + ω嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♪＾ω＾♪)",
+          "feel": "fullwidth circumflex eyes + omega mouth with a ♪",
+          "feelZh": "全角抑扬眼 + ω嘴，旁边一个装饰"
+        },
+        {
+          "face": "(•＾ω＾•)",
+          "feel": "fullwidth circumflex eyes + omega mouth with a •",
+          "feelZh": "全角抑扬眼 + ω嘴，旁边一个装饰"
+        },
+        {
+          "face": "(✧＾▽＾✧)",
+          "feel": "fullwidth circumflex eyes + down triangle mouth with a ✧",
+          "feelZh": "全角抑扬眼 + 下三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(★＾▽＾★)",
+          "feel": "fullwidth circumflex eyes + down triangle mouth with a ★",
+          "feelZh": "全角抑扬眼 + 下三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♪＾▽＾♪)",
+          "feel": "fullwidth circumflex eyes + down triangle mouth with a ♪",
+          "feelZh": "全角抑扬眼 + 下三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(•＾▽＾•)",
+          "feel": "fullwidth circumflex eyes + down triangle mouth with a •",
+          "feelZh": "全角抑扬眼 + 下三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(✧＾△＾✧)",
+          "feel": "fullwidth circumflex eyes + up triangle mouth with a ✧",
+          "feelZh": "全角抑扬眼 + 上三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(★＾△＾★)",
+          "feel": "fullwidth circumflex eyes + up triangle mouth with a ★",
+          "feelZh": "全角抑扬眼 + 上三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♪＾△＾♪)",
+          "feel": "fullwidth circumflex eyes + up triangle mouth with a ♪",
+          "feelZh": "全角抑扬眼 + 上三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(•＾△＾•)",
+          "feel": "fullwidth circumflex eyes + up triangle mouth with a •",
+          "feelZh": "全角抑扬眼 + 上三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(✧＾Д＾✧)",
+          "feel": "fullwidth circumflex eyes + cyrillic de capital mouth with a ✧",
+          "feelZh": "全角抑扬眼 + Д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(☆＾Д＾☆)",
+          "feel": "fullwidth circumflex eyes + cyrillic de capital mouth with a ☆",
+          "feelZh": "全角抑扬眼 + Д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♥＾Д＾♥)",
+          "feel": "fullwidth circumflex eyes + cyrillic de capital mouth with a ♥",
+          "feelZh": "全角抑扬眼 + Д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♡＾Д＾♡)",
+          "feel": "fullwidth circumflex eyes + cyrillic de capital mouth with a ♡",
+          "feelZh": "全角抑扬眼 + Д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(°＾Д＾°)",
+          "feel": "fullwidth circumflex eyes + cyrillic de capital mouth with a °",
+          "feelZh": "全角抑扬眼 + Д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(☆＾д＾☆)",
+          "feel": "fullwidth circumflex eyes + cyrillic de mouth with a ☆",
+          "feelZh": "全角抑扬眼 + д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♥＾д＾♥)",
+          "feel": "fullwidth circumflex eyes + cyrillic de mouth with a ♥",
+          "feelZh": "全角抑扬眼 + д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♡＾д＾♡)",
+          "feel": "fullwidth circumflex eyes + cyrillic de mouth with a ♡",
+          "feelZh": "全角抑扬眼 + д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(°＾д＾°)",
+          "feel": "fullwidth circumflex eyes + cyrillic de mouth with a °",
+          "feelZh": "全角抑扬眼 + д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(☆＾∀＾☆)",
+          "feel": "fullwidth circumflex eyes + for all mouth with a ☆",
+          "feelZh": "全角抑扬眼 + ∀嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♥＾∀＾♥)",
+          "feel": "fullwidth circumflex eyes + for all mouth with a ♥",
+          "feelZh": "全角抑扬眼 + ∀嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♡＾∀＾♡)",
+          "feel": "fullwidth circumflex eyes + for all mouth with a ♡",
+          "feelZh": "全角抑扬眼 + ∀嘴，旁边一个装饰"
+        },
+        {
+          "face": "(°＾∀＾°)",
+          "feel": "fullwidth circumflex eyes + for all mouth with a °",
+          "feelZh": "全角抑扬眼 + ∀嘴，旁边一个装饰"
+        },
+        {
+          "face": "(☆ˆ_ˆ☆)",
+          "feel": "circumflex eyes + flat mouth with a ☆",
+          "feelZh": "抑扬眼 + 平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♥ˆ_ˆ♥)",
+          "feel": "circumflex eyes + flat mouth with a ♥",
+          "feelZh": "抑扬眼 + 平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♡ˆ_ˆ♡)",
+          "feel": "circumflex eyes + flat mouth with a ♡",
+          "feelZh": "抑扬眼 + 平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(°ˆ_ˆ°)",
+          "feel": "circumflex eyes + flat mouth with a °",
+          "feelZh": "抑扬眼 + 平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(☆ˆ＿ˆ☆)",
+          "feel": "circumflex eyes + fullwidth flat mouth with a ☆",
+          "feelZh": "抑扬眼 + 全角平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(★ˆ＿ˆ★)",
+          "feel": "circumflex eyes + fullwidth flat mouth with a ★",
+          "feelZh": "抑扬眼 + 全角平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♪ˆ＿ˆ♪)",
+          "feel": "circumflex eyes + fullwidth flat mouth with a ♪",
+          "feelZh": "抑扬眼 + 全角平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(•ˆ＿ˆ•)",
+          "feel": "circumflex eyes + fullwidth flat mouth with a •",
+          "feelZh": "抑扬眼 + 全角平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(✧ˆ。ˆ✧)",
+          "feel": "circumflex eyes + ideographic full stop mouth with a ✧",
+          "feelZh": "抑扬眼 + 句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(★ˆ。ˆ★)",
+          "feel": "circumflex eyes + ideographic full stop mouth with a ★",
+          "feelZh": "抑扬眼 + 句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♪ˆ。ˆ♪)",
+          "feel": "circumflex eyes + ideographic full stop mouth with a ♪",
+          "feelZh": "抑扬眼 + 句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(•ˆ。ˆ•)",
+          "feel": "circumflex eyes + ideographic full stop mouth with a •",
+          "feelZh": "抑扬眼 + 句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(✧ˆ．ˆ✧)",
+          "feel": "circumflex eyes + fullwidth period mouth with a ✧",
+          "feelZh": "抑扬眼 + 全角句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(★ˆ．ˆ★)",
+          "feel": "circumflex eyes + fullwidth period mouth with a ★",
+          "feelZh": "抑扬眼 + 全角句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♪ˆ．ˆ♪)",
+          "feel": "circumflex eyes + fullwidth period mouth with a ♪",
+          "feelZh": "抑扬眼 + 全角句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(•ˆ．ˆ•)",
+          "feel": "circumflex eyes + fullwidth period mouth with a •",
+          "feelZh": "抑扬眼 + 全角句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(✧ˆωˆ✧)",
+          "feel": "circumflex eyes + omega mouth with a ✧",
+          "feelZh": "抑扬眼 + ω嘴，旁边一个装饰"
+        },
+        {
+          "face": "(★ˆωˆ★)",
+          "feel": "circumflex eyes + omega mouth with a ★",
+          "feelZh": "抑扬眼 + ω嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♪ˆωˆ♪)",
+          "feel": "circumflex eyes + omega mouth with a ♪",
+          "feelZh": "抑扬眼 + ω嘴，旁边一个装饰"
+        },
+        {
+          "face": "(•ˆωˆ•)",
+          "feel": "circumflex eyes + omega mouth with a •",
+          "feelZh": "抑扬眼 + ω嘴，旁边一个装饰"
+        },
+        {
+          "face": "(✧ˆ▽ˆ✧)",
+          "feel": "circumflex eyes + down triangle mouth with a ✧",
+          "feelZh": "抑扬眼 + 下三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(★ˆ▽ˆ★)",
+          "feel": "circumflex eyes + down triangle mouth with a ★",
+          "feelZh": "抑扬眼 + 下三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♪ˆ▽ˆ♪)",
+          "feel": "circumflex eyes + down triangle mouth with a ♪",
+          "feelZh": "抑扬眼 + 下三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♡ˆ▽ˆ♡)",
+          "feel": "circumflex eyes + down triangle mouth with a ♡",
+          "feelZh": "抑扬眼 + 下三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(°ˆ▽ˆ°)",
+          "feel": "circumflex eyes + down triangle mouth with a °",
+          "feelZh": "抑扬眼 + 下三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(☆ˆ△ˆ☆)",
+          "feel": "circumflex eyes + up triangle mouth with a ☆",
+          "feelZh": "抑扬眼 + 上三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♥ˆ△ˆ♥)",
+          "feel": "circumflex eyes + up triangle mouth with a ♥",
+          "feelZh": "抑扬眼 + 上三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♡ˆ△ˆ♡)",
+          "feel": "circumflex eyes + up triangle mouth with a ♡",
+          "feelZh": "抑扬眼 + 上三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(°ˆ△ˆ°)",
+          "feel": "circumflex eyes + up triangle mouth with a °",
+          "feelZh": "抑扬眼 + 上三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(☆ˆДˆ☆)",
+          "feel": "circumflex eyes + cyrillic de capital mouth with a ☆",
+          "feelZh": "抑扬眼 + Д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♥ˆДˆ♥)",
+          "feel": "circumflex eyes + cyrillic de capital mouth with a ♥",
+          "feelZh": "抑扬眼 + Д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♡ˆДˆ♡)",
+          "feel": "circumflex eyes + cyrillic de capital mouth with a ♡",
+          "feelZh": "抑扬眼 + Д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(°ˆДˆ°)",
+          "feel": "circumflex eyes + cyrillic de capital mouth with a °",
+          "feelZh": "抑扬眼 + Д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(☆ˆдˆ☆)",
+          "feel": "circumflex eyes + cyrillic de mouth with a ☆",
+          "feelZh": "抑扬眼 + д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♥ˆдˆ♥)",
+          "feel": "circumflex eyes + cyrillic de mouth with a ♥",
+          "feelZh": "抑扬眼 + д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♡ˆдˆ♡)",
+          "feel": "circumflex eyes + cyrillic de mouth with a ♡",
+          "feelZh": "抑扬眼 + д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(°ˆдˆ°)",
+          "feel": "circumflex eyes + cyrillic de mouth with a °",
+          "feelZh": "抑扬眼 + д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(☆ˆ∀ˆ☆)",
+          "feel": "circumflex eyes + for all mouth with a ☆",
+          "feelZh": "抑扬眼 + ∀嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♥ˆ∀ˆ♥)",
+          "feel": "circumflex eyes + for all mouth with a ♥",
+          "feelZh": "抑扬眼 + ∀嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♡ˆ∀ˆ♡)",
+          "feel": "circumflex eyes + for all mouth with a ♡",
+          "feelZh": "抑扬眼 + ∀嘴，旁边一个装饰"
+        },
+        {
+          "face": "(•ˆ∀ˆ•)",
+          "feel": "circumflex eyes + for all mouth with a •",
+          "feelZh": "抑扬眼 + ∀嘴，旁边一个装饰"
+        },
+        {
+          "face": "(✧ˇ_ˇ✧)",
+          "feel": "caron eyes + flat mouth with a ✧",
+          "feelZh": "抑扬符眼 + 平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(★ˇ_ˇ★)",
+          "feel": "caron eyes + flat mouth with a ★",
+          "feelZh": "抑扬符眼 + 平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♪ˇ_ˇ♪)",
+          "feel": "caron eyes + flat mouth with a ♪",
+          "feelZh": "抑扬符眼 + 平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(•ˇ_ˇ•)",
+          "feel": "caron eyes + flat mouth with a •",
+          "feelZh": "抑扬符眼 + 平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(✧ˇ＿ˇ✧)",
+          "feel": "caron eyes + fullwidth flat mouth with a ✧",
+          "feelZh": "抑扬符眼 + 全角平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(★ˇ＿ˇ★)",
+          "feel": "caron eyes + fullwidth flat mouth with a ★",
+          "feelZh": "抑扬符眼 + 全角平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♪ˇ＿ˇ♪)",
+          "feel": "caron eyes + fullwidth flat mouth with a ♪",
+          "feelZh": "抑扬符眼 + 全角平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(•ˇ＿ˇ•)",
+          "feel": "caron eyes + fullwidth flat mouth with a •",
+          "feelZh": "抑扬符眼 + 全角平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(✧ˇ。ˇ✧)",
+          "feel": "caron eyes + ideographic full stop mouth with a ✧",
+          "feelZh": "抑扬符眼 + 句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(★ˇ。ˇ★)",
+          "feel": "caron eyes + ideographic full stop mouth with a ★",
+          "feelZh": "抑扬符眼 + 句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♪ˇ。ˇ♪)",
+          "feel": "caron eyes + ideographic full stop mouth with a ♪",
+          "feelZh": "抑扬符眼 + 句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(•ˇ。ˇ•)",
+          "feel": "caron eyes + ideographic full stop mouth with a •",
+          "feelZh": "抑扬符眼 + 句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(✧ˇ．ˇ✧)",
+          "feel": "caron eyes + fullwidth period mouth with a ✧",
+          "feelZh": "抑扬符眼 + 全角句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(★ˇ．ˇ★)",
+          "feel": "caron eyes + fullwidth period mouth with a ★",
+          "feelZh": "抑扬符眼 + 全角句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♪ˇ．ˇ♪)",
+          "feel": "caron eyes + fullwidth period mouth with a ♪",
+          "feelZh": "抑扬符眼 + 全角句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(•ˇ．ˇ•)",
+          "feel": "caron eyes + fullwidth period mouth with a •",
+          "feelZh": "抑扬符眼 + 全角句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(✧ˇωˇ✧)",
+          "feel": "caron eyes + omega mouth with a ✧",
+          "feelZh": "抑扬符眼 + ω嘴，旁边一个装饰"
+        },
+        {
+          "face": "(☆ˇωˇ☆)",
+          "feel": "caron eyes + omega mouth with a ☆",
+          "feelZh": "抑扬符眼 + ω嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♥ˇωˇ♥)",
+          "feel": "caron eyes + omega mouth with a ♥",
+          "feelZh": "抑扬符眼 + ω嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♡ˇωˇ♡)",
+          "feel": "caron eyes + omega mouth with a ♡",
+          "feelZh": "抑扬符眼 + ω嘴，旁边一个装饰"
+        },
+        {
+          "face": "(°ˇωˇ°)",
+          "feel": "caron eyes + omega mouth with a °",
+          "feelZh": "抑扬符眼 + ω嘴，旁边一个装饰"
+        },
+        {
+          "face": "(☆ˇ▽ˇ☆)",
+          "feel": "caron eyes + down triangle mouth with a ☆",
+          "feelZh": "抑扬符眼 + 下三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♥ˇ▽ˇ♥)",
+          "feel": "caron eyes + down triangle mouth with a ♥",
+          "feelZh": "抑扬符眼 + 下三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♡ˇ▽ˇ♡)",
+          "feel": "caron eyes + down triangle mouth with a ♡",
+          "feelZh": "抑扬符眼 + 下三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(°ˇ▽ˇ°)",
+          "feel": "caron eyes + down triangle mouth with a °",
+          "feelZh": "抑扬符眼 + 下三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(☆ˇ△ˇ☆)",
+          "feel": "caron eyes + up triangle mouth with a ☆",
+          "feelZh": "抑扬符眼 + 上三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♥ˇ△ˇ♥)",
+          "feel": "caron eyes + up triangle mouth with a ♥",
+          "feelZh": "抑扬符眼 + 上三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♡ˇ△ˇ♡)",
+          "feel": "caron eyes + up triangle mouth with a ♡",
+          "feelZh": "抑扬符眼 + 上三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(°ˇ△ˇ°)",
+          "feel": "caron eyes + up triangle mouth with a °",
+          "feelZh": "抑扬符眼 + 上三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(☆ˇДˇ☆)",
+          "feel": "caron eyes + cyrillic de capital mouth with a ☆",
+          "feelZh": "抑扬符眼 + Д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♥ˇДˇ♥)",
+          "feel": "caron eyes + cyrillic de capital mouth with a ♥",
+          "feelZh": "抑扬符眼 + Д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♡ˇДˇ♡)",
+          "feel": "caron eyes + cyrillic de capital mouth with a ♡",
+          "feelZh": "抑扬符眼 + Д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(°ˇДˇ°)",
+          "feel": "caron eyes + cyrillic de capital mouth with a °",
+          "feelZh": "抑扬符眼 + Д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(☆ˇдˇ☆)",
+          "feel": "caron eyes + cyrillic de mouth with a ☆",
+          "feelZh": "抑扬符眼 + д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(★ˇдˇ★)",
+          "feel": "caron eyes + cyrillic de mouth with a ★",
+          "feelZh": "抑扬符眼 + д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♪ˇдˇ♪)",
+          "feel": "caron eyes + cyrillic de mouth with a ♪",
+          "feelZh": "抑扬符眼 + д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(•ˇдˇ•)",
+          "feel": "caron eyes + cyrillic de mouth with a •",
+          "feelZh": "抑扬符眼 + д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(✧ˇ∀ˇ✧)",
+          "feel": "caron eyes + for all mouth with a ✧",
+          "feelZh": "抑扬符眼 + ∀嘴，旁边一个装饰"
+        },
+        {
+          "face": "(★ˇ∀ˇ★)",
+          "feel": "caron eyes + for all mouth with a ★",
+          "feelZh": "抑扬符眼 + ∀嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♪ˇ∀ˇ♪)",
+          "feel": "caron eyes + for all mouth with a ♪",
+          "feelZh": "抑扬符眼 + ∀嘴，旁边一个装饰"
+        },
+        {
+          "face": "(•ˇ∀ˇ•)",
+          "feel": "caron eyes + for all mouth with a •",
+          "feelZh": "抑扬符眼 + ∀嘴，旁边一个装饰"
+        },
+        {
+          "face": "(✧o_o✧)",
+          "feel": "round eyes + flat mouth with a ✧",
+          "feelZh": "圆眼 + 平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(★o_o★)",
+          "feel": "round eyes + flat mouth with a ★",
+          "feelZh": "圆眼 + 平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♪o_o♪)",
+          "feel": "round eyes + flat mouth with a ♪",
+          "feelZh": "圆眼 + 平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(•o_o•)",
+          "feel": "round eyes + flat mouth with a •",
+          "feelZh": "圆眼 + 平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(✧o＿o✧)",
+          "feel": "round eyes + fullwidth flat mouth with a ✧",
+          "feelZh": "圆眼 + 全角平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(★o＿o★)",
+          "feel": "round eyes + fullwidth flat mouth with a ★",
+          "feelZh": "圆眼 + 全角平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♪o＿o♪)",
+          "feel": "round eyes + fullwidth flat mouth with a ♪",
+          "feelZh": "圆眼 + 全角平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(•o＿o•)",
+          "feel": "round eyes + fullwidth flat mouth with a •",
+          "feelZh": "圆眼 + 全角平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(✧o。o✧)",
+          "feel": "round eyes + ideographic full stop mouth with a ✧",
+          "feelZh": "圆眼 + 句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(★o。o★)",
+          "feel": "round eyes + ideographic full stop mouth with a ★",
+          "feelZh": "圆眼 + 句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♪o。o♪)",
+          "feel": "round eyes + ideographic full stop mouth with a ♪",
+          "feelZh": "圆眼 + 句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♡o。o♡)",
+          "feel": "round eyes + ideographic full stop mouth with a ♡",
+          "feelZh": "圆眼 + 句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(°o。o°)",
+          "feel": "round eyes + ideographic full stop mouth with a °",
+          "feelZh": "圆眼 + 句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(☆o．o☆)",
+          "feel": "round eyes + fullwidth period mouth with a ☆",
+          "feelZh": "圆眼 + 全角句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♥o．o♥)",
+          "feel": "round eyes + fullwidth period mouth with a ♥",
+          "feelZh": "圆眼 + 全角句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♡o．o♡)",
+          "feel": "round eyes + fullwidth period mouth with a ♡",
+          "feelZh": "圆眼 + 全角句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(°o．o°)",
+          "feel": "round eyes + fullwidth period mouth with a °",
+          "feelZh": "圆眼 + 全角句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(☆oωo☆)",
+          "feel": "round eyes + omega mouth with a ☆",
+          "feelZh": "圆眼 + ω嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♥oωo♥)",
+          "feel": "round eyes + omega mouth with a ♥",
+          "feelZh": "圆眼 + ω嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♡oωo♡)",
+          "feel": "round eyes + omega mouth with a ♡",
+          "feelZh": "圆眼 + ω嘴，旁边一个装饰"
+        },
+        {
+          "face": "(°oωo°)",
+          "feel": "round eyes + omega mouth with a °",
+          "feelZh": "圆眼 + ω嘴，旁边一个装饰"
+        },
+        {
+          "face": "(☆o▽o☆)",
+          "feel": "round eyes + down triangle mouth with a ☆",
+          "feelZh": "圆眼 + 下三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♥o▽o♥)",
+          "feel": "round eyes + down triangle mouth with a ♥",
+          "feelZh": "圆眼 + 下三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♡o▽o♡)",
+          "feel": "round eyes + down triangle mouth with a ♡",
+          "feelZh": "圆眼 + 下三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(°o▽o°)",
+          "feel": "round eyes + down triangle mouth with a °",
+          "feelZh": "圆眼 + 下三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(☆o△o☆)",
+          "feel": "round eyes + up triangle mouth with a ☆",
+          "feelZh": "圆眼 + 上三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♥o△o♥)",
+          "feel": "round eyes + up triangle mouth with a ♥",
+          "feelZh": "圆眼 + 上三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♡o△o♡)",
+          "feel": "round eyes + up triangle mouth with a ♡",
+          "feelZh": "圆眼 + 上三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(•o△o•)",
+          "feel": "round eyes + up triangle mouth with a •",
+          "feelZh": "圆眼 + 上三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(✧oДo✧)",
+          "feel": "round eyes + cyrillic de capital mouth with a ✧",
+          "feelZh": "圆眼 + Д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(★oДo★)",
+          "feel": "round eyes + cyrillic de capital mouth with a ★",
+          "feelZh": "圆眼 + Д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♪oДo♪)",
+          "feel": "round eyes + cyrillic de capital mouth with a ♪",
+          "feelZh": "圆眼 + Д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(•oДo•)",
+          "feel": "round eyes + cyrillic de capital mouth with a •",
+          "feelZh": "圆眼 + Д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(✧oдo✧)",
+          "feel": "round eyes + cyrillic de mouth with a ✧",
+          "feelZh": "圆眼 + д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(★oдo★)",
+          "feel": "round eyes + cyrillic de mouth with a ★",
+          "feelZh": "圆眼 + д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♪oдo♪)",
+          "feel": "round eyes + cyrillic de mouth with a ♪",
+          "feelZh": "圆眼 + д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(•oдo•)",
+          "feel": "round eyes + cyrillic de mouth with a •",
+          "feelZh": "圆眼 + д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(✧o∀o✧)",
+          "feel": "round eyes + for all mouth with a ✧",
+          "feelZh": "圆眼 + ∀嘴，旁边一个装饰"
+        },
+        {
+          "face": "(★o∀o★)",
+          "feel": "round eyes + for all mouth with a ★",
+          "feelZh": "圆眼 + ∀嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♪o∀o♪)",
+          "feel": "round eyes + for all mouth with a ♪",
+          "feelZh": "圆眼 + ∀嘴，旁边一个装饰"
+        },
+        {
+          "face": "(•o∀o•)",
+          "feel": "round eyes + for all mouth with a •",
+          "feelZh": "圆眼 + ∀嘴，旁边一个装饰"
+        },
+        {
+          "face": "(✧ｏ_ｏ✧)",
+          "feel": "fullwidth round eyes + flat mouth with a ✧",
+          "feelZh": "全角圆眼 + 平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(★ｏ_ｏ★)",
+          "feel": "fullwidth round eyes + flat mouth with a ★",
+          "feelZh": "全角圆眼 + 平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♪ｏ_ｏ♪)",
+          "feel": "fullwidth round eyes + flat mouth with a ♪",
+          "feelZh": "全角圆眼 + 平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(•ｏ_ｏ•)",
+          "feel": "fullwidth round eyes + flat mouth with a •",
+          "feelZh": "全角圆眼 + 平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(✧ｏ＿ｏ✧)",
+          "feel": "fullwidth round eyes + fullwidth flat mouth with a ✧",
+          "feelZh": "全角圆眼 + 全角平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(☆ｏ＿ｏ☆)",
+          "feel": "fullwidth round eyes + fullwidth flat mouth with a ☆",
+          "feelZh": "全角圆眼 + 全角平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♥ｏ＿ｏ♥)",
+          "feel": "fullwidth round eyes + fullwidth flat mouth with a ♥",
+          "feelZh": "全角圆眼 + 全角平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♡ｏ＿ｏ♡)",
+          "feel": "fullwidth round eyes + fullwidth flat mouth with a ♡",
+          "feelZh": "全角圆眼 + 全角平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(°ｏ＿ｏ°)",
+          "feel": "fullwidth round eyes + fullwidth flat mouth with a °",
+          "feelZh": "全角圆眼 + 全角平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(☆ｏ。ｏ☆)",
+          "feel": "fullwidth round eyes + ideographic full stop mouth with a ☆",
+          "feelZh": "全角圆眼 + 句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♥ｏ。ｏ♥)",
+          "feel": "fullwidth round eyes + ideographic full stop mouth with a ♥",
+          "feelZh": "全角圆眼 + 句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♡ｏ。ｏ♡)",
+          "feel": "fullwidth round eyes + ideographic full stop mouth with a ♡",
+          "feelZh": "全角圆眼 + 句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(°ｏ。ｏ°)",
+          "feel": "fullwidth round eyes + ideographic full stop mouth with a °",
+          "feelZh": "全角圆眼 + 句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(☆ｏ．ｏ☆)",
+          "feel": "fullwidth round eyes + fullwidth period mouth with a ☆",
+          "feelZh": "全角圆眼 + 全角句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♥ｏ．ｏ♥)",
+          "feel": "fullwidth round eyes + fullwidth period mouth with a ♥",
+          "feelZh": "全角圆眼 + 全角句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♡ｏ．ｏ♡)",
+          "feel": "fullwidth round eyes + fullwidth period mouth with a ♡",
+          "feelZh": "全角圆眼 + 全角句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(°ｏ．ｏ°)",
+          "feel": "fullwidth round eyes + fullwidth period mouth with a °",
+          "feelZh": "全角圆眼 + 全角句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(☆ｏωｏ☆)",
+          "feel": "fullwidth round eyes + omega mouth with a ☆",
+          "feelZh": "全角圆眼 + ω嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♥ｏωｏ♥)",
+          "feel": "fullwidth round eyes + omega mouth with a ♥",
+          "feelZh": "全角圆眼 + ω嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♡ｏωｏ♡)",
+          "feel": "fullwidth round eyes + omega mouth with a ♡",
+          "feelZh": "全角圆眼 + ω嘴，旁边一个装饰"
+        },
+        {
+          "face": "(°ｏωｏ°)",
+          "feel": "fullwidth round eyes + omega mouth with a °",
+          "feelZh": "全角圆眼 + ω嘴，旁边一个装饰"
+        },
+        {
+          "face": "(☆ｏ▽ｏ☆)",
+          "feel": "fullwidth round eyes + down triangle mouth with a ☆",
+          "feelZh": "全角圆眼 + 下三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(★ｏ▽ｏ★)",
+          "feel": "fullwidth round eyes + down triangle mouth with a ★",
+          "feelZh": "全角圆眼 + 下三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♪ｏ▽ｏ♪)",
+          "feel": "fullwidth round eyes + down triangle mouth with a ♪",
+          "feelZh": "全角圆眼 + 下三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(•ｏ▽ｏ•)",
+          "feel": "fullwidth round eyes + down triangle mouth with a •",
+          "feelZh": "全角圆眼 + 下三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(✧ｏ△ｏ✧)",
+          "feel": "fullwidth round eyes + up triangle mouth with a ✧",
+          "feelZh": "全角圆眼 + 上三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(★ｏ△ｏ★)",
+          "feel": "fullwidth round eyes + up triangle mouth with a ★",
+          "feelZh": "全角圆眼 + 上三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♪ｏ△ｏ♪)",
+          "feel": "fullwidth round eyes + up triangle mouth with a ♪",
+          "feelZh": "全角圆眼 + 上三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(•ｏ△ｏ•)",
+          "feel": "fullwidth round eyes + up triangle mouth with a •",
+          "feelZh": "全角圆眼 + 上三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(✧ｏДｏ✧)",
+          "feel": "fullwidth round eyes + cyrillic de capital mouth with a ✧",
+          "feelZh": "全角圆眼 + Д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(★ｏДｏ★)",
+          "feel": "fullwidth round eyes + cyrillic de capital mouth with a ★",
+          "feelZh": "全角圆眼 + Д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♪ｏДｏ♪)",
+          "feel": "fullwidth round eyes + cyrillic de capital mouth with a ♪",
+          "feelZh": "全角圆眼 + Д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(•ｏДｏ•)",
+          "feel": "fullwidth round eyes + cyrillic de capital mouth with a •",
+          "feelZh": "全角圆眼 + Д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(✧ｏдｏ✧)",
+          "feel": "fullwidth round eyes + cyrillic de mouth with a ✧",
+          "feelZh": "全角圆眼 + д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(★ｏдｏ★)",
+          "feel": "fullwidth round eyes + cyrillic de mouth with a ★",
+          "feelZh": "全角圆眼 + д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♪ｏдｏ♪)",
+          "feel": "fullwidth round eyes + cyrillic de mouth with a ♪",
+          "feelZh": "全角圆眼 + д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(•ｏдｏ•)",
+          "feel": "fullwidth round eyes + cyrillic de mouth with a •",
+          "feelZh": "全角圆眼 + д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(✧ｏ∀ｏ✧)",
+          "feel": "fullwidth round eyes + for all mouth with a ✧",
+          "feelZh": "全角圆眼 + ∀嘴，旁边一个装饰"
+        },
+        {
+          "face": "(★ｏ∀ｏ★)",
+          "feel": "fullwidth round eyes + for all mouth with a ★",
+          "feelZh": "全角圆眼 + ∀嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♪ｏ∀ｏ♪)",
+          "feel": "fullwidth round eyes + for all mouth with a ♪",
+          "feelZh": "全角圆眼 + ∀嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♡ｏ∀ｏ♡)",
+          "feel": "fullwidth round eyes + for all mouth with a ♡",
+          "feelZh": "全角圆眼 + ∀嘴，旁边一个装饰"
+        },
+        {
+          "face": "(°ｏ∀ｏ°)",
+          "feel": "fullwidth round eyes + for all mouth with a °",
+          "feelZh": "全角圆眼 + ∀嘴，旁边一个装饰"
+        },
+        {
+          "face": "(☆O_O☆)",
+          "feel": "wide round eyes + flat mouth with a ☆",
+          "feelZh": "大圆眼 + 平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♥O_O♥)",
+          "feel": "wide round eyes + flat mouth with a ♥",
+          "feelZh": "大圆眼 + 平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♡O_O♡)",
+          "feel": "wide round eyes + flat mouth with a ♡",
+          "feelZh": "大圆眼 + 平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(°O_O°)",
+          "feel": "wide round eyes + flat mouth with a °",
+          "feelZh": "大圆眼 + 平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(☆O＿O☆)",
+          "feel": "wide round eyes + fullwidth flat mouth with a ☆",
+          "feelZh": "大圆眼 + 全角平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♥O＿O♥)",
+          "feel": "wide round eyes + fullwidth flat mouth with a ♥",
+          "feelZh": "大圆眼 + 全角平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♡O＿O♡)",
+          "feel": "wide round eyes + fullwidth flat mouth with a ♡",
+          "feelZh": "大圆眼 + 全角平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(°O＿O°)",
+          "feel": "wide round eyes + fullwidth flat mouth with a °",
+          "feelZh": "大圆眼 + 全角平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(☆O。O☆)",
+          "feel": "wide round eyes + ideographic full stop mouth with a ☆",
+          "feelZh": "大圆眼 + 句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♥O。O♥)",
+          "feel": "wide round eyes + ideographic full stop mouth with a ♥",
+          "feelZh": "大圆眼 + 句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♡O。O♡)",
+          "feel": "wide round eyes + ideographic full stop mouth with a ♡",
+          "feelZh": "大圆眼 + 句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(°O。O°)",
+          "feel": "wide round eyes + ideographic full stop mouth with a °",
+          "feelZh": "大圆眼 + 句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(☆O．O☆)",
+          "feel": "wide round eyes + fullwidth period mouth with a ☆",
+          "feelZh": "大圆眼 + 全角句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♥O．O♥)",
+          "feel": "wide round eyes + fullwidth period mouth with a ♥",
+          "feelZh": "大圆眼 + 全角句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♡O．O♡)",
+          "feel": "wide round eyes + fullwidth period mouth with a ♡",
+          "feelZh": "大圆眼 + 全角句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(•O．O•)",
+          "feel": "wide round eyes + fullwidth period mouth with a •",
+          "feelZh": "大圆眼 + 全角句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(✧OωO✧)",
+          "feel": "wide round eyes + omega mouth with a ✧",
+          "feelZh": "大圆眼 + ω嘴，旁边一个装饰"
+        },
+        {
+          "face": "(★OωO★)",
+          "feel": "wide round eyes + omega mouth with a ★",
+          "feelZh": "大圆眼 + ω嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♪OωO♪)",
+          "feel": "wide round eyes + omega mouth with a ♪",
+          "feelZh": "大圆眼 + ω嘴，旁边一个装饰"
+        },
+        {
+          "face": "(•OωO•)",
+          "feel": "wide round eyes + omega mouth with a •",
+          "feelZh": "大圆眼 + ω嘴，旁边一个装饰"
+        },
+        {
+          "face": "(✧O▽O✧)",
+          "feel": "wide round eyes + down triangle mouth with a ✧",
+          "feelZh": "大圆眼 + 下三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(★O▽O★)",
+          "feel": "wide round eyes + down triangle mouth with a ★",
+          "feelZh": "大圆眼 + 下三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♪O▽O♪)",
+          "feel": "wide round eyes + down triangle mouth with a ♪",
+          "feelZh": "大圆眼 + 下三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(•O▽O•)",
+          "feel": "wide round eyes + down triangle mouth with a •",
+          "feelZh": "大圆眼 + 下三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(✧O△O✧)",
+          "feel": "wide round eyes + up triangle mouth with a ✧",
+          "feelZh": "大圆眼 + 上三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(★O△O★)",
+          "feel": "wide round eyes + up triangle mouth with a ★",
+          "feelZh": "大圆眼 + 上三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♪O△O♪)",
+          "feel": "wide round eyes + up triangle mouth with a ♪",
+          "feelZh": "大圆眼 + 上三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(•O△O•)",
+          "feel": "wide round eyes + up triangle mouth with a •",
+          "feelZh": "大圆眼 + 上三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(✧OДO✧)",
+          "feel": "wide round eyes + cyrillic de capital mouth with a ✧",
+          "feelZh": "大圆眼 + Д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(★OДO★)",
+          "feel": "wide round eyes + cyrillic de capital mouth with a ★",
+          "feelZh": "大圆眼 + Д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♪OДO♪)",
+          "feel": "wide round eyes + cyrillic de capital mouth with a ♪",
+          "feelZh": "大圆眼 + Д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(•OДO•)",
+          "feel": "wide round eyes + cyrillic de capital mouth with a •",
+          "feelZh": "大圆眼 + Д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(✧OдO✧)",
+          "feel": "wide round eyes + cyrillic de mouth with a ✧",
+          "feelZh": "大圆眼 + д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(☆OдO☆)",
+          "feel": "wide round eyes + cyrillic de mouth with a ☆",
+          "feelZh": "大圆眼 + д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♥OдO♥)",
+          "feel": "wide round eyes + cyrillic de mouth with a ♥",
+          "feelZh": "大圆眼 + д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♡OдO♡)",
+          "feel": "wide round eyes + cyrillic de mouth with a ♡",
+          "feelZh": "大圆眼 + д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(°OдO°)",
+          "feel": "wide round eyes + cyrillic de mouth with a °",
+          "feelZh": "大圆眼 + д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(☆O∀O☆)",
+          "feel": "wide round eyes + for all mouth with a ☆",
+          "feelZh": "大圆眼 + ∀嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♥O∀O♥)",
+          "feel": "wide round eyes + for all mouth with a ♥",
+          "feelZh": "大圆眼 + ∀嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♡O∀O♡)",
+          "feel": "wide round eyes + for all mouth with a ♡",
+          "feelZh": "大圆眼 + ∀嘴，旁边一个装饰"
+        },
+        {
+          "face": "(°O∀O°)",
+          "feel": "wide round eyes + for all mouth with a °",
+          "feelZh": "大圆眼 + ∀嘴，旁边一个装饰"
+        },
+        {
+          "face": "(☆0_0☆)",
+          "feel": "zero eyes + flat mouth with a ☆",
+          "feelZh": "零眼 + 平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♥0_0♥)",
+          "feel": "zero eyes + flat mouth with a ♥",
+          "feelZh": "零眼 + 平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♡0_0♡)",
+          "feel": "zero eyes + flat mouth with a ♡",
+          "feelZh": "零眼 + 平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(°0_0°)",
+          "feel": "zero eyes + flat mouth with a °",
+          "feelZh": "零眼 + 平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(☆0＿0☆)",
+          "feel": "zero eyes + fullwidth flat mouth with a ☆",
+          "feelZh": "零眼 + 全角平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♥0＿0♥)",
+          "feel": "zero eyes + fullwidth flat mouth with a ♥",
+          "feelZh": "零眼 + 全角平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♡0＿0♡)",
+          "feel": "zero eyes + fullwidth flat mouth with a ♡",
+          "feelZh": "零眼 + 全角平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(°0＿0°)",
+          "feel": "zero eyes + fullwidth flat mouth with a °",
+          "feelZh": "零眼 + 全角平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(☆0。0☆)",
+          "feel": "zero eyes + ideographic full stop mouth with a ☆",
+          "feelZh": "零眼 + 句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(★0。0★)",
+          "feel": "zero eyes + ideographic full stop mouth with a ★",
+          "feelZh": "零眼 + 句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♪0。0♪)",
+          "feel": "zero eyes + ideographic full stop mouth with a ♪",
+          "feelZh": "零眼 + 句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(•0。0•)",
+          "feel": "zero eyes + ideographic full stop mouth with a •",
+          "feelZh": "零眼 + 句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(✧0．0✧)",
+          "feel": "zero eyes + fullwidth period mouth with a ✧",
+          "feelZh": "零眼 + 全角句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(★0．0★)",
+          "feel": "zero eyes + fullwidth period mouth with a ★",
+          "feelZh": "零眼 + 全角句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♪0．0♪)",
+          "feel": "zero eyes + fullwidth period mouth with a ♪",
+          "feelZh": "零眼 + 全角句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(•0．0•)",
+          "feel": "zero eyes + fullwidth period mouth with a •",
+          "feelZh": "零眼 + 全角句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(✧0ω0✧)",
+          "feel": "zero eyes + omega mouth with a ✧",
+          "feelZh": "零眼 + ω嘴，旁边一个装饰"
+        },
+        {
+          "face": "(★0ω0★)",
+          "feel": "zero eyes + omega mouth with a ★",
+          "feelZh": "零眼 + ω嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♪0ω0♪)",
+          "feel": "zero eyes + omega mouth with a ♪",
+          "feelZh": "零眼 + ω嘴，旁边一个装饰"
+        },
+        {
+          "face": "(•0ω0•)",
+          "feel": "zero eyes + omega mouth with a •",
+          "feelZh": "零眼 + ω嘴，旁边一个装饰"
+        },
+        {
+          "face": "(✧0▽0✧)",
+          "feel": "zero eyes + down triangle mouth with a ✧",
+          "feelZh": "零眼 + 下三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(★0▽0★)",
+          "feel": "zero eyes + down triangle mouth with a ★",
+          "feelZh": "零眼 + 下三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♪0▽0♪)",
+          "feel": "zero eyes + down triangle mouth with a ♪",
+          "feelZh": "零眼 + 下三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(•0▽0•)",
+          "feel": "zero eyes + down triangle mouth with a •",
+          "feelZh": "零眼 + 下三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(✧0△0✧)",
+          "feel": "zero eyes + up triangle mouth with a ✧",
+          "feelZh": "零眼 + 上三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(★0△0★)",
+          "feel": "zero eyes + up triangle mouth with a ★",
+          "feelZh": "零眼 + 上三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♪0△0♪)",
+          "feel": "zero eyes + up triangle mouth with a ♪",
+          "feelZh": "零眼 + 上三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♡0△0♡)",
+          "feel": "zero eyes + up triangle mouth with a ♡",
+          "feelZh": "零眼 + 上三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(°0△0°)",
+          "feel": "zero eyes + up triangle mouth with a °",
+          "feelZh": "零眼 + 上三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(☆0Д0☆)",
+          "feel": "zero eyes + cyrillic de capital mouth with a ☆",
+          "feelZh": "零眼 + Д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♥0Д0♥)",
+          "feel": "zero eyes + cyrillic de capital mouth with a ♥",
+          "feelZh": "零眼 + Д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♡0Д0♡)",
+          "feel": "zero eyes + cyrillic de capital mouth with a ♡",
+          "feelZh": "零眼 + Д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(°0Д0°)",
+          "feel": "zero eyes + cyrillic de capital mouth with a °",
+          "feelZh": "零眼 + Д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(☆0д0☆)",
+          "feel": "zero eyes + cyrillic de mouth with a ☆",
+          "feelZh": "零眼 + д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♥0д0♥)",
+          "feel": "zero eyes + cyrillic de mouth with a ♥",
+          "feelZh": "零眼 + д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♡0д0♡)",
+          "feel": "zero eyes + cyrillic de mouth with a ♡",
+          "feelZh": "零眼 + д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(°0д0°)",
+          "feel": "zero eyes + cyrillic de mouth with a °",
+          "feelZh": "零眼 + д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(☆0∀0☆)",
+          "feel": "zero eyes + for all mouth with a ☆",
+          "feelZh": "零眼 + ∀嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♥0∀0♥)",
+          "feel": "zero eyes + for all mouth with a ♥",
+          "feelZh": "零眼 + ∀嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♡0∀0♡)",
+          "feel": "zero eyes + for all mouth with a ♡",
+          "feelZh": "零眼 + ∀嘴，旁边一个装饰"
+        },
+        {
+          "face": "(°0∀0°)",
+          "feel": "zero eyes + for all mouth with a °",
+          "feelZh": "零眼 + ∀嘴，旁边一个装饰"
+        },
+        {
+          "face": "(☆д_д☆)",
+          "feel": "cyrillic de eyes + flat mouth with a ☆",
+          "feelZh": "西里尔 d眼 + 平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♥д_д♥)",
+          "feel": "cyrillic de eyes + flat mouth with a ♥",
+          "feelZh": "西里尔 d眼 + 平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♡д_д♡)",
+          "feel": "cyrillic de eyes + flat mouth with a ♡",
+          "feelZh": "西里尔 d眼 + 平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(•д_д•)",
+          "feel": "cyrillic de eyes + flat mouth with a •",
+          "feelZh": "西里尔 d眼 + 平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(✧д＿д✧)",
+          "feel": "cyrillic de eyes + fullwidth flat mouth with a ✧",
+          "feelZh": "西里尔 d眼 + 全角平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(★д＿д★)",
+          "feel": "cyrillic de eyes + fullwidth flat mouth with a ★",
+          "feelZh": "西里尔 d眼 + 全角平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♪д＿д♪)",
+          "feel": "cyrillic de eyes + fullwidth flat mouth with a ♪",
+          "feelZh": "西里尔 d眼 + 全角平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(•д＿д•)",
+          "feel": "cyrillic de eyes + fullwidth flat mouth with a •",
+          "feelZh": "西里尔 d眼 + 全角平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(✧д。д✧)",
+          "feel": "cyrillic de eyes + ideographic full stop mouth with a ✧",
+          "feelZh": "西里尔 d眼 + 句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(★д。д★)",
+          "feel": "cyrillic de eyes + ideographic full stop mouth with a ★",
+          "feelZh": "西里尔 d眼 + 句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♪д。д♪)",
+          "feel": "cyrillic de eyes + ideographic full stop mouth with a ♪",
+          "feelZh": "西里尔 d眼 + 句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(•д。д•)",
+          "feel": "cyrillic de eyes + ideographic full stop mouth with a •",
+          "feelZh": "西里尔 d眼 + 句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(✧д．д✧)",
+          "feel": "cyrillic de eyes + fullwidth period mouth with a ✧",
+          "feelZh": "西里尔 d眼 + 全角句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(★д．д★)",
+          "feel": "cyrillic de eyes + fullwidth period mouth with a ★",
+          "feelZh": "西里尔 d眼 + 全角句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♪д．д♪)",
+          "feel": "cyrillic de eyes + fullwidth period mouth with a ♪",
+          "feelZh": "西里尔 d眼 + 全角句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(•д．д•)",
+          "feel": "cyrillic de eyes + fullwidth period mouth with a •",
+          "feelZh": "西里尔 d眼 + 全角句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(✧дωд✧)",
+          "feel": "cyrillic de eyes + omega mouth with a ✧",
+          "feelZh": "西里尔 d眼 + ω嘴，旁边一个装饰"
+        },
+        {
+          "face": "(★дωд★)",
+          "feel": "cyrillic de eyes + omega mouth with a ★",
+          "feelZh": "西里尔 d眼 + ω嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♪дωд♪)",
+          "feel": "cyrillic de eyes + omega mouth with a ♪",
+          "feelZh": "西里尔 d眼 + ω嘴，旁边一个装饰"
+        },
+        {
+          "face": "(•дωд•)",
+          "feel": "cyrillic de eyes + omega mouth with a •",
+          "feelZh": "西里尔 d眼 + ω嘴，旁边一个装饰"
+        },
+        {
+          "face": "(✧д▽д✧)",
+          "feel": "cyrillic de eyes + down triangle mouth with a ✧",
+          "feelZh": "西里尔 d眼 + 下三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(☆д▽д☆)",
+          "feel": "cyrillic de eyes + down triangle mouth with a ☆",
+          "feelZh": "西里尔 d眼 + 下三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♥д▽д♥)",
+          "feel": "cyrillic de eyes + down triangle mouth with a ♥",
+          "feelZh": "西里尔 d眼 + 下三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♡д▽д♡)",
+          "feel": "cyrillic de eyes + down triangle mouth with a ♡",
+          "feelZh": "西里尔 d眼 + 下三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(°д▽д°)",
+          "feel": "cyrillic de eyes + down triangle mouth with a °",
+          "feelZh": "西里尔 d眼 + 下三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(☆д△д☆)",
+          "feel": "cyrillic de eyes + up triangle mouth with a ☆",
+          "feelZh": "西里尔 d眼 + 上三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♥д△д♥)",
+          "feel": "cyrillic de eyes + up triangle mouth with a ♥",
+          "feelZh": "西里尔 d眼 + 上三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♡д△д♡)",
+          "feel": "cyrillic de eyes + up triangle mouth with a ♡",
+          "feelZh": "西里尔 d眼 + 上三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(°д△д°)",
+          "feel": "cyrillic de eyes + up triangle mouth with a °",
+          "feelZh": "西里尔 d眼 + 上三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(☆дДд☆)",
+          "feel": "cyrillic de eyes + cyrillic de capital mouth with a ☆",
+          "feelZh": "西里尔 d眼 + Д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♥дДд♥)",
+          "feel": "cyrillic de eyes + cyrillic de capital mouth with a ♥",
+          "feelZh": "西里尔 d眼 + Д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♡дДд♡)",
+          "feel": "cyrillic de eyes + cyrillic de capital mouth with a ♡",
+          "feelZh": "西里尔 d眼 + Д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(°дДд°)",
+          "feel": "cyrillic de eyes + cyrillic de capital mouth with a °",
+          "feelZh": "西里尔 d眼 + Д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(☆ддд☆)",
+          "feel": "cyrillic de eyes + cyrillic de mouth with a ☆",
+          "feelZh": "西里尔 d眼 + д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♥ддд♥)",
+          "feel": "cyrillic de eyes + cyrillic de mouth with a ♥",
+          "feelZh": "西里尔 d眼 + д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♡ддд♡)",
+          "feel": "cyrillic de eyes + cyrillic de mouth with a ♡",
+          "feelZh": "西里尔 d眼 + д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(°ддд°)",
+          "feel": "cyrillic de eyes + cyrillic de mouth with a °",
+          "feelZh": "西里尔 d眼 + д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(☆д∀д☆)",
+          "feel": "cyrillic de eyes + for all mouth with a ☆",
+          "feelZh": "西里尔 d眼 + ∀嘴，旁边一个装饰"
+        },
+        {
+          "face": "(★д∀д★)",
+          "feel": "cyrillic de eyes + for all mouth with a ★",
+          "feelZh": "西里尔 d眼 + ∀嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♪д∀д♪)",
+          "feel": "cyrillic de eyes + for all mouth with a ♪",
+          "feelZh": "西里尔 d眼 + ∀嘴，旁边一个装饰"
+        },
+        {
+          "face": "(•д∀д•)",
+          "feel": "cyrillic de eyes + for all mouth with a •",
+          "feelZh": "西里尔 d眼 + ∀嘴，旁边一个装饰"
+        },
+        {
+          "face": "(✧ω_ω✧)",
+          "feel": "omega eyes + flat mouth with a ✧",
+          "feelZh": "ω眼 + 平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(★ω_ω★)",
+          "feel": "omega eyes + flat mouth with a ★",
+          "feelZh": "ω眼 + 平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♪ω_ω♪)",
+          "feel": "omega eyes + flat mouth with a ♪",
+          "feelZh": "ω眼 + 平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(•ω_ω•)",
+          "feel": "omega eyes + flat mouth with a •",
+          "feelZh": "ω眼 + 平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(✧ω＿ω✧)",
+          "feel": "omega eyes + fullwidth flat mouth with a ✧",
+          "feelZh": "ω眼 + 全角平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(★ω＿ω★)",
+          "feel": "omega eyes + fullwidth flat mouth with a ★",
+          "feelZh": "ω眼 + 全角平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♪ω＿ω♪)",
+          "feel": "omega eyes + fullwidth flat mouth with a ♪",
+          "feelZh": "ω眼 + 全角平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(•ω＿ω•)",
+          "feel": "omega eyes + fullwidth flat mouth with a •",
+          "feelZh": "ω眼 + 全角平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(✧ω。ω✧)",
+          "feel": "omega eyes + ideographic full stop mouth with a ✧",
+          "feelZh": "ω眼 + 句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(★ω。ω★)",
+          "feel": "omega eyes + ideographic full stop mouth with a ★",
+          "feelZh": "ω眼 + 句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♪ω。ω♪)",
+          "feel": "omega eyes + ideographic full stop mouth with a ♪",
+          "feelZh": "ω眼 + 句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(•ω。ω•)",
+          "feel": "omega eyes + ideographic full stop mouth with a •",
+          "feelZh": "ω眼 + 句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(✧ω．ω✧)",
+          "feel": "omega eyes + fullwidth period mouth with a ✧",
+          "feelZh": "ω眼 + 全角句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(★ω．ω★)",
+          "feel": "omega eyes + fullwidth period mouth with a ★",
+          "feelZh": "ω眼 + 全角句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♪ω．ω♪)",
+          "feel": "omega eyes + fullwidth period mouth with a ♪",
+          "feelZh": "ω眼 + 全角句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♡ω．ω♡)",
+          "feel": "omega eyes + fullwidth period mouth with a ♡",
+          "feelZh": "ω眼 + 全角句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(°ω．ω°)",
+          "feel": "omega eyes + fullwidth period mouth with a °",
+          "feelZh": "ω眼 + 全角句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(☆ωωω☆)",
+          "feel": "omega eyes + omega mouth with a ☆",
+          "feelZh": "ω眼 + ω嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♥ωωω♥)",
+          "feel": "omega eyes + omega mouth with a ♥",
+          "feelZh": "ω眼 + ω嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♡ωωω♡)",
+          "feel": "omega eyes + omega mouth with a ♡",
+          "feelZh": "ω眼 + ω嘴，旁边一个装饰"
+        },
+        {
+          "face": "(°ωωω°)",
+          "feel": "omega eyes + omega mouth with a °",
+          "feelZh": "ω眼 + ω嘴，旁边一个装饰"
+        },
+        {
+          "face": "(☆ω▽ω☆)",
+          "feel": "omega eyes + down triangle mouth with a ☆",
+          "feelZh": "ω眼 + 下三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♥ω▽ω♥)",
+          "feel": "omega eyes + down triangle mouth with a ♥",
+          "feelZh": "ω眼 + 下三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♡ω▽ω♡)",
+          "feel": "omega eyes + down triangle mouth with a ♡",
+          "feelZh": "ω眼 + 下三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(°ω▽ω°)",
+          "feel": "omega eyes + down triangle mouth with a °",
+          "feelZh": "ω眼 + 下三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(☆ω△ω☆)",
+          "feel": "omega eyes + up triangle mouth with a ☆",
+          "feelZh": "ω眼 + 上三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♥ω△ω♥)",
+          "feel": "omega eyes + up triangle mouth with a ♥",
+          "feelZh": "ω眼 + 上三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♡ω△ω♡)",
+          "feel": "omega eyes + up triangle mouth with a ♡",
+          "feelZh": "ω眼 + 上三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(°ω△ω°)",
+          "feel": "omega eyes + up triangle mouth with a °",
+          "feelZh": "ω眼 + 上三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(☆ωДω☆)",
+          "feel": "omega eyes + cyrillic de capital mouth with a ☆",
+          "feelZh": "ω眼 + Д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♥ωДω♥)",
+          "feel": "omega eyes + cyrillic de capital mouth with a ♥",
+          "feelZh": "ω眼 + Д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♡ωДω♡)",
+          "feel": "omega eyes + cyrillic de capital mouth with a ♡",
+          "feelZh": "ω眼 + Д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(•ωДω•)",
+          "feel": "omega eyes + cyrillic de capital mouth with a •",
+          "feelZh": "ω眼 + Д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(✧ωдω✧)",
+          "feel": "omega eyes + cyrillic de mouth with a ✧",
+          "feelZh": "ω眼 + д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(★ωдω★)",
+          "feel": "omega eyes + cyrillic de mouth with a ★",
+          "feelZh": "ω眼 + д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♪ωдω♪)",
+          "feel": "omega eyes + cyrillic de mouth with a ♪",
+          "feelZh": "ω眼 + д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(•ωдω•)",
+          "feel": "omega eyes + cyrillic de mouth with a •",
+          "feelZh": "ω眼 + д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(✧ω∀ω✧)",
+          "feel": "omega eyes + for all mouth with a ✧",
+          "feelZh": "ω眼 + ∀嘴，旁边一个装饰"
+        },
+        {
+          "face": "(★ω∀ω★)",
+          "feel": "omega eyes + for all mouth with a ★",
+          "feelZh": "ω眼 + ∀嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♪ω∀ω♪)",
+          "feel": "omega eyes + for all mouth with a ♪",
+          "feelZh": "ω眼 + ∀嘴，旁边一个装饰"
+        },
+        {
+          "face": "(•ω∀ω•)",
+          "feel": "omega eyes + for all mouth with a •",
+          "feelZh": "ω眼 + ∀嘴，旁边一个装饰"
+        },
+        {
+          "face": "(✧μ_μ✧)",
+          "feel": "mu eyes + flat mouth with a ✧",
+          "feelZh": "μ眼 + 平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(★μ_μ★)",
+          "feel": "mu eyes + flat mouth with a ★",
+          "feelZh": "μ眼 + 平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♪μ_μ♪)",
+          "feel": "mu eyes + flat mouth with a ♪",
+          "feelZh": "μ眼 + 平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(•μ_μ•)",
+          "feel": "mu eyes + flat mouth with a •",
+          "feelZh": "μ眼 + 平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(✧μ＿μ✧)",
+          "feel": "mu eyes + fullwidth flat mouth with a ✧",
+          "feelZh": "μ眼 + 全角平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(★μ＿μ★)",
+          "feel": "mu eyes + fullwidth flat mouth with a ★",
+          "feelZh": "μ眼 + 全角平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♪μ＿μ♪)",
+          "feel": "mu eyes + fullwidth flat mouth with a ♪",
+          "feelZh": "μ眼 + 全角平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(•μ＿μ•)",
+          "feel": "mu eyes + fullwidth flat mouth with a •",
+          "feelZh": "μ眼 + 全角平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(✧μ。μ✧)",
+          "feel": "mu eyes + ideographic full stop mouth with a ✧",
+          "feelZh": "μ眼 + 句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(☆μ。μ☆)",
+          "feel": "mu eyes + ideographic full stop mouth with a ☆",
+          "feelZh": "μ眼 + 句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♥μ。μ♥)",
+          "feel": "mu eyes + ideographic full stop mouth with a ♥",
+          "feelZh": "μ眼 + 句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♡μ。μ♡)",
+          "feel": "mu eyes + ideographic full stop mouth with a ♡",
+          "feelZh": "μ眼 + 句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(°μ。μ°)",
+          "feel": "mu eyes + ideographic full stop mouth with a °",
+          "feelZh": "μ眼 + 句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(☆μ．μ☆)",
+          "feel": "mu eyes + fullwidth period mouth with a ☆",
+          "feelZh": "μ眼 + 全角句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♥μ．μ♥)",
+          "feel": "mu eyes + fullwidth period mouth with a ♥",
+          "feelZh": "μ眼 + 全角句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♡μ．μ♡)",
+          "feel": "mu eyes + fullwidth period mouth with a ♡",
+          "feelZh": "μ眼 + 全角句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(°μ．μ°)",
+          "feel": "mu eyes + fullwidth period mouth with a °",
+          "feelZh": "μ眼 + 全角句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(☆μωμ☆)",
+          "feel": "mu eyes + omega mouth with a ☆",
+          "feelZh": "μ眼 + ω嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♥μωμ♥)",
+          "feel": "mu eyes + omega mouth with a ♥",
+          "feelZh": "μ眼 + ω嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♡μωμ♡)",
+          "feel": "mu eyes + omega mouth with a ♡",
+          "feelZh": "μ眼 + ω嘴，旁边一个装饰"
+        },
+        {
+          "face": "(°μωμ°)",
+          "feel": "mu eyes + omega mouth with a °",
+          "feelZh": "μ眼 + ω嘴，旁边一个装饰"
+        },
+        {
+          "face": "(☆μ▽μ☆)",
+          "feel": "mu eyes + down triangle mouth with a ☆",
+          "feelZh": "μ眼 + 下三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♥μ▽μ♥)",
+          "feel": "mu eyes + down triangle mouth with a ♥",
+          "feelZh": "μ眼 + 下三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♡μ▽μ♡)",
+          "feel": "mu eyes + down triangle mouth with a ♡",
+          "feelZh": "μ眼 + 下三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(°μ▽μ°)",
+          "feel": "mu eyes + down triangle mouth with a °",
+          "feelZh": "μ眼 + 下三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(☆μ△μ☆)",
+          "feel": "mu eyes + up triangle mouth with a ☆",
+          "feelZh": "μ眼 + 上三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(★μ△μ★)",
+          "feel": "mu eyes + up triangle mouth with a ★",
+          "feelZh": "μ眼 + 上三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♪μ△μ♪)",
+          "feel": "mu eyes + up triangle mouth with a ♪",
+          "feelZh": "μ眼 + 上三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(•μ△μ•)",
+          "feel": "mu eyes + up triangle mouth with a •",
+          "feelZh": "μ眼 + 上三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(✧μДμ✧)",
+          "feel": "mu eyes + cyrillic de capital mouth with a ✧",
+          "feelZh": "μ眼 + Д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(★μДμ★)",
+          "feel": "mu eyes + cyrillic de capital mouth with a ★",
+          "feelZh": "μ眼 + Д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♪μДμ♪)",
+          "feel": "mu eyes + cyrillic de capital mouth with a ♪",
+          "feelZh": "μ眼 + Д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(•μДμ•)",
+          "feel": "mu eyes + cyrillic de capital mouth with a •",
+          "feelZh": "μ眼 + Д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(✧μдμ✧)",
+          "feel": "mu eyes + cyrillic de mouth with a ✧",
+          "feelZh": "μ眼 + д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(★μдμ★)",
+          "feel": "mu eyes + cyrillic de mouth with a ★",
+          "feelZh": "μ眼 + д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♪μдμ♪)",
+          "feel": "mu eyes + cyrillic de mouth with a ♪",
+          "feelZh": "μ眼 + д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(•μдμ•)",
+          "feel": "mu eyes + cyrillic de mouth with a •",
+          "feelZh": "μ眼 + д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(✧μ∀μ✧)",
+          "feel": "mu eyes + for all mouth with a ✧",
+          "feelZh": "μ眼 + ∀嘴，旁边一个装饰"
+        },
+        {
+          "face": "(★μ∀μ★)",
+          "feel": "mu eyes + for all mouth with a ★",
+          "feelZh": "μ眼 + ∀嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♪μ∀μ♪)",
+          "feel": "mu eyes + for all mouth with a ♪",
+          "feelZh": "μ眼 + ∀嘴，旁边一个装饰"
+        },
+        {
+          "face": "(•μ∀μ•)",
+          "feel": "mu eyes + for all mouth with a •",
+          "feelZh": "μ眼 + ∀嘴，旁边一个装饰"
+        },
+        {
+          "face": "(✧ε_ε✧)",
+          "feel": "epsilon eyes + flat mouth with a ✧",
+          "feelZh": "ε眼 + 平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(★ε_ε★)",
+          "feel": "epsilon eyes + flat mouth with a ★",
+          "feelZh": "ε眼 + 平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♪ε_ε♪)",
+          "feel": "epsilon eyes + flat mouth with a ♪",
+          "feelZh": "ε眼 + 平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♡ε_ε♡)",
+          "feel": "epsilon eyes + flat mouth with a ♡",
+          "feelZh": "ε眼 + 平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(°ε_ε°)",
+          "feel": "epsilon eyes + flat mouth with a °",
+          "feelZh": "ε眼 + 平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(☆ε＿ε☆)",
+          "feel": "epsilon eyes + fullwidth flat mouth with a ☆",
+          "feelZh": "ε眼 + 全角平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♥ε＿ε♥)",
+          "feel": "epsilon eyes + fullwidth flat mouth with a ♥",
+          "feelZh": "ε眼 + 全角平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♡ε＿ε♡)",
+          "feel": "epsilon eyes + fullwidth flat mouth with a ♡",
+          "feelZh": "ε眼 + 全角平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(°ε＿ε°)",
+          "feel": "epsilon eyes + fullwidth flat mouth with a °",
+          "feelZh": "ε眼 + 全角平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(☆ε。ε☆)",
+          "feel": "epsilon eyes + ideographic full stop mouth with a ☆",
+          "feelZh": "ε眼 + 句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♥ε。ε♥)",
+          "feel": "epsilon eyes + ideographic full stop mouth with a ♥",
+          "feelZh": "ε眼 + 句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♡ε。ε♡)",
+          "feel": "epsilon eyes + ideographic full stop mouth with a ♡",
+          "feelZh": "ε眼 + 句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(°ε。ε°)",
+          "feel": "epsilon eyes + ideographic full stop mouth with a °",
+          "feelZh": "ε眼 + 句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(☆ε．ε☆)",
+          "feel": "epsilon eyes + fullwidth period mouth with a ☆",
+          "feelZh": "ε眼 + 全角句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♥ε．ε♥)",
+          "feel": "epsilon eyes + fullwidth period mouth with a ♥",
+          "feelZh": "ε眼 + 全角句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♡ε．ε♡)",
+          "feel": "epsilon eyes + fullwidth period mouth with a ♡",
+          "feelZh": "ε眼 + 全角句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(°ε．ε°)",
+          "feel": "epsilon eyes + fullwidth period mouth with a °",
+          "feelZh": "ε眼 + 全角句点嘴，旁边一个装饰"
+        },
+        {
+          "face": "(☆εωε☆)",
+          "feel": "epsilon eyes + omega mouth with a ☆",
+          "feelZh": "ε眼 + ω嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♥εωε♥)",
+          "feel": "epsilon eyes + omega mouth with a ♥",
+          "feelZh": "ε眼 + ω嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♡εωε♡)",
+          "feel": "epsilon eyes + omega mouth with a ♡",
+          "feelZh": "ε眼 + ω嘴，旁边一个装饰"
+        },
+        {
+          "face": "(•εωε•)",
+          "feel": "epsilon eyes + omega mouth with a •",
+          "feelZh": "ε眼 + ω嘴，旁边一个装饰"
+        },
+        {
+          "face": "(✧ε▽ε✧)",
+          "feel": "epsilon eyes + down triangle mouth with a ✧",
+          "feelZh": "ε眼 + 下三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(★ε▽ε★)",
+          "feel": "epsilon eyes + down triangle mouth with a ★",
+          "feelZh": "ε眼 + 下三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♪ε▽ε♪)",
+          "feel": "epsilon eyes + down triangle mouth with a ♪",
+          "feelZh": "ε眼 + 下三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(•ε▽ε•)",
+          "feel": "epsilon eyes + down triangle mouth with a •",
+          "feelZh": "ε眼 + 下三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(✧ε△ε✧)",
+          "feel": "epsilon eyes + up triangle mouth with a ✧",
+          "feelZh": "ε眼 + 上三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(★ε△ε★)",
+          "feel": "epsilon eyes + up triangle mouth with a ★",
+          "feelZh": "ε眼 + 上三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♪ε△ε♪)",
+          "feel": "epsilon eyes + up triangle mouth with a ♪",
+          "feelZh": "ε眼 + 上三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(•ε△ε•)",
+          "feel": "epsilon eyes + up triangle mouth with a •",
+          "feelZh": "ε眼 + 上三角嘴，旁边一个装饰"
+        },
+        {
+          "face": "(✧εДε✧)",
+          "feel": "epsilon eyes + cyrillic de capital mouth with a ✧",
+          "feelZh": "ε眼 + Д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(★εДε★)",
+          "feel": "epsilon eyes + cyrillic de capital mouth with a ★",
+          "feelZh": "ε眼 + Д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♪εДε♪)",
+          "feel": "epsilon eyes + cyrillic de capital mouth with a ♪",
+          "feelZh": "ε眼 + Д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(•εДε•)",
+          "feel": "epsilon eyes + cyrillic de capital mouth with a •",
+          "feelZh": "ε眼 + Д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(✧εдε✧)",
+          "feel": "epsilon eyes + cyrillic de mouth with a ✧",
+          "feelZh": "ε眼 + д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(★εдε★)",
+          "feel": "epsilon eyes + cyrillic de mouth with a ★",
+          "feelZh": "ε眼 + д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♪εдε♪)",
+          "feel": "epsilon eyes + cyrillic de mouth with a ♪",
+          "feelZh": "ε眼 + д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(•εдε•)",
+          "feel": "epsilon eyes + cyrillic de mouth with a •",
+          "feelZh": "ε眼 + д嘴，旁边一个装饰"
+        },
+        {
+          "face": "(✧ε∀ε✧)",
+          "feel": "epsilon eyes + for all mouth with a ✧",
+          "feelZh": "ε眼 + ∀嘴，旁边一个装饰"
+        },
+        {
+          "face": "(☆ε∀ε☆)",
+          "feel": "epsilon eyes + for all mouth with a ☆",
+          "feelZh": "ε眼 + ∀嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♥ε∀ε♥)",
+          "feel": "epsilon eyes + for all mouth with a ♥",
+          "feelZh": "ε眼 + ∀嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♡ε∀ε♡)",
+          "feel": "epsilon eyes + for all mouth with a ♡",
+          "feelZh": "ε眼 + ∀嘴，旁边一个装饰"
+        },
+        {
+          "face": "(°ε∀ε°)",
+          "feel": "epsilon eyes + for all mouth with a °",
+          "feelZh": "ε眼 + ∀嘴，旁边一个装饰"
+        },
+        {
+          "face": "(☆ﾟ_ﾟ☆)",
+          "feel": "halfwidth circle eyes + flat mouth with a ☆",
+          "feelZh": "半角圆眼 + 平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♥ﾟ_ﾟ♥)",
+          "feel": "halfwidth circle eyes + flat mouth with a ♥",
+          "feelZh": "半角圆眼 + 平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(♡ﾟ_ﾟ♡)",
+          "feel": "halfwidth circle eyes + flat mouth with a ♡",
+          "feelZh": "半角圆眼 + 平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(°ﾟ_ﾟ°)",
+          "feel": "halfwidth circle eyes + flat mouth with a °",
+          "feelZh": "半角圆眼 + 平嘴嘴，旁边一个装饰"
+        },
+        {
+          "face": "(☆ﾟ＿ﾟ☆)",
+          "feel": "halfwidth circle eyes + fullwidth flat mouth with a ☆",
+          "feelZh": "半角圆眼 + 全角平嘴嘴，旁边一个装饰"
+        }
+      ]
+    }
+  ]
+}

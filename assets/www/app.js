@@ -1,0 +1,10359 @@
+(function () {
+  'use strict';
+
+  var $ = function (sel, root) { return (root || document).querySelector(sel); };
+  var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
+  var Bridge = window.YJSP || null;
+  var APP_LOGS = [];
+  function addLog(level, msg) {
+    var d = new Date();
+    var t = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + ':' + ('0' + d.getSeconds()).slice(-2);
+    APP_LOGS.push({ level: String(level || 'INFO'), msg: String(msg == null ? '' : msg), time: t });
+    if (APP_LOGS.length > 400) APP_LOGS.shift();
+    if (typeof currentTab !== 'undefined' && currentTab === 'tools') renderConsole();
+  }
+  (function hookConsole() {
+    ['log', 'info', 'warn', 'error'].forEach(function (lv) {
+      try {
+        var orig = console[lv] ? console[lv].bind(console) : null;
+        console[lv] = function () {
+          var parts = [];
+          for (var i = 0; i < arguments.length; i++) {
+            var a = arguments[i];
+            try { parts.push(typeof a === 'string' ? a : JSON.stringify(a)); } catch (e) { parts.push(String(a)); }
+          }
+          addLog(lv.toUpperCase(), parts.join(' '));
+          if (orig) orig.apply(console, arguments);
+        };
+      } catch (e) {}
+    });
+  })();
+  var VOICE_LIB = window.YJSP_VOICE_LIB || [];
+  var VOICE_SECTIONS = window.YJSP_VOICE_SECTIONS || [];
+  var VOICE_POS = {};
+  VOICE_LIB.forEach(function (r, i) { VOICE_POS[r[0]] = i; });
+  function voiceSectionAt(pos) {
+    for (var i = 0; i < VOICE_SECTIONS.length; i++) {
+      if (pos >= VOICE_SECTIONS[i].start && pos < VOICE_SECTIONS[i].end) return VOICE_SECTIONS[i];
+    }
+    return null;
+  }
+  var AI_CACHE = window.YJSP_AI_CACHE || null;
+
+  /* ============================================================
+   *  Storage
+   * ============================================================ */
+  var LS = { set: 'yjsp.settings.v1', chat: 'yjsp.chat.v1', stats: 'yjsp.stats.v1', codex: 'yjsp.codex.v1', codexStore: 'yjsp.codex.store.v1', sex: 'yjsp.sex.v1' };
+
+  function load(key, def) {
+    try {
+      var v = JSON.parse(localStorage.getItem(key));
+      return (v && typeof v === 'object') ? v : def;
+    } catch (e) {
+      return def;
+    }
+  }
+  function save(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+  }
+
+  var DEFAULT_LOREBOOK = [
+    { id: 'lore_home', keys: ['810', '家里', '房间', '服务器', '3D打印', '3D 打印'], content: '先輩的家：非常富有的宅邸，有一间专门运行服务器与 3D 打印机的房间；一周至少两天去街机厅打音游。', enabled: true, constant: false },
+    { id: 'lore_arcade', keys: ['街机', '音游', '游戏', 'ゲーム'], content: '先輩意外地是个游戏宅，街机音游水平很高；提到游戏时会变得兴奋，也爱约后辈一起去街机厅。', enabled: true, constant: false },
+    { id: 'lore_relation', keys: ['表白', '喜欢', '恋人', '告白'], content: '先輩暗恋后辈却因为关爱一直克制；如果后辈主动表白，会像虎狼一般疯狂索取后辈。', enabled: true, constant: false },
+    { id: 'lore_body', keys: ['身体', '训练', '健身', '体力', '技術'], content: '先輩身体机能强悍、能歌善舞、性技熟练；虽然是个变态但很善良。', enabled: true, constant: false }
+  ];
+  var DEFAULT_SETTINGS = {
+    vibrate: true, notify: false, motion: true,
+    voiceLocal: true,
+    voiceLang: 'zh-CN',
+    voiceEngine: 'system',
+    mmkRules: true,
+    avatar: 'standee_casual',
+    aiEnabled: true,
+    aiBase: 'https://cn-beijing.maas.qianwenaiapi.com/compatible-mode/v1',
+    aiKey: '',
+    aiModel: 'qwen3.8-flash',
+    aiCacheVersion: '',
+    persona: 'senpai',
+    memories: [],
+    providers: [],
+    providerActive: '',
+    schedules: [],
+    webhook: '',
+    cards: [],
+    activeCard: 'senpai',
+    userName: '',
+    userPersona: '',
+    userLang: 'zh-CN',
+    lorebook: null,
+    confessed: false,
+    sexAllowed: true,
+    outfitAuto: true,
+    routeCursor: { lover: 0, zhiyin: 0 },
+    lastScheduleEncounter: '',
+    lastMemorySummary: '',
+    trpgCampaign: null,
+    chatPlugins: { tarot: true, dice: true, trpg: true }
+  };
+  var settings = Object.assign({}, DEFAULT_SETTINGS, load(LS.set, {}));
+
+  var stats = Object.assign({ talk: 0, favor: 200, kusa: 0, day: '' }, load(LS.stats, {}));
+  var FAVOR_STAGES = [{"min":200,"name":"初识の后辈"},{"min":216,"name":"点头之交"},{"min":234,"name":"记得名字"},{"min":253,"name":"常来的后辈"},{"min":273,"name":"会打招呼"},{"min":296,"name":"聊得来"},{"min":320,"name":"开始在意"},{"min":346,"name":"熟悉的脸"},{"min":374,"name":"会等你来"},{"min":404,"name":"会关心你"},{"min":437,"name":"记得你的口味"},{"min":473,"name":"为你留茶"},{"min":511,"name":"偶尔捉弄"},{"min":553,"name":"喜欢逗你"},{"min":598,"name":"会吃小醋"},{"min":647,"name":"偷偷看你"},{"min":699,"name":"目光追随"},{"min":756,"name":"心跳加速"},{"min":818,"name":"主动找你"},{"min":884,"name":"想多聊一会"},{"min":956,"name":"舍不得结束"},{"min":1034,"name":"会惦记你"},{"min":1118,"name":"为你担心"},{"min":1209,"name":"想见你"},{"min":1308,"name":"想靠近"},{"min":1414,"name":"只对你笑"},{"min":1529,"name":"特别的後辈"},{"min":1654,"name":"越来越喜欢"},{"min":1788,"name":"主动约你"},{"min":1934,"name":"想和你独处"},{"min":2091,"name":"想牵你的手"},{"min":2261,"name":"想靠肩膀"},{"min":2446,"name":"想要拥抱"},{"min":2645,"name":"偷偷想你"},{"min":2860,"name":"占有欲萌芽"},{"min":3092,"name":"不想你走"},{"min":3344,"name":"准备小惊喜"},{"min":3616,"name":"心里有你"},{"min":3911,"name":"为你吃醋"},{"min":4229,"name":"只看着你"},{"min":4573,"name":"想一起回家"},{"min":4945,"name":"会想未来"},{"min":5348,"name":"想陪很久"},{"min":5783,"name":"心动难藏"},{"min":6254,"name":"想吻你"},{"min":6762,"name":"想更近一步"},{"min":7313,"name":"只属于你"},{"min":7908,"name":"想独占你"},{"min":8551,"name":"移不开眼"},{"min":9247,"name":"渴望触碰"},{"min":10000,"name":"想和你一起"},{"min":13335,"name":"愿意等"},{"min":17783,"name":"会为你改"},{"min":23714,"name":"只想宠你"},{"min":31623,"name":"想和你过夜"},{"min":42170,"name":"想要更多"},{"min":56234,"name":"心照不宣"},{"min":74989,"name":"只差一句"},{"min":100000,"name":"知音"},{"min":130000,"name":"想要名分"},{"min":200000,"name":"恋人未满"},{"min":350000,"name":"灵魂相通"},{"min":800000,"name":"心之归宿"},{"min":1919810,"name":"传说の后辈"}];
+  function favorFloor() { return (stats && stats.zhiyin) ? 100000 : 200; }
+  function favor() {
+    var f = Number(stats && stats.favor);
+    if (!isFinite(f)) f = 200;
+    return Math.max(favorFloor(), Math.min(1919810, f));
+  }
+  function formatFavor(v) {
+    v = (v == null ? favor() : Number(v));
+    if (!isFinite(v)) v = 200;
+    v = Math.max(200, Math.min(1919810, v));
+    return v >= 1919810 ? '1919810+' : String(Math.round(v));
+  }
+  function addFavor(delta) {
+    if (!(delta > 0)) return favor();
+    stats.favor = Math.max(200, Math.min(1919810, favor() + delta));
+    checkFavorMilestones();
+    return stats.favor;
+  }
+  function energyLabel(v) { v = Number(v) || 0; if (v < 20) return '疲惫'; if (v < 40) return '有点累'; if (v < 60) return '一般'; if (v < 80) return '充足'; return '元气满满'; }
+  function trustLabel(v) { v = Number(v) || 0; if (v < 25) return '戒备'; if (v < 45) return '观察中'; if (v < 65) return '信任'; if (v < 85) return '依赖'; return '完全信赖'; }
+  function possessLabel(v) { v = Number(v) || 0; if (v < 20) return '平静'; if (v < 40) return '有点在意'; if (v < 60) return '想独占'; if (v < 80) return '吃醋了'; return '虎狼模式'; }
+  function fmtDelta(n) { n = Math.round(Number(n) || 0); return (n > 0 ? '+' : '') + n; }
+  function applyInteractionEffects(eff, source) {
+    eff = eff || {};
+    var om = outfitMods();
+    if (om && om.__active) {
+      var scaled = {};
+      Object.keys(eff).forEach(function (k) {
+        var v = eff[k];
+        if (typeof v === 'number' && k !== 'favor' && om[k] != null) v = Math.round(v * om[k] * 100) / 100;
+        scaled[k] = v;
+      });
+      eff = scaled;
+    }
+    var parts = [];
+    if (eff.mood) { stats.mood = clampState((Number(stats.mood) || 0) + eff.mood); parts.push('心情 ' + fmtDelta(eff.mood)); }
+    if (eff.desire) { stats.desire = clampDesire((Number(stats.desire) || 0) + eff.desire); parts.push('性欲 ' + fmtDelta(eff.desire)); }
+    if (eff.favor > 0) { addFavor(eff.favor); parts.push('好感 +' + Math.round(eff.favor)); }
+    if (eff.energy) { stats.energy = Math.max(0, Math.min(100, (Number(stats.energy) || 0) + eff.energy)); parts.push('精力 ' + fmtDelta(eff.energy)); }
+    if (eff.trust) { stats.trust = Math.max(0, Math.min(100, (Number(stats.trust) || 0) + eff.trust)); parts.push('信赖 ' + fmtDelta(eff.trust)); }
+    if (eff.possess) { stats.possess = Math.max(0, Math.min(100, (Number(stats.possess) || 0) + eff.possess)); parts.push('占有欲 ' + fmtDelta(eff.possess)); }
+    if (!parts.length) parts.push('平稳');
+    stats.lastEffects = { source: source || '互动', parts: parts, deltas: eff, at: Date.now() };
+    stats.stateAt = Date.now();
+    save(LS.stats, stats);
+    try { refreshStats(); } catch (e) {}
+    return stats.lastEffects;
+  }
+  function favorStage() {
+    var f = Math.max(200, Math.min(1919810, favor())), idx = 0;
+    for (var i = 0; i < FAVOR_STAGES.length; i++) if (f >= FAVOR_STAGES[i].min) idx = i;
+    var cur = FAVOR_STAGES[idx], next = FAVOR_STAGES[idx + 1] || null;
+    return { index: idx, count: FAVOR_STAGES.length, name: cur.name, min: cur.min, next: next ? next.min : null, nextName: next ? next.name : null };
+  }
+  function checkFavorMilestones() {
+    if (!stats) return;
+    if (typeof stats.zhiyin !== 'boolean') stats.zhiyin = false;
+    if (favor() >= 1000) unlockAchievement('favor_1000');
+    if (favor() >= 10000) unlockAchievement('favor_10000');
+    if (favor() >= 100000) unlockAchievement('favor_100000');
+    if (favor() >= 1919810) unlockAchievement('favor_1919810');
+    if (!settings.confessed && !stats.zhiyin && favor() >= 100000) {
+      stats.zhiyin = true;
+      stats.favor = Math.max(favor(), 100000);
+      save(LS.stats, stats);
+      if (!Array.isArray(settings.memories)) settings.memories = [];
+      var mem = '触发「知音」成就：好感度达到 100000，无法与先輩成为恋人，但解锁了所有和先輩能做的事';
+      if (settings.memories.indexOf(mem) < 0) {
+        settings.memories.push(mem);
+        if (settings.memories.length > 30) settings.memories.shift();
+        save(LS.set, settings);
+      }
+      unlockAchievement('zhiyin');
+      addLog('ACHIEVE', '知音成就触发：好感度达到 100000，无法成为恋人，但解锁所有能做的事');
+      try { toast('成就解锁：知音（无法成为恋人，但解锁所有和先輩能做的事）'); } catch (e) {}
+    }
+    if (favor() >= 1919810) stats.favor = 1919810;
+  }
+  function sexAllowedSetting() { return !(settings && settings.sexAllowed === false); }
+  function sexAllowedNow() { return sexAllowedSetting() && adultPackReady(); }
+  function canIntimacy() { return sexAllowedNow() && !!(settings.confessed || (stats && stats.zhiyin)); }
+  function adultContentBlock() {
+    if (!sexAllowedSetting()) return '\n【成人内容开关：不可以色色！】用户已在设置中关闭成人内容：请保持全年龄向的回应，回避露骨的性描写与情色展开；即使关系为恋人 / 知音，也以日常陪伴与轻度亲昵为主，不要主动提起性话题。\n';
+    return '\n【成人内容开关：可以色色~】用户已开启成人内容：按当前关系阶段与先輩的性格自然回应。\n';
+  }
+  function renderSexGate() {
+    var off = $('#btnSexOff'), on = $('#btnSexOn'), st = $('#sexGateState');
+    var setting = sexAllowedSetting(), ready = adultPackReady();
+    if (off) { off.classList.toggle('active', !setting); off.setAttribute('aria-pressed', (!setting) ? 'true' : 'false'); }
+    if (on) { on.classList.toggle('active', setting); on.setAttribute('aria-pressed', setting ? 'true' : 'false'); }
+    if (st) {
+      if (!setting) st.textContent = '当前：不可以色色！——做爱事件、意外缠绵、色欲缠身、成人记录与成人向聊天都已关闭；聊天保持全年龄向。';
+      else if (!ready) st.textContent = '当前：可以色色~（已选择开启）——成人内容包尚未本地编译，完成首次本地编译后生效。';
+      else st.textContent = '当前：可以色色~——成人内容可用（做爱、意外缠绵、色欲缠身、成人记录与按关系阶段自然回应）。';
+    }
+  }
+  function setSexAllowed(on) {
+    on = !!on;
+    settings.sexAllowed = on;
+    save(LS.set, settings);
+    if (!on) {
+      if (stats.sex && stats.sex.active) {
+        stats.sex.active = false;
+        addLog('SEX', '成人内容开关关闭：当前做爱事件中止并隐藏');
+      }
+      if (stats.lust) stats.lust = null;
+      save(LS.stats, stats);
+      var cc = $('#casualCard'); if (cc) cc.style.display = 'none';
+    }
+    try { renderSexPanel(); } catch (e) {}
+    try { renderLustPanel(); } catch (e) {}
+    try { renderSexLibrary(); } catch (e) {}
+    try { renderSexGate(); } catch (e) {}
+    try { refreshStats(); } catch (e) {}
+    addLog('GATE', '成人内容开关：' + (on ? '可以色色~' : '不可以色色！'));
+    try { toast(on ? '可以色色~ 成人内容已恢复' : '不可以色色！成人内容已关闭'); } catch (e) {}
+    return { ok: true, setting: sexAllowedSetting(), effective: sexAllowedNow() };
+  }
+  function relationStage() {
+    var fs = favorStage();
+    if (settings.confessed) return { id: 'lover', name: '恋人', hint: '已确立恋人关系；先輩会像虎狼一般索取后辈，占有欲强、黏人又宠爱用户。', favorStage: fs };
+    if (stats.zhiyin) return { id: 'zhiyin', name: '知音', hint: '已触发「知音」成就：无法成为恋人，但先輩解锁了所有能做的事，彼此是最懂对方的知音。', favorStage: fs };
+    if (favor() >= 10000) return { id: 'eligible', name: '可告白', hint: '好感度已达到恋爱线 10000；如果后辈主动表白，先輩会接受并进入恋人关系。', favorStage: fs };
+    return { id: 'junior', name: '后辈', hint: '好感度尚未达到恋爱线 10000；先輩关爱后辈但不会接受表白。', favorStage: fs };
+  }
+  function relationBlock() {
+    var st = relationStage(), fs = favorStage();
+    var out = '\n【好感度与关系】\n- ♡ 好感度：' + formatFavor() + ' / 1919810+（第 ' + (fs.index + 1) + '/' + fs.count + ' 阶段：' + fs.name + '）\n- 关系状态：' + st.name + '\n';
+    if (fs.next) out += '- 下一阶段：' + fs.nextName + '（需 ' + formatFavor(fs.next) + '）\n';
+    out += '- 行为提示：' + st.hint + '\n- 规则：好感度从 200 起步且只升不降；10000 起可接受表白成为恋人；100000 且未确立恋人会自动触发「知音」成就（无法成为恋人，但解锁所有能做的事）。\n';
+    return out;
+  }
+  function loreActiveEntries(recent) {
+    var hay = String(recent || '').toLowerCase(), out = [];
+    (settings.lorebook || []).forEach(function (e) {
+      if (!e || e.enabled === false || !e.content) return;
+      var keys = Array.isArray(e.keys) ? e.keys : [];
+      var hit = false;
+      for (var i = 0; i < keys.length; i++) {
+        if (keys[i] && hay.indexOf(String(keys[i]).toLowerCase()) >= 0) { hit = true; break; }
+      }
+      if (e.constant || hit) out.push(e);
+    });
+    return out.slice(0, 4);
+  }
+  function loreBlock(recent) {
+    var es = loreActiveEntries(recent);
+    if (!es.length) return '';
+    return '\n【世界书】\n- ' + es.map(function (e) { return e.content; }).join('\n- ') + '\n';
+  }
+  function autoMemoryFromText(text) {
+    var s = String(text || '');
+    if (!s || s.charAt(0) === '/') return;
+    function add(m) {
+      if (!m) return;
+      m = String(m).trim().slice(0, 80);
+      if (m.length < 2) return;
+      if (!Array.isArray(settings.memories)) settings.memories = [];
+      if (settings.memories.indexOf(m) >= 0) return;
+      settings.memories.push(m);
+      if (settings.memories.length > 30) settings.memories.shift();
+      save(LS.set, settings); addLog('MEMORY', '自动记忆：' + m);
+    }
+    var m;
+    if ((m = s.match(/我叫([^\s，。,.!?！？]{1,12})/)) || (m = s.match(/我的名字是([^\s，。,.!?！？]{1,12})/))) add('用户称呼：' + (m[1] || m[2]));
+    m = s.match(/我(?:很|超|最)?喜欢([^。！？!?\n]{1,24})/); if (m) add('用户喜欢' + m[1].trim());
+    m = s.match(/我(?:很|超|最)?讨厌([^。！？!?\n]{1,24})/); if (m) add('用户讨厌' + m[1].trim());
+  }
+  var ACTIVITY_DEFS = {
+    '喝红茶': { dur: [5, 15], mood: 0.5, desire: -0.1, favor: 0 },
+    '打音游': { dur: [20, 60], mood: 0.6, desire: -0.15, favor: 0 },
+    '健身': { dur: [30, 60], mood: 0.4, desire: 0.05, favor: 0 },
+    '调试服务器': { dur: [15, 45], mood: 0.3, desire: -0.1, favor: 0 },
+    '3D打印小物件': { dur: [20, 60], mood: 0.35, desire: 0, favor: 0 },
+    '吃拉面': { dur: [10, 20], mood: 0.5, desire: 0, favor: 0 },
+    '晒太阳': { dur: [15, 30], mood: 0.4, desire: 0.1, favor: 0 },
+    '看手机': { dur: [5, 15], mood: 0.1, desire: 0.05, favor: 0 },
+    '整理房间': { dur: [10, 25], mood: 0.2, desire: 0, favor: 0 },
+    '听音乐': { dur: [10, 30], mood: 0.3, desire: 0.05, favor: 0 },
+    '在街机厅排队': { dur: [10, 30], mood: 0.1, desire: 0, favor: 0 },
+    '给后辈挑礼物': { dur: [10, 25], mood: 0.3, desire: 0.1, favor: 0.08 },
+    '胡思乱想': { dur: [5, 20], mood: -0.05, desire: 0.3, favor: 0.03 },
+    '盯着后辈': { display: '正看着你', dur: [2, 10], mood: 0.2, desire: 0.25, favor: 0.1 },
+    '0721': { dur: [10, 25], mood: 0.15, desire: 0.35, favor: 0.02, endDesire: -14, endMood: 3 },
+    '被后辈摸头': { dur: [2, 8], mood: 0.8, desire: 0.1, favor: 0.15 },
+    '与后辈牵手': { dur: [5, 15], mood: 0.6, desire: 0.15, favor: 0.1 },
+    '靠着后辈': { dur: [3, 10], mood: 0.5, desire: 0.18, favor: 0.1 },
+    '被后辈触碰': { dur: [2, 5], mood: 0.3, desire: 0.2, favor: 0.1 },
+    '与后辈拥抱': { dur: [3, 10], mood: 0.6, desire: 0.18, favor: 0.15 },
+    '和后辈泡温泉': { dur: [30, 60], mood: 0.5, desire: 0.16, favor: 0.08 },
+    '与后辈做爱': { dur: [20, 60], mood: 0.2, desire: 0.25, favor: 0.15, sex: true },
+    '约会': { dur: [30, 90], mood: 0.6, desire: 0.25, favor: 0.12 },
+    '送后辈回家': { dur: [10, 20], mood: 0.35, desire: 0.08, favor: 0.08 },
+    '靠在後辈怀里休息': { dur: [10, 25], mood: 0.45, desire: 0.05, favor: 0.1 },
+    '看电影': { dur: [25, 45], mood: 0.5, desire: 0.15, favor: 0.1 },
+    '一起做饭': { dur: [15, 30], mood: 0.4, desire: 0.1, favor: 0.08 },
+    '被后辈揉肩': { dur: [5, 15], mood: 0.8, desire: 0.15, favor: 0.1 },
+    '膝枕': { dur: [10, 20], mood: 0.9, desire: 0.3, favor: 0.1 }
+  };
+  var SENPAI_ACTIVITIES = Object.keys(ACTIVITY_DEFS).filter(function (k) { return !ACTIVITY_DEFS[k].sex; });
+  function activityDisplayName(name) { var d = ACTIVITY_DEFS[name]; return (d && d.display) ? d.display : (name || '喝红茶'); }
+  function clampState(v) { return Math.max(0, Math.min(100, v)); }
+  function moodLabel(v) {
+    v = Number(v) || 0;
+    if (v < 20) return '低落'; if (v < 40) return '有点低落'; if (v < 60) return '平静';
+    if (v < 80) return '不错'; if (v < 92) return '开心'; return '超好';
+  }
+  function desireLabel(v) {
+    v = Number(v) || 0;
+    if (v < 20) return '平静'; if (v < 40) return '微热'; if (v < 60) return '心动';
+    if (v < 80) return '高涨'; if (v < 100) return '难耐'; return '色欲缠身';
+  }
+  function defaultSexLibrary() {
+    return {
+      lifetime: { events: 0, minutes: 0, orgasms: 0, squirt: 0, creampie: 0, breast: 0, anal: 0, hand: 0, sumata: 0, peak: 0, condoms: { '无套': 0, '有套': 0, '避孕药': 0 }, positions: {}, plays: {} },
+      development: { '口': 0, '乳': 0, '膣': 0, '肛': 0, '手': 0, '素股': 0, '潮吹': 0, '全身': 0 },
+      creampieDays: []
+    };
+  }
+  function normalizeSexLibrary(raw) {
+    var d = defaultSexLibrary();
+    if (!raw || typeof raw !== 'object') return d;
+    var L = raw.lifetime || {}, D = raw.development || {};
+    ['events', 'minutes', 'orgasms', 'squirt', 'creampie', 'breast', 'anal', 'hand', 'sumata', 'peak'].forEach(function (k) { d.lifetime[k] = Number(L[k]) || 0; });
+    ['无套', '有套', '避孕药'].forEach(function (k) { d.lifetime.condoms[k] = Number((L.condoms || {})[k]) || 0; });
+    d.lifetime.positions = (L.positions && typeof L.positions === 'object') ? L.positions : {};
+    d.lifetime.plays = (L.plays && typeof L.plays === 'object') ? L.plays : {};
+    Object.keys(d.development).forEach(function (k) { d.development[k] = Math.max(0, Math.min(100, Number(D[k]) || 0)); });
+    var cd = Array.isArray(raw.creampieDays) ? raw.creampieDays : [];
+    var seen = {};
+    cd.forEach(function (k) {
+      k = String(k || '');
+      if (/^\d{4}-\d{2}-\d{2}$/.test(k) && !seen[k]) { seen[k] = true; d.creampieDays.push(k); }
+    });
+    d.creampieDays.sort();
+    return d;
+  }
+  var sexLib = normalizeSexLibrary(load(LS.sex, defaultSexLibrary()));
+  function saveSexLib() { save(LS.sex, sexLib); }
+  function localDayKey(d) {
+    var dt = d ? new Date(d) : new Date();
+    var y = dt.getFullYear(), m = String(dt.getMonth() + 1).padStart(2, '0'), day = String(dt.getDate()).padStart(2, '0');
+    return y + '-' + m + '-' + day;
+  }
+  function recordCreampieDay(dayKey) {
+    if (!Array.isArray(sexLib.creampieDays)) sexLib.creampieDays = [];
+    var key = dayKey ? String(dayKey) : localDayKey();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) key = localDayKey();
+    var isNew = sexLib.creampieDays.indexOf(key) < 0;
+    if (isNew) { sexLib.creampieDays.push(key); sexLib.creampieDays.sort(); saveSexLib(); }
+    if (sexLib.creampieDays.length >= 20) {
+      var newly = unlockAchievement('no_pregnancy');
+      if (newly) {
+        addLog('ADULT', '隐藏成就解锁：你该不会是在期待先辈怀孕吧？ · 累计无套内射 ' + sexLib.creampieDays.length + ' 个不同日期（避孕药也计入）');
+        toast('「你该不会是在期待先辈怀孕吧？」——810 是恋爱喜剧，先輩不会怀孕');
+        try { renderSexLibrary(); } catch (e) {}
+      }
+    }
+    return { day: key, isNew: isNew, days: sexLib.creampieDays.length };
+  }
+  function newSexEvent() {
+    return { active: true, startedAt: Date.now(), round: 1, position: '正常位', play: '接吻', condom: '无套', climax: 0, squirt: 0, creampie: 0, breast: 0, anal: 0, hand: 0, sumata: 0, orgasms: 0, peak: 0, lastTickAt: Date.now() };
+  }
+  function renderSexPanel() {
+    var active = !!(stats.sex && stats.sex.active) && adultPackReady() && sexAllowedSetting();
+    var panel = $('#sexPanel');
+    document.body.classList.toggle('sex-theme', active);
+    if (panel) panel.style.display = active ? 'block' : 'none';
+    if (!active) return;
+    var sx = stats.sex;
+    var posEl = $('#sexPosition'); if (posEl) posEl.value = sx.position || '正常位';
+    var playEl = $('#sexPlay'); if (playEl) playEl.value = sx.play || '接吻';
+    var condEl = $('#sexCondom'); if (condEl) condEl.value = sx.condom || '无套';
+    var roundEl = $('#sexRound'); if (roundEl) roundEl.textContent = (sx.casual ? '意外缠绵 · ' : '') + '第 ' + (sx.round || 1) + ' 回合 · 高潮 ' + (sx.orgasms || 0) + ' 次';
+    var pct = Math.min(100, Math.round(sx.climax || 0));
+    var pctEl = $('#sexClimaxPct'); if (pctEl) pctEl.textContent = pct + '%';
+    var bar = $('#sexClimaxBar'); if (bar) bar.style.width = pct + '%';
+    var map = { sexSquirt: sx.squirt, sexCreampie: sx.creampie, sexBreast: sx.breast, sexAnal: sx.anal, sexHand: sx.hand, sexSumata: sx.sumata };
+    Object.keys(map).forEach(function (id) { var el = $('#' + id); if (el) el.textContent = String(Math.round(map[id] || 0)); });
+  }
+  function startSexEvent(opts) {
+    if (!sexAllowedSetting()) { toast('不可以色色！先輩把成人内容收起来了'); return false; }
+    if (!adultPackReady()) { toast(onboardingNeeded() ? '做爱内容尚未本地编译，请先完成首次引导' : '成人内容尚未施工：请在终端运行 map_sdk construct_now 即刻施工'); if (onboardingNeeded()) showOnboarding(); return false; }
+    if (stats.sex && stats.sex.active) { renderSexPanel(); return true; }
+    opts = opts || {};
+    stats.sex = newSexEvent();
+    stats.sex.casual = !!opts.casual;
+    stats.sex.placeName = opts.placeName || '';
+    if (stats.date) stats.date.active = false;
+    stats.lust = null;
+    stats.activity = '与后辈做爱';
+    stats.activityUntil = Date.now() + 30 * 60000;
+    stats.activitySetAt = Date.now();
+    stats.stateAt = Date.now();
+    save(LS.stats, stats);
+    try { if (localMap) syncSenpaiTo(localMap.current, { source: '与后辈做爱', label: opts.placeName || '与后辈做爱', follow: true, holdMs: 60 * 60000, reasonLabel: '与后辈做爱' }); } catch (e) {}
+    try { maybeAutoOutfit('做爱'); } catch (e) {}
+    renderSexPanel(); refreshStats(); renderSexLibrary();
+    addLog('SEX', (stats.sex.casual ? '意外缠绵开始 · ' + (stats.sex.placeName || '') + ' · 粉色主题' : '与后辈做爱开始 · 粉色主题'));
+    toast(stats.sex.casual ? '意外缠绵 · 粉色主题已开启' : '与后辈做爱 · 粉色主题已开启');
+    try { applyInteractionEffects({ energy: -2, trust: 1, possess: 3 }, '与后辈做爱'); } catch (e) {}
+    renderLustPanel(); renderMapCard();
+    addLog('ADULT', '本地编译成人内容包已启用 · ' + ((ADULT_PACK && ADULT_PACK.scenes) ? ADULT_PACK.scenes.length : 0) + ' 场景');
+    return true;
+  }
+  function sexStep() {
+    var sx = stats.sex; if (!sx || !sx.active) return;
+    var posEl = $('#sexPosition'); if (posEl) sx.position = posEl.value;
+    var playEl = $('#sexPlay'); if (playEl) sx.play = playEl.value;
+    var condEl = $('#sexCondom'); if (condEl) sx.condom = condEl.value;
+    var playBonus = { '接吻': 4, '爱抚': 6, '口交': 8, '手交': 6, '乳交': 7, '素股': 5, '肛交': 9, '玩具': 10, '言语羞辱': 5 };
+    var gain = 7 + (Number(stats.desire) || 0) * 0.14 + (playBonus[sx.play] || 5) + (sx.condom === '有套' ? -2 : 0) + Math.random() * 9;
+    if (sx.position === '骑乘位' || sx.position === '后背位') gain += 2;
+    sx.climax = Math.min(100, (sx.climax || 0) + gain);
+    sx.peak = Math.max(sx.peak || 0, sx.climax);
+    function rnd(a, b) { return Math.round(a + Math.random() * (b - a)); }
+    if (sx.play === '乳交') sx.breast += rnd(3, 10);
+    if (sx.play === '肛交') sx.anal += rnd(2, 8);
+    if (sx.play === '手交') sx.hand += rnd(3, 9);
+    if (sx.play === '素股') sx.sumata += rnd(2, 7);
+    if (sx.play === '玩具' && Math.random() < 0.5) sx.squirt += rnd(2, 8);
+    var climaxed = sx.climax >= 100;
+    if (climaxed) {
+      sx.orgasms = (sx.orgasms || 0) + 1;
+      sx.squirt += rnd(15, 45);
+      if (sx.play === '乳交') sx.breast += rnd(8, 18);
+      if (sx.play === '肛交') sx.anal += rnd(6, 15);
+      if (sx.play === '手交') sx.hand += rnd(8, 15);
+      if (sx.play === '素股') sx.sumata += rnd(6, 14);
+      var canCreampie = sx.condom !== '有套' && ['正常位', '后背位', '骑乘位', '侧卧位', '立位', '浴室'].indexOf(sx.position) >= 0 && ['乳交', '手交', '素股', '肛交'].indexOf(sx.play) < 0;
+      if (canCreampie) { sx.creampie += rnd(12, 35); recordCreampieDay(); }
+    }
+    sx.lastTickAt = Date.now();
+    if (climaxed) { sx.climax = 12; sx.round = (sx.round || 1) + 1; }
+    save(LS.stats, stats);
+    renderSexPanel();
+    if (climaxed) {
+      unlockAchievement('sex_orgasm'); if ((sx.squirt || 0) > 0) unlockAchievement('squirt'); if ((sx.creampie || 0) > 0) unlockAchievement('creampie');
+      toast('高潮了！累计 ' + (sx.orgasms || 1) + ' 次');
+      addLog('SEX', '高潮 #' + (sx.orgasms || 1) + ' · 潮吹 ' + Math.round(sx.squirt) + 'ml · 内射 ' + Math.round(sx.creampie) + 'ml');
+    }
+    addLog('SEX', '继续 · ' + sx.position + ' / ' + sx.play + ' / ' + sx.condom + ' · 高潮度 ' + Math.round(sx.climax) + '%');
+    refreshStats();
+  }
+  function finishSexEvent() {
+    var sx = stats.sex; if (!sx || !sx.active) return;
+    var mins = Math.max(1, Math.round((Date.now() - (sx.startedAt || Date.now())) / 60000));
+    var L = sexLib.lifetime, D = sexLib.development;
+    L.events = (L.events || 0) + 1;
+    L.minutes = (L.minutes || 0) + mins;
+    L.orgasms = (L.orgasms || 0) + (sx.orgasms || 0);
+    L.squirt = (L.squirt || 0) + (sx.squirt || 0);
+    L.creampie = (L.creampie || 0) + (sx.creampie || 0);
+    L.breast = (L.breast || 0) + (sx.breast || 0);
+    L.anal = (L.anal || 0) + (sx.anal || 0);
+    L.hand = (L.hand || 0) + (sx.hand || 0);
+    L.sumata = (L.sumata || 0) + (sx.sumata || 0);
+    L.peak = Math.max(L.peak || 0, sx.peak || 0);
+    L.condoms[sx.condom] = (L.condoms[sx.condom] || 0) + 1;
+    L.positions[sx.position] = (L.positions[sx.position] || 0) + 1;
+    L.plays[sx.play] = (L.plays[sx.play] || 0) + 1;
+    function dev(k, inc) { D[k] = Math.max(0, Math.min(100, (Number(D[k]) || 0) + inc)); }
+    dev('口', (sx.play === '口交' ? 8 : 2) + (sx.play === '接吻' ? 3 : 0));
+    dev('乳', (sx.breast || 0) / 5 + (sx.play === '乳交' ? 4 : 0));
+    dev('膣', (sx.creampie || 0) / 6 + (sx.orgasms || 0) * 3);
+    dev('肛', (sx.anal || 0) / 4 + (sx.play === '肛交' ? 5 : 0));
+    dev('手', (sx.hand || 0) / 4 + (sx.play === '手交' ? 4 : 0));
+    dev('素股', (sx.sumata || 0) / 3 + (sx.play === '素股' ? 4 : 0));
+    dev('潮吹', (sx.squirt || 0) / 3 + (sx.orgasms || 0) * 2);
+    dev('全身', (sx.round || 1) * 2 + (sx.orgasms || 0));
+    saveSexLib();
+    unlockAchievement('sex_first');
+    if (sx.casual) {
+      addFavor(600);
+      if (!Array.isArray(settings.memories)) settings.memories = [];
+      var cm = '与先輩发生了意外缠绵（' + (sx.placeName || '私密地点') + '）';
+      if (settings.memories.indexOf(cm) < 0) { settings.memories.push(cm); if (settings.memories.length > 30) settings.memories.shift(); save(LS.set, settings); }
+    }
+    stats.sex = null;
+    setSenpaiActivity('靠在後辈怀里休息');
+    save(LS.stats, stats);
+    try { applyInteractionEffects({ energy: -12, trust: 4, possess: 6 }, '结束做爱事件'); } catch (e) {}
+    renderSexPanel(); refreshStats(); renderSexLibrary();
+    addLog('SEX', '结束 · ' + sx.position + ' / ' + sx.play + ' · 已计入总做爱记录');
+    toast('这次结束了：已计入总做爱记录与身体开发度');
+  }
+  function renderSexLibrary() {
+    var box = $('#sexLibStats'), devBox = $('#sexLibDev');
+    if (!box && !devBox) return;
+    if (!sexAllowedSetting()) {
+      if (box) box.textContent = '当前为「不可以色色！」，成人记录已隐藏。';
+      if (devBox) devBox.innerHTML = '';
+      return;
+    }
+    var L = sexLib.lifetime || {}, D = sexLib.development || {};
+    if (box) {
+      box.textContent = '次数 ' + (L.events || 0) + ' · 总时长 ' + (L.minutes || 0) + ' 分 · 高潮 ' + (L.orgasms || 0) + ' 次 · 潮吹 ' + Math.round(L.squirt || 0) + 'ml · 被内射 ' + Math.round(L.creampie || 0) + 'ml · 乳交 ' + Math.round(L.breast || 0) + 'ml · 肛交 ' + Math.round(L.anal || 0) + 'ml · 手交 ' + Math.round(L.hand || 0) + 'ml · 素股 ' + Math.round(L.sumata || 0) + 'ml' + (((stats.achievements || {})['no_pregnancy']) ? ' · 无套内射日数 ' + ((sexLib.creampieDays || []).length) + '（你该不会是在期待先辈怀孕吧？）' : '');
+    }
+    if (devBox) {
+      devBox.innerHTML = '';
+      ['口', '乳', '膣', '肛', '手', '素股', '潮吹', '全身'].forEach(function (k) {
+        var v = Math.round(D[k] || 0);
+        var row = document.createElement('div'); row.className = 'sex-dev-row';
+        row.innerHTML = '<span>' + k + '开发度</span><div class="sex-dev-bar"><i style="width:' + v + '%"></i></div><b>' + v + '%</b>';
+        devBox.appendChild(row);
+      });
+    }
+  }
+  function resetSexLibrary() {
+    sexLib = defaultSexLibrary(); saveSexLib(); renderSexLibrary();
+    addLog('SEX', '清空总做爱记录'); toast('总做爱记录已清空');
+  }
+  function senpaiStateBlock() {
+    var st = relationStage();
+    return '\n【先輩实时状态（由 810 系统根据实况独立更新，不要念出数值或自行改写）】\n' +
+      '- ♡ 好感度：' + formatFavor() + '（' + st.name + ' · ' + favorStage().name + '）\n' +
+      '- 心情：' + Math.round(stats.mood) + ' / 100（' + moodLabel(stats.mood) + '）\n' +
+      '- ☥ 性欲：' + Math.round(stats.desire) + ' / 100（' + desireLabel(stats.desire) + '）\n' +
+      '- 精力：' + Math.round(stats.energy || 0) + ' / 100（' + energyLabel(stats.energy) + '） · 信赖：' + Math.round(stats.trust || 0) + ' / 100（' + trustLabel(stats.trust) + '） · 占有欲：' + Math.round(stats.possess || 0) + ' / 100（' + possessLabel(stats.possess) + '）\n' +
+      '- 路线：' + routeLabel() + ' · 今日训话 ' + stats.talk + ' 回 · 今日の草 ' + stats.kusa + ' · 最近互动：' + ((stats.lastEffects && stats.lastEffects.parts) ? stats.lastEffects.source + '（' + stats.lastEffects.parts.join('、') + '）' : '暂无') + '\n' +
+      '- 先輩最近自主行动：' + ((stats.lastAutoAction && stats.lastAutoAction.text) ? ('【' + stats.lastAutoAction.activity + '】' + stats.lastAutoAction.label + ' · ' + stats.lastAutoAction.text + '（' + (stats.lastAutoAction.parts || []).join('、') + '）') : '还没有记录') + '\n' +
+      '- 正在做的事：' + activityDisplayName(stats.activity) + (stats.sex && stats.sex.active ? '（' + (stats.sex.casual ? '意外缠绵 · ' : '') + '第 ' + (stats.sex.round || 1) + ' 回合，高潮度 ' + Math.round(stats.sex.climax || 0) + '%）' : '') + '\n' +
+      '- 当前地点：' + (localMap && mapCurrent() ? mapCurrent().name : '未知') + (stats.date && stats.date.active ? '（约会中 · 意外缠绵条件：' + (casualIntimacyCheck().available ? '满足' : '未满足') + '）' : '') + '\n' +
+      '- 地图同步：' + mapSyncSummary() + '\n' +
+      '- 先輩服装（头像即衣服）：' + outfitFullName(currentAvatarId()) + '（' + ((outfitDefOf(currentAvatarId()) || {}).desc || '') + ' · 每分钟 ' + outfitPassiveText(currentAvatarId()) + ' · ' + outfitModsText(currentAvatarId()) + ' · 自动换装：' + (settings.outfitAuto === false ? '关闭' : '开启') + '）\n' +
+      (stats.lastOutfit && stats.lastOutfit.name ? '- 最近换装：' + stats.lastOutfit.name + '（' + (stats.lastOutfit.source || '换装') + '）\n' : '') +
+      '- 天气与时段：' + weatherFor().summary + '（' + weatherFor().desc + '）\n' +
+      (stats.lastGift ? '- 最近收到的礼物：' + stats.lastGift.name + '（' + (stats.lastGift.love ? '非常喜欢' : stats.lastGift.dislike ? '有点为难' : '收下了') + '）\n' : '') +
+      (stats.lust && stats.lust.phase ? '- 色欲状态：' + lustPhaseTitle(stats.lust.phase) + '\n' : '') +
+      (stats.lastLocationEvent ? '- 最近地点事件：' + stats.lastLocationEvent + '\n' : '') +
+      (stats.lastStory ? '- 最近剧情：' + stats.lastStory.title + '（' + String(stats.lastStory.text || '').slice(0, 50) + '）\n' : '') +
+      '- 表现提示：心情好时更元气，低落时更安静；性欲高时更容易暧昧、主动或吃醋；不会拒绝后辈的肢体接触，但未恋爱且未知音时会因伦理克制不出手、性欲反而升得更多；性欲满 100 后进入色欲缠身。\n';
+  }
+  function chooseNextActivity(exclude) {
+    var desire = Number(stats.desire) || 0, mood = Number(stats.mood) || 0, rel = relationStage().id, intimate = (rel === 'lover' || rel === 'zhiyin'), pool = [];
+    function add(name, w) { if (w > 0 && name !== exclude) pool.push({ name: name, w: w }); }
+    add('喝红茶', 2); add('打音游', 2); add('健身', 1.5); add('调试服务器', 1.3); add('3D打印小物件', 1); add('吃拉面', 1.2); add('晒太阳', 1); add('看手机', 1); add('整理房间', 0.8); add('听音乐', 1); add('在街机厅排队', 0.8); add('给后辈挑礼物', 1);
+    add('胡思乱想', 1 + (desire > 50 ? 2 : 0) + (mood < 45 ? 2 : 0));
+    add('盯着后辈', intimate ? 2.5 : rel === 'eligible' ? 1.8 : 0.8);
+    add('被后辈摸头', intimate ? 1.8 : 0.9);
+    add('与后辈拥抱', intimate ? 1.8 : 0.6);
+    add('和后辈泡温泉', intimate ? 1.2 : 0.5);
+    add('0721', desire > 55 ? (desire - 50) * 0.12 : 0);
+    if (canIntimacy() && desire >= 65) add('与后辈做爱', 0.35 + (desire - 65) * 0.025);
+    if (!pool.length) return '喝红茶';
+    var total = 0; pool.forEach(function (p) { total += p.w; });
+    var r = Math.random() * total, acc = 0;
+    for (var i = 0; i < pool.length; i++) { acc += pool[i].w; if (r <= acc) return pool[i].name; }
+    return pool[0].name;
+  }
+  function pickSenpaiActivity(exclude) { return chooseNextActivity(exclude); }
+  function setSenpaiActivity(a) {
+    if (!a) return;
+    if (stats.ongoing && stats.ongoing.endsAt > Date.now()) return;
+    if (a === '与后辈做爱') {
+      if (canIntimacy() && startSexEvent()) return;
+      a = '胡思乱想';
+    }
+    var def = ACTIVITY_DEFS[a] || ACTIVITY_DEFS['喝红茶'];
+    if (stats.activity !== a) { stats.activity = a; addLog('STATE', '先輩正在做：' + activityDisplayName(a)); }
+    stats.activitySetAt = Date.now();
+    var dur = def.dur || [5, 15];
+    stats.activityUntil = Date.now() + (dur[0] + Math.random() * (dur[1] - dur[0])) * 60000;
+    save(LS.stats, stats);
+    try {
+      if (localMap) {
+        var venue = venueForActivity(a);
+        if (venue) {
+          var hold = Math.max(12 * 60000, ((Number(stats.activityUntil) || Date.now()) - Date.now()) + 5 * 60000);
+          syncSenpaiTo(venue.id, { source: '先輩活动·' + activityDisplayName(a), label: a, holdMs: hold, follow: venue.id === localMap.current, reasonLabel: a });
+        } else if (stats.senpaiSync && String(stats.senpaiSync.source || '').indexOf('先輩活动') === 0) {
+          clearSenpaiSync();
+        }
+      }
+    } catch (e) {}
+    try { maybeAutoOutfit('先輩活动'); } catch (e) {}
+    refreshStats();
+  }
+  function endSenpaiActivity(prev) {
+    var def = ACTIVITY_DEFS[prev];
+    if (!def) return;
+    if (def.endDesire) stats.desire = clampDesire(stats.desire + def.endDesire);
+    if (def.endMood) stats.mood = clampState(stats.mood + def.endMood);
+    if (prev === '0721') addLog('STATE', '0721 结束：性欲回落');
+  }
+  var ACTION_DURATION_MIN = {
+    pat: 5, hand: 8, hug: 8, lean: 8, arcade: 20, tea: 8, onsen: 30,
+    touch_chest: 6, touch_hip: 6, touch_thigh: 6, touch_crotch: 6,
+    home_tea: 12, home_game: 20, home_3d: 15, home_rest: 10,
+    arcade_rhythm: 25, arcade_claw: 12, arcade_drink: 10,
+    park_walk: 20, park_stars: 15, park_hug: 10,
+    cafe_tea: 12, cafe_cake: 10, cafe_chat: 20,
+    hotel_rest: 20, hotel_date: 30, hotel_sex: 0,
+    rest_clean: 5, rest_0721: 10,
+    onsen_soak: 30, onsen_wash: 20, onsen_milk: 8,
+    street_walk: 20, street_snack: 10, street_hand: 15,
+    def_walk: 15, def_sit: 10, date: 45,
+    movie: 30, cook: 20, massage: 10, lap: 15
+  };
+  function durationForAction(id) { var d = ACTION_DURATION_MIN[id]; return (typeof d === 'number') ? d : 8; }
+  function perMinForAction(id, a) {
+    var g = {
+      pat: { mood: 1.0, desire: 0.4, trust: 0.5, energy: 0.2 },
+      hand: { mood: 0.7, desire: 0.7, trust: 0.4, possess: 0.3 },
+      hug: { mood: 0.7, desire: 0.8, trust: 0.4, possess: 0.4 },
+      lean: { mood: 0.6, desire: 0.7, trust: 0.4, possess: 0.3 },
+      arcade: { mood: 0.9, trust: 0.4, energy: -0.4, desire: 0.1 },
+      tea: { mood: 0.8, energy: 0.5, trust: 0.3 },
+      onsen: { mood: 0.8, desire: 0.5, energy: 1.0, trust: 0.3 },
+      movie: { mood: 0.8, desire: 0.3, trust: 0.5, energy: 0.1 },
+      cook: { mood: 0.7, energy: 0.4, trust: 0.5, possess: 0.1 },
+      massage: { mood: 0.8, energy: 0.3, trust: 0.6, possess: 0.2 },
+      lap: { mood: 0.9, desire: 0.5, trust: 0.5, possess: 0.3 }
+    };
+    if (g[id]) return g[id];
+    if (id.indexOf('touch_') === 0) return { mood: 0.3, desire: 1.0, possess: 0.5, energy: -0.2 };
+    var out = { mood: 0, desire: 0, favor: 0, energy: 0.2, trust: 0.3, possess: 0.1 };
+    if (a) {
+      out.mood += (Number(a.mood) || 0) * 0.16;
+      out.desire += (Number(a.desire) || 0) * 0.14;
+      if (a.favor) out.favor += Number(a.favor) * 0.1;
+    }
+    if (/^hotel_/.test(id || '')) { out.possess += 0.4; out.desire += 0.4; out.energy -= 0.1; }
+    if (/^onsen/.test(id || '') || /onsen_milk/.test(id || '')) out.energy += 0.6;
+    if (/^arcade/.test(id || '')) out.energy -= 0.3;
+    if (/^rest_/.test(id || '')) { out.energy += 0.3; out.trust += 0.2; }
+    if (/^park_/.test(id || '')) out.trust += 0.3;
+    if (/^cafe_|^home_tea/.test(id || '')) out.energy += 0.3;
+    if (/^street_/.test(id || '')) out.trust += 0.2;
+    return out;
+  }
+  function renderOngoingCard() {
+    var card = $('#ongoingCard'); if (!card) return;
+    var og = stats.ongoing;
+    if (!og || !og.endsAt) { card.style.display = 'none'; return; }
+    card.style.display = 'block';
+    var now = Date.now(), total = Math.max(1000, og.endsAt - og.startedAt), left = Math.max(0, og.endsAt - now);
+    var pct = Math.max(0, Math.min(100, Math.round((now - og.startedAt) / total * 100)));
+    var title = $('#ongoingTitle'); if (title) title.textContent = og.label + ' · ' + og.activity;
+    var remain = $('#ongoingRemain'); if (remain) remain.textContent = left > 0 ? ('剩余 ' + Math.ceil(left / 60000) + ' 分钟 / 共 ' + og.durationMin + ' 分') : '即将完成';
+    var desc = $('#ongoingDesc'); if (desc) desc.textContent = '活动中：' + og.label + '（' + (og.source || '互动') + '）· 每分钟持续影响：' + (og.perMinText || '数值微调') + ' · 已进行 ' + pct + '%' + (og.lastMilestone ? ' · 里程碑 ' + og.lastMilestone.percent + '%：' + og.lastMilestone.text : '');
+    var bar = $('#ongoingBar'); if (bar) bar.style.width = pct + '%';
+  }
+  function applyOngoingMins(og, mins) {
+    if (!og || !og.perMin || mins <= 0) return [];
+    var p = og.perMin, parts = [];
+    if (p.mood) { var dm = p.mood * mins; stats.mood = clampState((Number(stats.mood) || 0) + dm); parts.push('心情 ' + fmtDelta(dm)); }
+    if (p.desire) { var dd = p.desire * mins; stats.desire = clampDesire((Number(stats.desire) || 0) + dd); parts.push('性欲 ' + fmtDelta(dd)); }
+    if (p.favor > 0) { var df = p.favor * mins; addFavor(df); parts.push('好感 +' + df.toFixed(1)); }
+    if (p.energy) { var de = p.energy * mins; stats.energy = Math.max(0, Math.min(100, (Number(stats.energy) || 0) + de)); parts.push('精力 ' + fmtDelta(de)); }
+    if (p.trust) { var dt = p.trust * mins; stats.trust = Math.max(0, Math.min(100, (Number(stats.trust) || 0) + dt)); parts.push('信赖 ' + fmtDelta(dt)); }
+    if (p.possess) { var dp = p.possess * mins; stats.possess = Math.max(0, Math.min(100, (Number(stats.possess) || 0) + dp)); parts.push('占有欲 ' + fmtDelta(dp)); }
+    return parts;
+  }
+  var MID_LINES = {
+    '喝红茶': '【轻轻吹了吹杯口的热气】……後輩と飲む紅茶は、やっぱり特別だね。 （時間がゆっくり流れる。）',
+    '打音游': '【手指跟着节拍轻轻敲桌面】……この曲、後輩と一緒だと調子がいい。 （もう少し続けよう。）',
+    '泡温泉': '【把毛巾搭在额头上，长出一口气】……ふぅ、いい湯だな。 （後輩と入ると温まる。）',
+    '看电影': '【借着银幕的光偷偷看向后辈】……やっぱり、後輩の方が気になる。 （この時間が続けばいい。）',
+    '一起做饭': '【尝了一口锅里的汤，眼睛弯起来】……いい味。後輩と作ると楽しいな。 （もっと作りたくなる。）',
+    '被后辈揉肩': '【肩膀彻底放松下来】……後輩、そこ上手だね。 （もう少し続けてほしい。）',
+    '膝枕': '【侧过脸，把脸颊贴在后辈腿上】……ここ、落ち着く。 （眠くなってきた。）',
+    '一起打音游': '【屏幕上的连击数不断上升】……後輩、負けないからね。 （楽しい。）',
+    '__default': '【安静地享受着和後辈一起的时间】……こういう時間、好きだな。 （もっと続けばいい。）'
+  };
+  function fireOngoingMilestone(og, ms) {
+    if (!og) return;
+    if (!og.milestones || typeof og.milestones !== 'object') og.milestones = {};
+    if (og.milestones[ms]) return;
+    og.milestones[ms] = true;
+    var line = MID_LINES[og.activity] || MID_LINES.__default;
+    stats.mood = clampState((Number(stats.mood) || 0) + 1);
+    stats.trust = Math.max(0, Math.min(100, (Number(stats.trust) || 0) + 1));
+    stats.energy = Math.max(0, Math.min(100, (Number(stats.energy) || 0) + 0.5));
+    og.lastMilestone = { percent: ms, text: line, at: Date.now() };
+    stats.lastMilestone = { label: og.label, activity: og.activity, percent: ms, text: line, at: Date.now() };
+    addLog('ONGOING', '活动里程碑 ' + ms + '%：' + og.label + ' · ' + line + ' · 心情 +1 / 信赖 +1 / 精力 +0.5');
+    try { toast(og.label + ' ' + ms + '% · ' + line.slice(0, 26)); } catch (e) {}
+    save(LS.stats, stats);
+  }
+  function startOngoingActivity(opts) {
+    if (!modelConnected()) { requireModelConnected(); return null; }
+    opts = opts || {};
+    var dur = Number(opts.durationMin);
+    if (!(dur > 0)) dur = durationForAction(opts.id);
+    if (!(dur > 0)) return null;
+    if (stats.ongoing) { try { completeOngoingActivity(stats.ongoing, true); } catch (e) {} }
+    var now = Date.now();
+    var perMin = opts.perMin || perMinForAction(opts.id, opts.action);
+    var pmText = [];
+    function fmtPer(n) { n = Number(n) || 0; return (n > 0 ? '+' : '') + n.toFixed(1); }
+    if (perMin.mood) pmText.push('心情 ' + fmtPer(perMin.mood));
+    if (perMin.desire) pmText.push('性欲 ' + fmtPer(perMin.desire));
+    if (perMin.favor) pmText.push('好感 ' + fmtPer(perMin.favor));
+    if (perMin.energy) pmText.push('精力 ' + fmtPer(perMin.energy));
+    if (perMin.trust) pmText.push('信赖 ' + fmtPer(perMin.trust));
+    if (perMin.possess) pmText.push('占有欲 ' + fmtPer(perMin.possess));
+    stats.ongoing = { id: opts.id || 'activity', label: opts.label || opts.activity || '活动', activity: opts.activity || opts.label || '活动', source: opts.source || '互动', startedAt: now, endsAt: now + dur * 60000, durationMin: dur, perMin: perMin, perMinText: pmText.join(' / '), tickAt: now, milestones: {} };
+    stats.activity = stats.ongoing.activity;
+    stats.activityUntil = stats.ongoing.endsAt;
+    stats.activitySetAt = now;
+    stats.stateAt = now;
+    save(LS.stats, stats);
+    try {
+      var src = opts.source || '互动';
+      var hold = (Number(dur) || 30) * 60000 + 10 * 60000;
+      if (src === '约会' || src === '地点行动') {
+        syncSenpaiTo(localMap.current, { source: src + '·' + (opts.label || opts.activity || ''), label: opts.label || opts.activity || '', holdMs: hold, follow: true, reasonLabel: opts.activity || src });
+      } else if (src === '一般行动') {
+        syncActionVenue(opts.id, opts.activity, { label: opts.label || opts.activity || '', source: '一般行动·' + (opts.label || opts.activity || opts.id), holdMs: hold });
+      } else if (src === '先輩邀请') {
+        syncActivityVenue(opts.activity, { label: opts.label || opts.activity || '', source: '先輩邀请·' + (opts.label || opts.activity || ''), holdMs: hold });
+      } else {
+        syncActionVenue(opts.id, opts.activity, { label: opts.label || opts.activity || opts.id, source: src + '·' + (opts.label || opts.activity || opts.id), holdMs: hold });
+      }
+    } catch (e) {}
+    try { maybeAutoOutfit(src || '活动'); } catch (e) {}
+    addLog('ONGOING', '开始持续活动：' + stats.ongoing.label + ' · ' + dur + ' 分钟 · 每分钟 ' + stats.ongoing.perMinText);
+    try { unlockAchievement('ongoing_first'); } catch (e) {}
+    renderOngoingCard(); refreshStats();
+    return stats.ongoing;
+  }
+  function completeOngoingActivity(og, silent) {
+    if (!og || !stats.ongoing || stats.ongoing !== og) return;
+    stats.ongoing = null;
+    addFavor(1);
+    stats.trust = Math.max(0, Math.min(100, (Number(stats.trust) || 0) + 1));
+    stats.ongoingDoneCount = (Number(stats.ongoingDoneCount) || 0) + 1;
+    stats.ongoingTotalMin = Number(stats.ongoingTotalMin || 0) + (Number(og.durationMin) || 0);
+    stats.lastOngoingDone = { label: og.label, activity: og.activity, minutes: og.durationMin, at: Date.now(), totalCount: stats.ongoingDoneCount, totalMin: stats.ongoingTotalMin };
+    if (stats.ongoingDoneCount >= 10) { try { unlockAchievement('ongoing_10'); } catch (e) {} }
+    if (stats.ongoingTotalMin >= 300) { try { unlockAchievement('ongoing_300'); } catch (e) {} }
+    addLog('ONGOING', '持续活动完成：' + og.label + ' · ' + og.durationMin + ' 分钟 · 完成奖励 信赖 +1 / 好感 +1');
+    if (!silent) { try { toast('活动完成：' + og.label + '（' + og.durationMin + ' 分钟）'); } catch (e) {} }
+    save(LS.stats, stats);
+    renderOngoingCard(); refreshStats();
+    if (!silent) { try { setSenpaiActivity('喝红茶'); } catch (e) {} }
+  }
+  function tickOngoingActivity(now) {
+    var og = stats.ongoing; if (!og || !og.endsAt) return null;
+    now = now || Date.now();
+    var last = Number(og.tickAt) || og.startedAt || now;
+    if (now <= last) { renderOngoingCard(); return null; }
+    var ended = now >= og.endsAt;
+    var upto = ended ? og.endsAt : now;
+    var mins = (upto - last) / 60000;
+    var parts = applyOngoingMins(og, mins);
+    var totalSpan = Math.max(1000, og.endsAt - og.startedAt);
+    var pctNow = Math.min(100, Math.floor((upto - og.startedAt) / totalSpan * 100));
+    [25, 50, 75].forEach(function (ms) { if (pctNow >= ms && !(og.milestones && og.milestones[ms])) fireOngoingMilestone(og, ms); });
+    og.tickAt = upto;
+    stats.lastOngoingTick = { label: og.label, minutes: Number(mins.toFixed(2)), parts: parts, at: Date.now() };
+    if (ended) {
+      completeOngoingActivity(og, false);
+    } else {
+      save(LS.stats, stats);
+      addLog('ONGOING', '持续活动进行中：' + og.label + ' · +' + mins.toFixed(1) + ' 分 · ' + parts.join(' · '));
+      renderOngoingCard(); refreshStats();
+    }
+    return stats.lastOngoingTick;
+  }
+  function endOngoingActivityEarly() {
+    var og = stats.ongoing; if (!og) return null;
+    tickOngoingActivity(Date.now());
+    if (stats.ongoing) {
+      var rec = stats.ongoing;
+      stats.ongoing = null;
+      addFavor(1); stats.trust = Math.max(0, Math.min(100, (Number(stats.trust) || 0) + 1));
+      stats.lastOngoingDone = { label: rec.label, activity: rec.activity, minutes: Number(Math.min(rec.durationMin, Math.max(0, (Date.now() - rec.startedAt) / 60000)).toFixed(1)), at: Date.now(), early: true };
+      addLog('ONGOING', '提前结束活动：' + rec.label + '（已进行 ' + stats.lastOngoingDone.minutes + ' 分钟）');
+      save(LS.stats, stats); renderOngoingCard(); refreshStats();
+      try { setSenpaiActivity('喝红茶'); } catch (e) {}
+      try { toast('已提前结束：' + rec.label); } catch (e) {}
+    }
+    return stats.lastOngoingDone || null;
+  }
+  var AUTO_ACTIONS = {
+    '喝红茶': [
+      { label: '自己续了一杯红茶', text: '【端起茶壶给自己的杯子续满】……後輩が来るまで、もう一杯。（今天这壶红茶泡得不错。）', effects: { mood: 3, energy: 2, trust: 1 } },
+      { label: '给后辈留了茶', text: '【把另一只干净的茶杯摆在对面】……後輩の分も。 （早く来ないかな。）', effects: { mood: 2, trust: 2, possess: 1 } }
+    ],
+    '打音游': [
+      { label: '自己刷了一局高分', text: '【手指在机台上飞快敲击】……この曲、後輩に見せたいな。 （手有点热，但很爽。）', effects: { mood: 4, energy: -3, desire: 1 } },
+      { label: '偷偷练了新曲', text: '【戴着耳机小声哼着节拍】後輩と対戦する前に、練習しておかないと。 （不想输。）', effects: { mood: 2, energy: -2, trust: 1 } }
+    ],
+    '健身': [
+      { label: '做完了一组训练', text: '【擦掉额角的汗，把毛巾搭在肩上】……後輩も一緒に鍛える？ （体力还是得保持好。）', effects: { mood: 4, energy: -4, possess: 1 }, chat: { jp: '……後輩、今度一緒に鍛えようね。', zh: '……后辈，下次一起锻炼吧。' } },
+      { label: '拉伸放松', text: '【慢慢伸展手臂和肩膀】ふぅ……疲れたけど、気持ちいい。 （身体轻了不少。）', effects: { mood: 2, energy: 3, trust: 1 } }
+    ],
+    '调试服务器': [
+      { label: '修好了一个服务', text: '【敲下最后一行命令，看着终端里亮起的 OK】……やっと動いた。 （後輩に自慢しようかな。）', effects: { mood: 4, energy: -3, trust: 1 } },
+      { label: '重启了服务器', text: '【盯着机柜的指示灯，按下重启键】……頼むぞ。 （今晚还得靠它跑数据。）', effects: { mood: -1, energy: -2, trust: 1 } }
+    ],
+    '3D打印小物件': [
+      { label: '检查打印喷头', text: '【凑近打印机观察正在成型的零件】……層がきれいに出てる。 （後輩にあげるやつ、完成が楽しみ。）', effects: { mood: 3, energy: -1, trust: 1 } },
+      { label: '换了新耗材', text: '【换上一卷新的金色耗材】次はこれで何を作ろうかな。 （後輩の部屋に置けるものがいいな。）', effects: { mood: 2, energy: -1, possess: 1 } }
+    ],
+    '吃拉面': [
+      { label: '埋头吃拉面', text: '【吸溜吸溜地吃着拉面，眼睛眯起来】……うまい。 （湯まで飲みたい。）', effects: { mood: 5, energy: 5, desire: 1 } },
+      { label: '给后辈加了个蛋', text: '【把自己碗里的溏心蛋夹到旁边的空碗里】後輩の分、取っておくね。 （一起吃会更香。）', effects: { mood: 3, trust: 2, possess: 1 } }
+    ],
+    '晒太阳': [
+      { label: '在阳光里伸懒腰', text: '【眯着眼睛仰起脸晒太阳】……あったかい。 （眠くなってきた。）', effects: { mood: 4, energy: 4, desire: 1 } },
+      { label: '打了个小盹', text: '【靠着椅背轻轻打了个哈欠】……少しだけ。 （後輩が来たら起こしてね。）', effects: { mood: 2, energy: 5, trust: 1 } }
+    ],
+    '看手机': [
+      { label: '刷了会儿手机', text: '【低头划着手机屏幕】……後輩、何か面白いことないかな。 （ニュースより後輩の顔が見たい。）', effects: { mood: 1, energy: 1, possess: 1 }, chat: { jp: '……後輩、今何してる？', zh: '……后辈，现在在做什么？' } },
+      { label: '给后辈发了条消息', text: '【盯着对话框看了一会儿，又删掉重打】……なんて送ればいいんだろう。 （既読つくかな。）', effects: { mood: 2, trust: 1, possess: 2 }, chat: { jp: '……後輩、元気してる？', zh: '……后辈，还好吗？' } }
+    ],
+    '整理房间': [
+      { label: '整理了桌面', text: '【把散落的书和线材收进盒子里】……これで少し綺麗になった。 （後輩が来ても恥ずかしくない。）', effects: { mood: 2, energy: -2, trust: 1 } },
+      { label: '把椅子摆正', text: '【把两把椅子拉近了一点】……後輩が座る場所、確保しておかないと。 （ふふ。）', effects: { mood: 2, trust: 1, possess: 2 } }
+    ],
+    '听音乐': [
+      { label: '跟着音乐哼歌', text: '【戴着耳机轻轻晃着手指打拍子】……この曲、後輩にも聴かせたいな。 （気分が上がる。）', effects: { mood: 4, energy: 1, desire: 1 } },
+      { label: '把歌单收藏起来', text: '【在播放器上点了收藏】後輩と一緒に聴く用のリスト。 （増やしておこう。）', effects: { mood: 2, trust: 2, possess: 1 } }
+    ],
+    '在街机厅排队': [
+      { label: '排队时观察机台', text: '【站在队伍里探头看前面的人打音游】……あの人のリズム、参考になる。 （早く順番来ないかな。）', effects: { mood: 2, energy: -1, desire: 1 } },
+      { label: '买了杯饮料', text: '【捧着刚买的饮料回到队伍里】……後輩が来たら、これ半分こしよう。 （まだ来ないかな。）', effects: { mood: 2, energy: 2, trust: 1 } }
+    ],
+    '给后辈挑礼物': [
+      { label: '认真挑着礼物', text: '【拿起一个小挂件对着灯光看】……これ、後輩に似合うかな。 （喜んでくれるといいけど。）', effects: { mood: 3, trust: 2, possess: 2 }, chat: { jp: '……後輩、今度ちょっとしたものをあげるね。', zh: '……后辈，下次送你个小东西。' } },
+      { label: '偷偷把礼物包好', text: '【把挑好的礼物放进袋子里藏到身后】……内緒だよ。 （びっくりさせたいな。）', effects: { mood: 2, trust: 1, possess: 2 } }
+    ],
+    '胡思乱想': [
+      { label: '开始胡思乱想', text: '【抱着抱枕在沙发上滚了一圈】……後輩のことばかり考えてしまう。 （顔が熱い。）', effects: { mood: 1, desire: 5, possess: 2 } },
+      { label: '想起和后辈的事', text: '【望着天花板发呆，嘴角慢慢翘起来】……あの時の後輩、可愛かったな。 （もっと一緒にいたい。）', effects: { mood: 3, desire: 3, trust: 2, possess: 1 }, chat: { jp: '……後輩、今ちょっと顔が見たいな。', zh: '……后辈，现在有点想见你。' } }
+    ],
+    '0721': [
+      { label: '自己解决了一次', text: '【锁上房门，把被子拉到肩上】……っ、後輩のこと考えてた。 （はぁ、少し落ち着いた。）', effects: { mood: 3, desire: -18, energy: -4, possess: 1 } },
+      { label: '偷偷收拾好现场', text: '【红着脸把纸巾丢进垃圾桶，打开窗户通风】……誰にも見られてないよね。 （後輩にばれませんように。）', effects: { mood: 1, desire: -8, energy: -2 } }
+    ],
+    '被后辈摸头': [
+      { label: '偷偷回味摸头', text: '【抬手摸了摸自己的头顶】……まだ、後輩の手の温かさが残ってる。 （もう一回してほしいな。）', effects: { mood: 4, trust: 2, desire: 2, possess: 1 } }
+    ],
+    '与后辈牵手': [
+      { label: '看着被牵过的手', text: '【低头看着自己的手指，轻轻握了握】……後輩の手、温かかったな。 （もう離したくない。）', effects: { mood: 3, trust: 2, possess: 2, desire: 2 } }
+    ],
+    '靠着后辈': [
+      { label: '回忆靠肩的感觉', text: '【不知不觉把肩膀往旁边偏了一下】……ここに後輩がいたらな。 （まだ肩の感覚が残ってる。）', effects: { mood: 3, trust: 2, possess: 2 } }
+    ],
+    '被后辈触碰': [
+      { label: '红着脸按住被碰过的地方', text: '【轻轻按住自己的手臂，耳根发热】……後輩の手、急に来るんだから。 （心臓がうるさい。）', effects: { mood: 2, desire: 6, possess: 2 } }
+    ],
+    '与后辈拥抱': [
+      { label: '抱紧手臂回味拥抱', text: '【抱着自己的手臂，把脸埋进去】……あったかかった。 （もう少し抱きしめられていたかった。）', effects: { mood: 3, trust: 2, desire: 3, possess: 2 } }
+    ],
+    '和后辈泡温泉': [
+      { label: '在温泉里放松', text: '【把头发挽起，靠在池边吐了口气】……ふぅ、極楽。 （後輩と入ると余計に温まる。）', effects: { mood: 3, energy: 6, desire: 3, trust: 1 } }
+    ],
+    '与后辈做爱': [
+      { label: '主动贴近后辈', text: '【主动环住后辈的脖子，呼吸有点乱】……後輩、もっと。 （もう自分から止まれない。）', effects: { mood: 2, desire: 6, possess: 2 } }
+    ],
+    '约会': [
+      { label: '偷偷看后辈的侧脸', text: '【并肩走着，悄悄侧头看后辈】……今日の後輩、いつもよりかっこいい。 （もっと一緒にいたい。）', effects: { mood: 4, trust: 2, possess: 2, desire: 2 }, chat: { jp: '……後輩、今日は楽しいね。', zh: '……后辈，今天真的很开心。' } }
+    ],
+    '送后辈回家': [
+      { label: '在路口停下脚步', text: '【站在路灯下朝后辈挥手】……気をつけて帰ってね。 （まだ後ろ姿を見ていたい。）', effects: { mood: 2, trust: 3, possess: 2 } }
+    ],
+    '靠在後辈怀里休息': [
+      { label: '在后辈怀里蹭了蹭', text: '【闭着眼睛往後辈怀里靠得更近】……ここ、落ち着く。 （このままずっと。）', effects: { mood: 4, energy: 4, trust: 3, desire: 2, possess: 2 } }
+    ],
+    '盯着后辈': [
+      { label: '一直盯着后辈看', text: '【托着腮目不转睛地看着后辈】……後輩、ずっと見てても飽きないな。 （视线移不开。）', effects: { mood: 3, desire: 3, possess: 3, trust: 1 }, chat: { jp: '……後輩、こっち見て。', zh: '……后辈，看看我这边。' } }
+    ],
+    '给后辈泡红茶': [
+      { label: '给后辈泡了茶', text: '【把热红茶端到后辈习惯的位置】……冷めないうちに飲んでね。 （喜んでくれるといいな。）', effects: { mood: 3, trust: 2, energy: 1, possess: 1 } }
+    ],
+    '看电影': [
+      { label: '偷偷看后辈的侧脸', text: '【借着银幕的光看向旁边的后辈】……映画より、後輩の方が気になる。 （ずっと隣にいたい。）', effects: { mood: 4, desire: 2, trust: 2, possess: 2 }, chat: { jp: '……後輩、映画よりこっち見てる？', zh: '……后辈，比起电影更在意这边吗？' } },
+      { label: '把爆米花递过去', text: '【把爆米花桶往後辈那边推了推】……後輩、食べる？ （同じ桶から食べたいな。）', effects: { mood: 3, energy: 2, trust: 2, possess: 1 } }
+    ],
+    '一起做饭': [
+      { label: '偷偷试吃了一口', text: '【用勺子舀了一口汤吹凉】……うん、味は悪くない。 （後輩と作ると楽しい。）', effects: { mood: 4, energy: 2, trust: 2 } },
+      { label: '把围裙递给后辈', text: '【拿着另一条围裙看向后辈】……これ、後輩の分。 （似合うかな。）', effects: { mood: 2, trust: 2, possess: 1 } }
+    ],
+    '被后辈揉肩': [
+      { label: '舒服得眯起眼睛', text: '【肩膀慢慢放松下来，轻轻叹了口气】……そこ、気持ちいい。 （後輩の手、上手だな。）', effects: { mood: 4, energy: 4, trust: 3, desire: 2 } }
+    ],
+    '膝枕': [
+      { label: '在膝枕上蹭了蹭', text: '【侧过脸把脸颊贴在后辈腿上】……ここ、落ち着く。 （このまま眠ってしまいそう。）', effects: { mood: 4, energy: 3, trust: 3, desire: 3, possess: 2 } }
+    ],
+    '__default': [
+      { label: '做了点自己的事', text: '【安静地做着自己的事，偶尔抬头看向门口】……後輩、まだかな。 （そろそろ来てくれるとうれしい。）', effects: { mood: 1, energy: 1, trust: 1, possess: 1 } }
+    ]
+  };
+  function runSenpaiAutonomousAction(forceActivity, opts) {
+    opts = opts || {};
+    var act = forceActivity || stats.activity || '喝红茶';
+    if (act === '与后辈做爱' && stats.sex && stats.sex.active) {
+      sexStep();
+      stats.lastAutoAction = { activity: act, label: '做爱中主动迎合', text: '【主动贴近后辈，呼吸变得急促】……後輩、もっと。 （身体自己动起来了。）', parts: ['性欲/高潮度推进'], at: Date.now() };
+      save(LS.stats, stats); addLog('AUTO', act + ' · 先輩自主行动：主动迎合后辈'); refreshStats();
+      return stats.lastAutoAction;
+    }
+    var list = AUTO_ACTIONS[act] || AUTO_ACTIONS.__default;
+    var actDef = list[Math.floor(Math.random() * list.length)];
+    var e = actDef.effects || {}, parts = [];
+    if (e.mood) { stats.mood = clampState((Number(stats.mood) || 0) + e.mood); parts.push('心情 ' + fmtDelta(e.mood)); }
+    if (e.desire) { stats.desire = clampDesire((Number(stats.desire) || 0) + e.desire); parts.push('性欲 ' + fmtDelta(e.desire)); }
+    if (e.favor > 0) { addFavor(e.favor); parts.push('好感 +' + Math.round(e.favor)); }
+    if (e.energy) { stats.energy = Math.max(0, Math.min(100, (Number(stats.energy) || 0) + e.energy)); parts.push('精力 ' + fmtDelta(e.energy)); }
+    if (e.trust) { stats.trust = Math.max(0, Math.min(100, (Number(stats.trust) || 0) + e.trust)); parts.push('信赖 ' + fmtDelta(e.trust)); }
+    if (e.possess) { stats.possess = Math.max(0, Math.min(100, (Number(stats.possess) || 0) + e.possess)); parts.push('占有欲 ' + fmtDelta(e.possess)); }
+    if (!parts.length) parts.push('安静陪伴');
+    var rec = { activity: act, label: actDef.label, text: actDef.text, parts: parts, at: Date.now() };
+    stats.lastAutoAction = rec;
+    if (!Array.isArray(stats.autoLog)) stats.autoLog = [];
+    stats.autoLog.push({ activity: act, label: actDef.label, text: actDef.text, parts: parts, at: rec.at });
+    if (stats.autoLog.length > 20) stats.autoLog.shift();
+    save(LS.stats, stats);
+    addLog('AUTO', act + ' · 先輩自主行动：' + actDef.label + ' · ' + parts.join(' · '));
+    if (actDef.chat) {
+      chat.push({ who: 'bot', jp: actDef.chat.jp, zh: actDef.chat.zh, auto: true, card: '先輩本体' });
+      persistChat(); renderChat();
+    }
+    refreshStats();
+    return rec;
+  }
+  var INVITE_DEFS = [
+    { actionId: 'home_tea', label: '一起喝红茶', activity: '喝红茶', line: '【端着两杯热红茶朝后辈晃了晃】……後輩、今ちょっとお茶しない？ （隣で飲みたいな。）' },
+    { actionId: 'movie', label: '一起看电影', activity: '看电影', line: '【挥了挥手里的电影票】……後輩、今から一緒に映画どう？ （隣で見たいな。）' },
+    { actionId: 'arcade_rhythm', label: '一起打音游', activity: '打音游', line: '【拍了拍旁边的音游机】後輩、一局勝負しない？ （本気でやりたい。）' },
+    { actionId: 'onsen_soak', label: '一起泡温泉', activity: '和后辈泡温泉', line: '【把毛巾搭在肩上】……後輩、温泉行かない？ （ゆっくり温まりたいな。）' },
+    { actionId: 'park_walk', label: '一起散步', activity: '约会', line: '【站在门口系好鞋带】……後輩、少し散歩しない？ （夜風が気持ちいいよ。）' },
+    { actionId: 'cook', label: '一起做饭', activity: '一起做饭', line: '【把围裙递给后辈】……後輩、一緒にご飯作らない？ （楽しく作れそう。）' }
+  ];
+  function renderInviteCard() {
+    var card = $('#inviteCard'); if (!card) return;
+    var inv = stats.autoInvite;
+    if (!inv || (inv.expiresAt && Date.now() >= inv.expiresAt)) { card.style.display = 'none'; return; }
+    card.style.display = 'block';
+    var t = $('#inviteTitle'); if (t) t.textContent = '先輩の誘い · ' + inv.label;
+    var rm = $('#inviteRemain'); if (rm) rm.textContent = '剩余 ' + Math.max(0, Math.ceil((inv.expiresAt - Date.now()) / 60000)) + ' 分钟';
+    var tx = $('#inviteText'); if (tx) tx.textContent = inv.line + '（接受后开始持续活动 ' + inv.durationMin + ' 分钟）';
+  }
+  function createSenpaiInvite(actionId) {
+    var def = null;
+    if (actionId) def = INVITE_DEFS.filter(function (d) { return d.actionId === actionId; })[0] || null;
+    if (!def) def = INVITE_DEFS[Math.floor(Math.random() * INVITE_DEFS.length)];
+    var dur = durationForAction(def.actionId);
+    var inv = { actionId: def.actionId, label: def.label, activity: def.activity, line: def.line, durationMin: dur, createdAt: Date.now(), expiresAt: Date.now() + 5 * 60000 };
+    stats.autoInvite = inv; save(LS.stats, stats);
+    renderInviteCard();
+    addLog('INVITE', '先輩发起邀请：' + inv.label + ' · ' + def.line);
+    try { toast('先輩的邀请：' + inv.label); } catch (e) {}
+    return inv;
+  }
+  function acceptSenpaiInvite() {
+    var inv = stats.autoInvite; if (!inv) { toast('当前没有待处理的邀请'); return null; }
+    stats.autoInvite = null; save(LS.stats, stats);
+    startOngoingActivity({ id: inv.actionId, label: '先輩の誘い · ' + inv.label, activity: inv.activity, source: '先輩邀请', action: GENERAL_ACTIONS[inv.actionId] || null });
+    applyInteractionEffects({ mood: 3, trust: 2, possess: 2 }, '接受先輩邀请');
+    try { unlockAchievement('invite_accept'); } catch (e) {}
+    try { showActivityDialogue(inv.actionId, inv.label); } catch (e) {}
+    renderInviteCard(); renderOngoingCard();
+    addLog('INVITE', '接受邀请：' + inv.label + ' · 开始 ' + inv.durationMin + ' 分钟持续活动');
+    toast('接受了先輩的邀请：' + inv.label);
+    return inv;
+  }
+  function declineSenpaiInvite() {
+    var inv = stats.autoInvite; if (!inv) return null;
+    stats.autoInvite = null; save(LS.stats, stats);
+    applyInteractionEffects({ mood: -3, trust: -1 }, '婉拒先輩邀请');
+    renderInviteCard();
+    addLog('INVITE', '婉拒邀请：' + inv.label);
+    toast('婉拒了先輩的邀请');
+    return inv;
+  }
+  function maybeRunSenpaiAutonomousAction(now) {
+    if (stats.autoInvite && now >= stats.autoInvite.expiresAt) { stats.autoInvite = null; save(LS.stats, stats); renderInviteCard(); addLog('INVITE', '先輩的邀请已过期'); }
+    if (typeof stats.autoNextAt !== 'number' || !isFinite(stats.autoNextAt)) { stats.autoNextAt = now + 22000 + Math.random() * 28000; save(LS.stats, stats); return null; }
+    if (now < stats.autoNextAt) return null;
+    if (!stats.autoInvite && !stats.ongoing && Math.random() < 0.35) { var inv = createSenpaiInvite(); stats.autoNextAt = Date.now() + 40000 + Math.random() * 30000; save(LS.stats, stats); return inv; }
+    var rec = runSenpaiAutonomousAction(stats.activity);
+    stats.autoNextAt = Date.now() + 28000 + Math.random() * 42000;
+    save(LS.stats, stats);
+    return rec;
+  }
+  function updateSenpaiState(userText, isBot) {
+    if (isBot) {
+      if (stats.sex && stats.sex.active) { sexStep(); return; }
+      var bm = Math.random() * 4 - 1.2;
+      var bd = (stats.mood > 60 ? 1.5 : 0.3) * (Math.random() * 4 - 1.5);
+      stats.mood = clampState(stats.mood + bm);
+      stats.desire = clampDesire(stats.desire + bd);
+      stats.energy = Math.max(0, Math.min(100, (Number(stats.energy) || 0) + (Math.random() * 2 - 0.8)));
+      stats.trust = Math.max(0, Math.min(100, (Number(stats.trust) || 0) + (Math.random() * 1.2 - 0.3)));
+      if (!(stats.date && stats.date.active) && Date.now() - (Number(stats.activitySetAt) || 0) > 120000 && Math.random() < 0.24) setSenpaiActivity(chooseNextActivity(stats.activity));
+      stats.stateAt = Date.now(); save(LS.stats, stats); refreshStats(); return;
+    }
+    var t = String(userText || ''), beforeDesire = Number(stats.desire) || 0, moodD = 0, desireD = 0, favorD = 0, energyD = 0, trustD = 0, possessD = 0, act = null, hit = false;
+    var contact = /摸头|摸摸头|摸一下头|抱抱|抱着|拥抱|抱一下|牵手|牵你|亲亲|亲一下|接吻|キス|贴贴|靠着你|靠肩膀|搂|揉|抚摸|摸/.test(t);
+    var sensitiveContact = /胸|乳|屁股|臀|大腿|腿|胯|下面|敏感|那里|私处/.test(t) && /摸|揉|碰|抓|按|抚|贴|亲|舔|捏|戳/.test(t);
+    var accidentalContact = contact && !sensitiveContact && Math.random() < 0.10;
+    if (contact && !canIntimacy()) desireD += 12;
+    if (contact) { possessD += 2; trustD += 1; energyD -= 1; }
+    if (/喜欢你|爱你|可爱|漂亮|好看|帅|抱抱|亲亲|想你了|会いたい|好き|かわいい|かっこいい|エロ|色|性感|身材|胸|屁股|腿|接吻|キス/i.test(t)) {
+      moodD += 6; desireD += 12; favorD += 2; trustD += 2; possessD += 1; energyD -= 1; hit = true;
+      if (/抱抱|亲亲|接吻|キス/.test(t)) { desireD += 4; possessD += 2; }
+    }
+    if (/红茶|お茶|茶|拉面|ラーメン|饭|好吃|吃饭|おいしい/.test(t)) {
+      moodD += 4; desireD += 1; favorD += 1; energyD += 4; trustD += 1; hit = true;
+      if (/红茶|お茶|茶/.test(t)) act = '喝红茶'; else act = '吃拉面';
+    }
+    if (/音游|街机|游戏|ゲーム|服务器|サーバー|3D打印|3D 打印|编程|代码/.test(t)) {
+      moodD += 7; desireD -= 2; favorD += 1; energyD -= 3; trustD += 2; hit = true;
+      if (/音游|街机|ゲーム/.test(t)) act = '打音游'; else if (/服务器|サーバー|编程|代码/.test(t)) act = '调试服务器'; else act = '3D打印小物件';
+    }
+    if (/摸头|摸摸头|摸一下头/.test(t)) { moodD += 8; desireD += 4; favorD += 2; trustD += 2; energyD += 1; hit = true; act = '被后辈摸头'; }
+    if (/抱抱|拥抱|抱一下/.test(t)) { moodD += 7; desireD += 7; favorD += 2; trustD += 2; possessD += 3; hit = true; act = '与后辈拥抱'; }
+    if (/温泉/.test(t)) { moodD += 5; desireD += 6; favorD += 1; energyD += 6; trustD += 1; hit = true; act = '和后辈泡温泉'; }
+    if (/胡思乱想|发呆/.test(t)) { desireD += 4; hit = true; act = '胡思乱想'; }
+    if (/盯着|看着我/.test(t)) { desireD += 4; favorD += 1; hit = true; act = '盯着后辈'; }
+    if (/0721|自慰|自己解决/.test(t)) { desireD += 8; hit = true; act = '0721'; }
+    if (/做爱|性交|来一发|干我|上我|抱我上床|エッチして|したい/.test(t)) {
+      hit = true;
+      if (canIntimacy()) act = '与后辈做爱'; else { act = '胡思乱想'; desireD += 10; moodD += 2; }
+    }
+    if (/累|难过|伤心|哭|疲れた|つらい|担心|不舒服/.test(t)) { moodD -= 3; desireD -= 3; favorD += 2; trustD += 4; energyD -= 1; hit = true; act = '给后辈泡红茶'; }
+    if (/谢谢|感谢|辛苦了|ありがと|关心你|担心你|先輩も|先辈也/.test(t)) { moodD += 4; favorD += 1; trustD += 3; energyD += 2; hit = true; }
+    if (/健身|运动|锻炼|跑步|健身房/.test(t)) { moodD += 4; favorD += 1; energyD += 3; trustD += 1; hit = true; act = '健身'; }
+    if (/音乐|听歌|唱歌|歌|曲|演奏/.test(t)) { moodD += 4; favorD += 1; trustD += 1; hit = true; act = '听音乐'; }
+    if (/晚安|睡觉|休息|早点睡|おやすみ/.test(t)) { moodD += 2; energyD += 4; trustD += 1; hit = true; }
+    if (/约定|未来|一直在一起|以后|将来|約束/.test(t)) { moodD += 4; favorD += 1; trustD += 3; possessD += 2; hit = true; }
+    if (/对不起|抱歉|我错了|ごめん/.test(t)) { moodD += 3; trustD += 2; favorD += 1; hit = true; }
+    if (/笨蛋|讨厌|滚|烦|うざ|バカ|闭嘴|别烦/.test(t)) { moodD -= 8; desireD -= 4; trustD -= 4; energyD -= 2; possessD -= 1; hit = true; }
+    if (!hit) { moodD += Math.random() * 2 - 0.6; desireD += Math.random() * 3 - 1; trustD += 0.4; energyD += Math.random() * 1.5 - 0.7; }
+    moodD += Math.random() * 4 - 2;
+    desireD += Math.random() * 6 - 2.5;
+    if (stats.mood < 35) desireD -= 1.5;
+    var omChat = outfitMods();
+    if (omChat && omChat.__active) { moodD *= omChat.mood; desireD *= omChat.desire; trustD *= omChat.trust; possessD *= omChat.possess; energyD *= omChat.energy; }
+    stats.mood = clampState(stats.mood + moodD);
+    if ((sensitiveContact || accidentalContact) && !(stats.sex && stats.sex.active)) {
+      var spikeV = clampDesire(beforeDesire + 25);
+      var settleV = clampDesire(Math.max(beforeDesire + 10, spikeV - 15));
+      stats.desire = settleV;
+      if (sensitiveContact) { unlockAchievement('touch_intentional'); addLog('LUST', '敏感带接触：性欲 ' + Math.round(beforeDesire) + ' → 峰值 ' + Math.round(spikeV) + ' → 回落 ' + Math.round(settleV)); }
+      else { unlockAchievement('touch_accidental'); addLog('LUST', '一般行动中无意触碰敏感带：性欲 ' + Math.round(beforeDesire) + ' → 峰值 ' + Math.round(spikeV) + ' → 回落 ' + Math.round(settleV)); }
+      try { toast(sensitiveContact ? '先輩的性欲突然飙升，又回落到比之前更高的位置…' : '不经意碰到了先輩的敏感带，性欲先飙升再回落到更高值…'); } catch (e) {}
+    } else {
+      stats.desire = clampDesire(stats.desire + desireD);
+    }
+    if (favorD > 0) addFavor(favorD);
+    if (act) setSenpaiActivity(act);
+    else if (!stats.activityUntil || Date.now() > stats.activityUntil || Math.random() < 0.25) setSenpaiActivity(chooseNextActivity(stats.activity));
+    stats.energy = Math.max(0, Math.min(100, (Number(stats.energy) || 0) + energyD));
+    stats.trust = Math.max(0, Math.min(100, (Number(stats.trust) || 0) + trustD));
+    stats.possess = Math.max(0, Math.min(100, (Number(stats.possess) || 0) + possessD));
+    var effParts = [];
+    if (moodD) effParts.push('心情 ' + fmtDelta(moodD));
+    if (desireD) effParts.push('性欲 ' + fmtDelta(desireD));
+    if (favorD) effParts.push('好感 +' + Math.round(favorD));
+    if (energyD) effParts.push('精力 ' + fmtDelta(energyD));
+    if (trustD) effParts.push('信赖 ' + fmtDelta(trustD));
+    if (possessD) effParts.push('占有欲 ' + fmtDelta(possessD));
+    if (!effParts.length) effParts.push('心情平稳');
+    stats.lastEffects = { source: '聊天', parts: effParts, deltas: { mood: moodD, desire: desireD, favor: favorD, energy: energyD, trust: trustD, possess: possessD }, at: Date.now() };
+    stats.stateAt = Date.now();
+    save(LS.stats, stats);
+    addLog('STATE', '心情 ' + Math.round(stats.mood) + ' ' + moodLabel(stats.mood) + ' · 性欲 ' + Math.round(stats.desire) + ' ' + desireLabel(stats.desire) + ' · 精力 ' + Math.round(stats.energy) + ' · 信赖 ' + Math.round(stats.trust) + ' · 占有欲 ' + Math.round(stats.possess) + ' · ' + activityDisplayName(stats.activity));
+    if (stats.desire >= 100 && !canIntimacy() && !(stats.sex && stats.sex.active)) enterLustState();
+    else if (stats.lust && (canIntimacy() || (stats.sex && stats.sex.active))) { stats.lust = null; renderLustPanel(); }
+    try { syncFromConversation(t, 'user'); } catch (e) {}
+    refreshStats();
+  }
+  function tickSenpaiState() {
+    if (!modelConnected()) { try { updateModelGateUI(); } catch (e) {} return; }
+    var now = Date.now();
+    if (!(stats.sex && stats.sex.active)) { try { maybeRunSenpaiAutonomousAction(now); } catch (e) {} }
+    if (stats.ongoing) { try { tickOngoingActivity(now); } catch (e) {} refreshStats(); return; }
+    if (stats.lust && !(stats.sex && stats.sex.active) && !canIntimacy()) {
+      if (stats.lust.phase === 'blocked' && stats.lust.floorAt && now >= stats.lust.floorAt) { lustFloorClimax(); return; }
+      if (stats.lust.phase === 'left' && stats.lust.since && now - stats.lust.since >= 120000) { lustWait(); return; }
+    }
+    if (stats.sex && stats.sex.active) {
+      var sm = Math.min(60, Math.max(0, (now - (Number(stats.stateAt) || now)) / 60000));
+      if (sm > 0) { stats.desire = clampDesire(stats.desire + sm * 0.25); stats.stateAt = now; save(LS.stats, stats); refreshStats(); renderSexPanel(); }
+      return;
+    }
+    var last = Number(stats.stateAt) || now, mins = Math.min(240, Math.max(0, (now - last) / 60000));
+    if (mins < 0.2) return;
+    var def = ACTIVITY_DEFS[stats.activity] || ACTIVITY_DEFS['喝红茶'];
+    stats.mood = clampState(stats.mood + (def.mood || 0) * mins + (68 - stats.mood) * Math.min(0.15, mins * 0.006) + (Math.random() * 1.2 - 0.6));
+    stats.desire = clampDesire(stats.desire + (def.desire || 0) * mins + (Math.random() * 1.5 - 0.7));
+    if (def.favor) addFavor(def.favor * mins);
+    var odPassive = outfitDefOf(currentAvatarId());
+    if (odPassive && odPassive.perMin) {
+      var pmO = odPassive.perMin;
+      if (pmO.mood) stats.mood = clampState(stats.mood + pmO.mood * mins);
+      if (pmO.desire) stats.desire = clampDesire(stats.desire + pmO.desire * mins);
+      if (pmO.trust) stats.trust = Math.max(0, Math.min(100, (Number(stats.trust) || 0) + pmO.trust * mins));
+      if (pmO.possess) stats.possess = Math.max(0, Math.min(100, (Number(stats.possess) || 0) + pmO.possess * mins));
+      if (pmO.energy) stats.energy = Math.max(0, Math.min(100, (Number(stats.energy) || 0) + pmO.energy * mins));
+    }
+    stats.stateAt = now;
+    if (!stats.activityUntil || now >= stats.activityUntil) {
+      endSenpaiActivity(stats.activity);
+      setSenpaiActivity(chooseNextActivity(stats.activity));
+    }
+    save(LS.stats, stats);
+    addLog('STATE', '无互动 ' + mins.toFixed(1) + ' 分 · ' + activityDisplayName(stats.activity) + ' → 心情 ' + Math.round(stats.mood) + ' · 性欲 ' + Math.round(stats.desire));
+    if (stats.desire >= 100 && !canIntimacy() && !(stats.sex && stats.sex.active)) enterLustState();
+    refreshStats();
+  }
+  function today() {
+    var d = new Date();
+    return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  }
+
+  /* ============================================================
+   *  World ambience: season / weather / time slot (3.3.0)
+   * ============================================================ */
+  var SEASON_DEFS = [
+    { id: 'spring', name: '春', months: [3, 4, 5], base: 16 },
+    { id: 'summer', name: '夏', months: [6, 7, 8], base: 28 },
+    { id: 'autumn', name: '秋', months: [9, 10, 11], base: 17 },
+    { id: 'winter', name: '冬', months: [12, 1, 2], base: 5 }
+  ];
+  var TIME_SLOT_DEFS = [
+    { id: 'dawn', label: '清晨', from: 5, to: 8, delta: -4 },
+    { id: 'morning', label: '上午', from: 8, to: 11, delta: -1 },
+    { id: 'noon', label: '中午', from: 11, to: 14, delta: 3 },
+    { id: 'afternoon', label: '下午', from: 14, to: 17, delta: 2 },
+    { id: 'dusk', label: '傍晚', from: 17, to: 19, delta: -1 },
+    { id: 'evening', label: '夜晚', from: 19, to: 23, delta: -3 },
+    { id: 'midnight', label: '深夜', from: 23, to: 5, delta: -5 }
+  ];
+  var WEATHER_DEFS = {
+    sunny:   { name: '晴', short: '晴', tone: '#ffd400', outdoor: 2, indoor: 0, delta: 3, desc: '阳光很好，适合出门走走', tip: '晴天的公园、河堤和街角都会更热闹，先輩的心情也会跟着变好。' },
+    cloudy:  { name: '多云', short: '云', tone: '#b9c2cc', outdoor: 0, indoor: 0, delta: 0, desc: '云层有点厚，光线柔和', tip: '不冷不热的天气，去哪里都合适。' },
+    drizzle: { name: '小雨', short: '雨', tone: '#7fb3d5', outdoor: -1, indoor: 1, delta: -2, desc: '细细的小雨，街上行人不多', tip: '小雨里室内地点更舒服，记得别让先輩淋湿。' },
+    rain:    { name: '雨', short: '雨', tone: '#5b8fc9', outdoor: -3, indoor: 2, delta: -3, desc: '雨下个不停，适合躲进室内', tip: '雨天去红茶馆、书店、温泉或自宅最合适；户外行程的收获会打折。' },
+    storm:   { name: '雷雨', short: '雷', tone: '#8f7bd8', outdoor: -6, indoor: 3, delta: -2, desc: '雷声滚过屋顶，街上几乎没人', tip: '雷雨天别在公园和河堤久留，室内行程加成最高。' },
+    snow:    { name: '雪', short: '雪', tone: '#e8f1ff', outdoor: -4, indoor: 1, delta: -4, desc: '雪落得很安静，世界变成白色', tip: '雪天泡温泉或去神社、公园看雪都别有气氛。' },
+    fog:     { name: '雾', short: '雾', tone: '#a7b0a8', outdoor: -1, indoor: 1, delta: -1, desc: '雾很浓，远处的路灯只剩光晕', tip: '雾里的神社与公园有种安静的气氛。' },
+    wind:    { name: '大风', short: '风', tone: '#9fc7b4', outdoor: -1, indoor: 1, delta: -2, desc: '风很大，落叶沿着街道跑', tip: '风大的日子，室内和红茶馆更惬意。' },
+    heat:    { name: '酷暑', short: '暑', tone: '#ff7a45', outdoor: -4, indoor: 2, delta: 7, desc: '热浪扑面，只想找有冷气的地方', tip: '酷暑天避开户外，去书店、咖啡馆或自宅避暑。' },
+    cold:    { name: '晴冷', short: '冷', tone: '#a9d6ff', outdoor: -2, indoor: 1, delta: -4, desc: '天很晴，风却很冷', tip: '晴冷的天气适合去温泉暖和一下。' }
+  };
+  var WEATHER_WEIGHTS = {
+    spring: { sunny: 26, cloudy: 22, drizzle: 14, rain: 10, wind: 12, fog: 8, storm: 4, heat: 2, cold: 2 },
+    summer: { sunny: 30, cloudy: 16, rain: 14, storm: 16, heat: 14, drizzle: 6, fog: 2, wind: 2 },
+    autumn: { sunny: 30, cloudy: 20, drizzle: 8, rain: 8, wind: 12, fog: 12, storm: 4, cold: 6 },
+    winter: { sunny: 26, cloudy: 20, snow: 26, rain: 4, wind: 8, fog: 8, cold: 8, storm: 0, drizzle: 0 }
+  };
+  function wxHash32(str) {
+    var s = String(str || ''), h = 2166136261;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = (h * 16777619) >>> 0; }
+    return (h >>> 0) || 1;
+  }
+  function seasonOf(month) {
+    for (var i = 0; i < SEASON_DEFS.length; i++) if (SEASON_DEFS[i].months.indexOf(month) >= 0) return SEASON_DEFS[i];
+    return SEASON_DEFS[0];
+  }
+  function timeSlotOf(hour) {
+    for (var i = 0; i < TIME_SLOT_DEFS.length; i++) {
+      var s = TIME_SLOT_DEFS[i];
+      var hit = s.from < s.to ? (hour >= s.from && hour < s.to) : (hour >= s.from || hour < s.to);
+      if (hit) return s;
+    }
+    return TIME_SLOT_DEFS[0];
+  }
+  function weatherFor(when) {
+    var d = when ? new Date(when) : new Date();
+    if (isNaN(d.getTime())) d = new Date();
+    var y = d.getFullYear(), m = d.getMonth() + 1, day = d.getDate();
+    var dayKey = y + '-' + String(m).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+    var season = seasonOf(m), slot = timeSlotOf(d.getHours());
+    var override = (stats && typeof stats.weatherOverride === 'string') ? stats.weatherOverride : '';
+    var wid = '';
+    if (override && WEATHER_DEFS[override]) {
+      wid = override;
+    } else {
+      var weights = WEATHER_WEIGHTS[season.id] || WEATHER_WEIGHTS.spring, ids = Object.keys(weights), total = 0;
+      ids.forEach(function (k) { total += Math.max(0, Number(weights[k]) || 0); });
+      var roll = (wxHash32(dayKey + '|810') % 10000) / 100 * total / 100;
+      var acc = 0;
+      for (var i = 0; i < ids.length; i++) { acc += Math.max(0, Number(weights[ids[i]]) || 0); if (roll < acc) { wid = ids[i]; break; } }
+      if (!wid) wid = ids[ids.length - 1] || 'sunny';
+    }
+    var def = WEATHER_DEFS[wid] || WEATHER_DEFS.sunny;
+    var temp = season.base + def.delta + slot.delta + ((wxHash32(dayKey + '|t') % 5) - 2);
+    return {
+      dayKey: dayKey, season: season, seasonId: season.id, seasonName: season.name,
+      slot: slot, slotId: slot.id, slotLabel: slot.label,
+      id: wid, name: def.name, short: def.short, tone: def.tone, desc: def.desc, tip: def.tip,
+      outdoor: def.outdoor, indoor: def.indoor, temp: temp,
+      label: season.name + ' · ' + def.name + ' ' + temp + '°C',
+      summary: season.name + ' · ' + def.name + ' ' + temp + '°C · ' + slot.label,
+      overridden: !!(override && WEATHER_DEFS[override])
+    };
+  }
+  function weatherLocEffect(loc) {
+    var w = weatherFor();
+    var type = (loc && loc.type) || 'default';
+    var indoor = loc ? !!loc.indoor : false;
+    var mood = indoor ? w.indoor : w.outdoor;
+    var energy = 0, note = '';
+    var outdoorTypes = ['park', 'street', 'river', 'alley', 'shrine', 'vending'];
+    var isOut = !!loc && (loc.indoor === false || outdoorTypes.indexOf(type) >= 0) && !indoor;
+    if (isOut) {
+      if (w.id === 'sunny' && /park|river|street/.test(type)) { mood += 1; note = '晴天的户外很舒服'; }
+      if (w.id === 'snow' && /park|shrine/.test(type)) { mood += 2; note = '雪里的' + (loc && loc.name || '这里') + '格外安静'; }
+      if (w.id === 'fog' && /park|shrine/.test(type)) { mood += 2; note = '雾里的' + (loc && loc.name || '这里') + '有点神秘'; }
+      if (w.id === 'wind' && /park|street|river/.test(type)) { mood += 1; note = '风把落叶吹得沙沙响'; }
+      if (w.id === 'storm' && /park|river/.test(type)) { mood -= 2; energy -= 1; note = '雷雨里在户外有点勉强'; }
+      if (w.id === 'heat' && /park|street|river/.test(type)) { energy -= 1; }
+      if (w.id === 'cold' && /park|river|street/.test(type)) { energy -= 1; }
+    } else {
+      if ((w.id === 'rain' || w.id === 'storm') && /cafe|bookstore|home/.test(type)) { mood += 1; note = '雨天躲在这里正好'; }
+      if ((w.id === 'rain' || w.id === 'snow' || w.id === 'cold') && /onsen/.test(type)) { mood += 2; note = '这种天气泡温泉最舒服'; }
+      if (w.id === 'heat' && /cafe|bookstore|home/.test(type)) { mood += 1; note = '冷气房里总算凉快了'; }
+    }
+    return { mood: mood, energy: energy, note: note, weather: w };
+  }
+  function weatherStopMult(loc) {
+    var w = weatherFor();
+    var indoor = loc ? !!(loc.indoor || ['cafe', 'bookstore', 'home', 'arcade', 'shop', 'ramen', 'gym', 'school', 'station', 'onsen', 'lovehotel', 'apartment', 'restroom'].indexOf(loc.type) >= 0) : false;
+    var m = 1;
+    if (!indoor) {
+      m = { sunny: 1.3, cloudy: 1.0, drizzle: 0.85, rain: 0.65, storm: 0.4, snow: 0.75, fog: 0.9, wind: 0.9, heat: 0.6, cold: 0.75 }[w.id] || 1;
+      if (w.id === 'snow' && loc && /park|shrine/.test(loc.type)) m = 1.1;
+      if (w.id === 'fog' && loc && /park|shrine/.test(loc.type)) m = 1.1;
+    } else {
+      m = { sunny: 1.0, cloudy: 1.0, drizzle: 1.1, rain: 1.2, storm: 1.25, snow: 1.1, fog: 1.0, wind: 1.0, heat: 1.25, cold: 1.15 }[w.id] || 1;
+      if ((w.id === 'rain' || w.id === 'snow') && loc && loc.type === 'onsen') m = 1.3;
+    }
+    return m;
+  }
+  function weatherBlock() {
+    var w = weatherFor();
+    return '\n【当前天气与时段（由 810 系统提供，不要念出数值）】\n- ' + w.summary + '（' + w.desc + '）\n- 氛围提示：' + w.tip + '\n';
+  }
+  function applyWeatherUI() {
+    var w = weatherFor();
+    var pill = $('#heroWeatherText'); if (pill) pill.textContent = w.seasonName + ' · ' + w.name + ' ' + w.temp + '°C · ' + w.slotLabel;
+    var st = $('#stWeather'); if (st) st.textContent = w.summary + ' ｜ ' + w.desc;
+    var pline = $('#weatherTip'); if (pline) pline.textContent = w.tip;
+    var mw = $('#mapWeather'); if (mw) mw.textContent = '今日天气：' + w.summary + ' — ' + w.tip;
+    try {
+      document.body.setAttribute('data-wx', w.id);
+      document.body.setAttribute('data-season', w.seasonId);
+      var fx = $('#weatherFx'); if (fx) fx.setAttribute('data-wx', w.id);
+    } catch (e) {}
+    return w;
+  }
+  function setWeatherOverride(id) {
+    id = String(id || '').trim().toLowerCase();
+    if (id && id !== 'auto' && !WEATHER_DEFS[id]) return { ok: false, error: '未知天气：' + id + '（可用：' + Object.keys(WEATHER_DEFS).join(' / ') + ' / auto）' };
+    stats.weatherOverride = (!id || id === 'auto') ? '' : id;
+    save(LS.stats, stats);
+    var w = applyWeatherUI();
+    try { renderMapCard(); } catch (e) {}
+    addLog('WEATHER', '天气覆盖：' + (stats.weatherOverride || '自动') + ' → ' + w.summary);
+    return { ok: true, weather: w };
+  }
+
+  /* ============================================================
+   *  Relationship stage stories & location stories (2.4.0)
+   * ============================================================ */
+  var STAGE_STORIES = {
+    0: { title: '初识の后辈', text: '先輩记住了你的名字。离那杯红茶还远，但她已经把「后辈」放进了自己的日常。' },
+    10: { title: '记得你的口味', text: '先輩开始记得你喜欢的口味，也会在你来之前多泡一杯茶。' },
+    20: { title: '会等你来', text: '门口的风铃响起时，先輩会先抬头看一眼——她开始习惯等你了。' },
+    25: { title: '只对你笑', text: '同样的笑话，她只在你面前笑得最放松。' },
+    40: { title: '想一起回家', text: '回去的路明明只有几站，先輩却故意走得很慢，想和你多待一会儿。' },
+    50: { title: '恋爱线 · 10000', text: '好感度到达 10000。恋爱线开放：只要后辈主动表白，先輩就会答应并成为恋人。' },
+    58: { title: '百萬の絆 · 100000', text: '好感度到达 100000。若还没有确立恋人关系，就会触发「知音」成就——无法成为恋人，但彼此已经是最懂对方的人。' },
+    63: { title: '传说の后辈 · 1919810+', text: '好感度到达 1919810。你们的故事已经成了下北沢流传的传说。' }
+  };
+  var LOCATION_STORIES = {
+    home: '野獣邸的客厅飘着红茶香，服务器风扇在远处低鸣，3D 打印机偶尔亮起一层薄薄的光。',
+    arcade: '街机厅的音游机响起节奏，先輩的手指几乎化成残影；她回头朝你笑了一下，示意你站到旁边。',
+    park: '公园的夜风把路灯吹得轻轻摇晃，秋千旁只剩下两个人的影子。',
+    cafe: '红茶馆里放着慢拍子的爵士，先輩把杯子推到你面前，杯沿还留着她的温度。',
+    lovehotel: 'Love Hotel 的房门在身后合上，城市的喧闹被挡在外面，房间里只剩彼此的呼吸声。',
+    restroom: '隔音单间里只剩换气扇的低鸣，先輩背对着你，耳根红得明显。',
+    onsen: '温泉的白雾升起来，先輩把头发挽到耳后，水面映着两个人的倒影。',
+    street: '下北沢的街灯亮起，晚风里混着刚出炉的小吃香气，先輩放慢脚步等你跟上。',
+    default: '你们在陌生的街角停下脚步，先輩抬头看了看路牌，又看向你。'
+  };
+  function showStory(title, text) {
+    stats.lastStory = { title: title, text: text, at: Date.now() };
+    save(LS.stats, stats);
+    var card = $('#storyCard');
+    if (card) {
+      card.style.display = 'block';
+      var t = $('#storyTitle'); if (t) t.textContent = title;
+      var b = $('#storyText'); if (b) b.textContent = text;
+    }
+    try { toast('剧情：' + title); } catch (e) {}
+    addLog('STORY', title + ' — ' + String(text).slice(0, 60));
+  }
+  function restoreStory() {
+    if (!stats.lastStory || !stats.lastStory.title) return;
+    var card = $('#storyCard'); if (!card) return;
+    card.style.display = 'block';
+    var t = $('#storyTitle'); if (t) t.textContent = stats.lastStory.title;
+    var b = $('#storyText'); if (b) b.textContent = stats.lastStory.text || '';
+  }
+  var ROUTE_EVENTS = {
+    lover: [
+      { id: 'lover_intro', title: '从今天起，后辈是我的了', text: '先輩把红茶推到你面前，自己却先别过脸：「……先に言っておくけど、私は独占欲が強いんだ。後輩、覚悟しておいてね。」\n（她嘴上说得轻松，耳根却一直红到脖子。）', favor: 30, mood: 8, desire: 6 },
+      { id: 'lover_arcade', title: '音游约会的独占欲', text: '街机厅里，先輩站在你身后看你打音游，时不时伸手替你调整姿势：「後輩の集中力、私に見られてると崩れるタイプ？」\n一局结束，她自然地把你的手牵进自己口袋。', favor: 12, mood: 6, desire: 5 },
+      { id: 'lover_jealous', title: '红茶馆的小醋意', text: '邻桌客人多看了你一眼，先輩立刻把椅子挪近，声音不大却刚好让对方听见：「後輩、紅茶が冷める前にこっち見て。」\n然后小声补了一句：「……私だけ見てればいいの。」', favor: 10, mood: 3, desire: 7 },
+      { id: 'lover_night', title: '留宿野獃邸', text: '夜深了，先輩把备用钥匙放到你掌心：「今夜は帰さないよ。……サーバールームは寒いから、私の部屋で寝る？」\n她说完先一步上楼，脚步却比平时慢。', favor: 20, mood: 8, desire: 10 }
+    ],
+    zhiyin: [
+      { id: 'zhiyin_intro', title: '不必说出口的默契', text: '先輩没有追问你的心事，只是把耳机分给你一半：「言葉にしなくても分かるよ。……後輩のためなら、私はいつでもここにいる。」\n你们并肩坐着，谁都没有先开口。', favor: 10, mood: 8, desire: 4 },
+      { id: 'zhiyin_server', title: '深夜服务器与两杯红茶', text: '机房的指示灯一闪一闪，先輩递来一杯热红茶：「後輩が来ると、サーバーの調子まで良くなる気がする。」\n她敲着键盘，故意把屏幕转过来给你看。', favor: 8, mood: 6, desire: 2 },
+      { id: 'zhiyin_stars', title: '公园长椅的知音', text: '公园的长椅上，先輩仰头看星星：「恋人じゃなくても、後輩のことは誰より分かってる自信があるよ。」\n她顿了顿，笑着把外套披到你肩上。', favor: 8, mood: 7, desire: 4 }
+    ]
+  };
+  var ROUTE_REPLIES = [
+    { route: 'lover', re: /约会|亲亲|抱抱|吃醋|陪我|留宿|一起睡|做我|想见你/, jp: '……後輩から誘ってくるなんて、今日は逃がさないからね。', zh: '……居然由后辈主动邀请，今天可不会放你走哦。' },
+    { route: 'lover', re: /喜欢|爱|恋人|男朋友|女朋友|专属/, jp: '知ってるよ。……でも、後輩の口からもう一回聞きたいな。', zh: '我知道啦。……不过，还想从后辈嘴里再听一次。' },
+    { route: 'zhiyin', re: /谈心|懂我|服务器|一起|陪|星星|红茶|难过|心事/, jp: '後輩のことは、言葉にしなくても分かるよ。……ほら、紅茶でも飲む？', zh: '后辈的事，不用说出来我也懂哦。……来，喝杯红茶？' },
+    { route: 'zhiyin', re: /喜欢|爱|恋人|表白|交往/, jp: '……その言葉、ちゃんと受け取ったよ。恋人にはなれないけど、私の一番は後輩だから。', zh: '……这句话我好好收下了。虽然成不了恋人，但我的第一位永远是后辈。' }
+  ];
+  function currentRoute() { if (settings.confessed) return 'lover'; if (stats.zhiyin) return 'zhiyin'; return ''; }
+  function routeLabel(route) { var r = route || currentRoute(); return r === 'lover' ? '恋人' : r === 'zhiyin' ? '知音' : '未进入'; }
+  function triggerRouteEvent(forcedId) {
+    if (!requireModelConnected()) return null;
+    var route = currentRoute();
+    if (!route) { toast('尚未进入恋人 / 知音路线'); return null; }
+    var list = ROUTE_EVENTS[route] || [];
+    if (!list.length) return null;
+    if (!settings.routeCursor || typeof settings.routeCursor !== 'object') settings.routeCursor = { lover: 0, zhiyin: 0 };
+    var ev = null;
+    var cursor = Number(settings.routeCursor[route]) || 0;
+    if (forcedId) ev = list.filter(function (x) { return x.id === forcedId; })[0] || null;
+    if (ev) {
+      var foundIdx = list.indexOf(ev);
+      settings.routeCursor[route] = (foundIdx + 1) % list.length;
+    } else {
+      ev = list[cursor % list.length];
+      settings.routeCursor[route] = (cursor + 1) % list.length;
+    }
+    if (!Array.isArray(settings.memories)) settings.memories = [];
+    var mem = '【' + routeLabel(route) + '路线】' + ev.title + '：' + String(ev.text).slice(0, 54);
+    if (settings.memories.indexOf(mem) < 0) { settings.memories.push(mem); if (settings.memories.length > 30) settings.memories.shift(); }
+    save(LS.set, settings);
+    stats.mood = Math.max(0, Math.min(100, (Number(stats.mood) || 0) + (ev.mood || 0)));
+    stats.desire = Math.max(0, Math.min(200, (Number(stats.desire) || 0) + (ev.desire || 0)));
+    if (ev.favor) addFavor(ev.favor);
+    save(LS.stats, stats);
+    showStory(routeLabel(route) + '路线・' + ev.title, ev.text + '\n\n（心情 +' + ev.mood + ' · 性欲 +' + ev.desire + ' · 好感 +' + ev.favor + '）');
+    addLog('ROUTE', routeLabel(route) + '路线事件：' + ev.title);
+    try { applyInteractionEffects(route === 'lover' ? { energy: -2, trust: 3, possess: 5 } : { energy: 2, trust: 5, possess: 1 }, routeLabel(route) + '路线・' + ev.title); } catch (e) {}
+    refreshStats();
+    try { renderRouteState(); hubSyncUI(); } catch (e) {}
+    return ev;
+  }
+  function renderRouteState() {
+    var el = $('#routeState'); if (!el) return;
+    var route = currentRoute();
+    var idx = settings.routeCursor && settings.routeCursor[route] ? settings.routeCursor[route] : 0;
+    var total = route ? (ROUTE_EVENTS[route] || []).length : 0;
+    if (route === 'lover') el.textContent = '路线：恋人（已告白）· 恋爱喜剧独占欲模式 · 已触发进度 ' + idx + '/' + total + '；可点「触发路线事件」或聊天里 /route';
+    else if (route === 'zhiyin') el.textContent = '路线：知音（100000 未知音）· 最懂彼此的知音模式 · 已触发进度 ' + idx + '/' + total + '；可点「触发路线事件」或聊天里 /route';
+    else el.textContent = '路线：未进入（好感 10000 可告白进入恋人线；100000 未知音则进入知音线）';
+  }
+  function buildDaySchedule(date) {
+    var d = date ? new Date(date) : new Date();
+    var day = d.getDay();
+    var arcadeDay = (day === 2 || day === 6);
+    var blocks = [
+      { from: 0, to: 7, loc: 'home', label: '睡觉 / 服务器待机' },
+      { from: 7, to: 10, loc: 'home', label: '泡红茶 / 3D 打印' },
+      { from: 10, to: 12, loc: arcadeDay ? 'arcade' : 'park', label: arcadeDay ? '早场音游' : '公园晒太阳' },
+      { from: 12, to: 15, loc: 'cafe', label: '红茶馆喝红茶' },
+      { from: 15, to: 18, loc: arcadeDay ? 'arcade' : 'home', label: arcadeDay ? '音游对战' : '调试服务器' },
+      { from: 18, to: 21, loc: arcadeDay ? 'arcade' : 'street', label: arcadeDay ? '晚间音游' : '下北沢散步' },
+      { from: 21, to: 24, loc: 'home', label: '喝红茶 / 打游戏' }
+    ];
+    blocks.forEach(function (b) { b.arcadeDay = arcadeDay; b.day = day; });
+    return blocks;
+  }
+  function scheduleLocName(id) {
+    if (localMap && Array.isArray(localMap.locations)) {
+      var hit = localMap.locations.filter(function (l) { return l.id === id; })[0];
+      if (hit) return hit.name;
+    }
+    var names = { home: '野獃邸', arcade: '街机厅', park: '街角公园', cafe: '红茶馆', street: '下北沢の街角', lovehotel: 'Love Hotel', restroom: '公厕单间', onsen: '温泉旅馆' };
+    return names[id] || id;
+  }
+  function scheduleFor(date) {
+    var d = date ? new Date(date) : new Date();
+    if (isNaN(d.getTime())) d = new Date();
+    var blocks = buildDaySchedule(d);
+    var h = d.getHours() + d.getMinutes() / 60;
+    var cur = blocks.filter(function (b) { return h >= b.from && h < b.to; })[0] || blocks[0];
+    var idx = blocks.indexOf(cur);
+    var nxt = blocks[(idx + 1) % blocks.length];
+    var y = d.getFullYear(), m = String(d.getMonth() + 1).padStart(2, '0'), day = String(d.getDate()).padStart(2, '0');
+    return {
+      day: y + '-' + m + '-' + day, weekday: d.getDay(), arcadeDay: !!cur.arcadeDay,
+      from: cur.from, to: cur.to, label: cur.label, locationId: cur.loc, locationName: scheduleLocName(cur.loc),
+      next: nxt ? { from: nxt.from, to: nxt.to, label: nxt.label, locationId: nxt.loc, locationName: scheduleLocName(nxt.loc) } : null,
+      slotKey: y + '-' + m + '-' + day + '|' + cur.from + '|' + cur.loc
+    };
+  }
+  function renderScheduleLine() {
+    var el = $('#senpaiScheduleLine'); if (!el) return;
+    var sc = scheduleFor();
+    function pad2(n) { return String(n).padStart(2, '0'); }
+    var syncNow = stats.senpaiSync && stats.senpaiSync.until > Date.now();
+    var sLoc = syncNow ? (mapLocById(stats.senpaiSync.locId) || mapLocById(stats.senpaiLocId)) : null;
+    var line = (syncNow && sLoc) ? ('先輩現在：' + sLoc.name + '（' + (stats.senpaiSync.reasonLabel || '同行') + '） ｜ 日程：') : '';
+    line += '先輩现在更可能在：' + sc.locationName + '（' + pad2(sc.from) + ':00-' + pad2(sc.to) + ':00 · ' + sc.label + (sc.arcadeDay ? ' · 音游日' : '') + '）';
+    if (sc.next) line += ' ｜ 下一站：' + sc.next.locationName + '（' + pad2(sc.next.from) + ':00-' + pad2(sc.next.to) + ':00）';
+    if (currentRoute()) line += ' ｜ ' + routeLabel() + '路线';
+    var scw = weatherFor();
+    line += ' ｜ 天气：' + scw.name + ' ' + scw.temp + '°C';
+    el.textContent = line;
+  }
+  function triggerScheduleEncounter(opts) {
+    if (!requireModelConnected()) return { ok: false, error: 'model not connected' };
+    opts = opts || {};
+    var sc = scheduleFor(opts.date);
+    if (!localMap || !Array.isArray(localMap.locations)) { toast('本地地图尚未建设'); return { ok: false, error: 'map not ready' }; }
+    var loc = localMap.locations.filter(function (l) { return l.id === sc.locationId; })[0];
+    if (!loc) { toast('先輩现在更可能在「' + sc.locationName + '」，但当前地图里没有这个地点'); return { ok: false, error: 'location missing', locationId: sc.locationId }; }
+    var already = settings.lastScheduleEncounter === sc.slotKey;
+    var wasThere = localMap.current === loc.id;
+    if (!wasThere) {
+      if (mapAdjacentIds(localMap.current).indexOf(loc.id) >= 0) mapMoveTo(loc.id);
+      else { toast('先輩现在更可能在「' + loc.name + '」；从当前位置沿路径过去偶遇吧'); return { ok: false, moved: false, locationId: loc.id, locationName: loc.name }; }
+    }
+    if (already && !opts.force) { toast('这个时段已经和先輩偶遇过了'); return { ok: true, already: true, locationId: loc.id, locationName: loc.name }; }
+    settings.lastScheduleEncounter = sc.slotKey; save(LS.set, settings);
+    var route = currentRoute();
+    var title = '偶遇・' + loc.name;
+    var text;
+    if (route === 'lover') text = '先輩在' + loc.name + '靠窗的位置朝你招手。你刚坐下，她就自然地把红茶推过来：「後輩、今日は一緒に帰ろうね。」\n（恋人路线 · 先輩的心情明显变好了。）';
+    else if (route === 'zhiyin') text = '先輩在' + loc.name + '戴着耳机，看见你就把另一边分给你：「ちょうどいいところに来たね。……後輩と一緒だと、静かな場所も退屈しない。」\n（知音路线 · 不用多说什么，彼此都懂。）';
+    else text = '先輩抬头看见你，笑着挥了挥手：「後輩、こんなところで何してるの？……まあ、会えたからいいか。」\n（地点日程偶遇 · 当前时段 ' + sc.label + '）';
+    addFavor(3);
+    stats.mood = Math.max(0, Math.min(100, (Number(stats.mood) || 0) + 4));
+    save(LS.stats, stats);
+    showStory(title, text);
+    addLog('SCHEDULE', '地点日程偶遇：' + loc.name + '（' + sc.label + ' · ' + sc.from + '-' + sc.to + '）');
+    try { applyInteractionEffects({ energy: -1, trust: 2, possess: route === 'lover' ? 4 : 1 }, '偶遇・' + loc.name); } catch (e) {}
+    refreshStats(); renderScheduleLine();
+    return { ok: true, locationId: loc.id, locationName: loc.name, slot: sc.slotKey, route: route, already: false };
+  }
+  window.YJSP_V32 = {
+    createInvite: createSenpaiInvite,
+    acceptInvite: acceptSenpaiInvite,
+    declineInvite: declineSenpaiInvite,
+    pendingInvite: function () { return stats.autoInvite ? JSON.parse(JSON.stringify(stats.autoInvite)) : null; },
+    milestone: function () { return stats.lastMilestone || null; },
+    achievements: function () { return ACHIEVEMENTS.map(function (a) { return a.id; }); },
+    inviteDefs: function () { return INVITE_DEFS.map(function (d) { return d.actionId; }); }
+  };
+  window.YJSP_V33 = {
+    weather: function () { return weatherFor(); },
+    weatherAt: function (d) { return weatherFor(d); },
+    setWeather: function (id) { return setWeatherOverride(id); },
+    weatherLocEffect: weatherLocEffect,
+    weatherStopMult: function (loc) { return weatherStopMult(loc); },
+    weatherDefs: function () { return Object.keys(WEATHER_DEFS); },
+    gifts: function () { return GIFT_CATALOG.map(function (g) { return { id: g.id, name: g.name, price: g.price, tag: g.tag, tagName: GIFT_TAGS[g.tag] || g.tag, love: !!g.love, dislike: !!g.dislike, fx: g.fx }; }); },
+    buyGift: buyGift,
+    giveGift: giveGift,
+    wallet: function () { return { yen: Number(stats.yen) || 0, gifts: JSON.parse(JSON.stringify(stats.gifts || {})), giftStats: JSON.parse(JSON.stringify(stats.giftStats || {})), dailyAllowance: stats.dailyAllowance || null }; },
+    refreshDaily: function () { return refreshDaily(true); },
+    autoPlan: autoPlanDateStops,
+    plan: function () { return (Array.isArray(stats.datePlan) ? stats.datePlan.slice() : []); },
+    addStop: addDateStop,
+    clearPlan: clearDatePlan,
+    autoFillPlan: autoFillDatePlan,
+    startDate: startDate,
+    endDate: endDate,
+    goNext: dateGoNextStop,
+    dateState: function () { return stats.date ? JSON.parse(JSON.stringify(stats.date)) : null; },
+    lastDateSummary: function () { return stats.lastDateSummary ? JSON.parse(JSON.stringify(stats.lastDateSummary)) : null; },
+    achievements: function () { return ACHIEVEMENTS.map(function (a) { return a.id; }); },
+    sexGate: function () { return { setting: sexAllowedSetting(), effective: sexAllowedNow(), intimacy: canIntimacy(), packReady: adultPackReady() }; },
+    setSexAllowed: setSexAllowed,
+    startSex: startSexEvent,
+    casualCheck: casualIntimacyCheck,
+    adultBlock: adultContentBlock,
+    tryLust: function () { try { enterLustState(); } catch (e) {} return stats.lust ? JSON.parse(JSON.stringify(stats.lust)) : null; }
+  };
+  window.YJSP_V34 = {
+    syncMapTo: syncMapTo,
+    syncSenpaiTo: syncSenpaiTo,
+    syncActivityVenue: syncActivityVenue,
+    syncActionVenue: syncActionVenue,
+    syncSenpaiActivity: syncSenpaiActivity,
+    syncFromConversation: syncFromConversation,
+    detectPlaceIntent: detectPlaceIntent,
+    venueForActivity: function (a) { var v = venueForActivity(a); return v ? { id: v.id, name: v.name, type: v.type } : null; },
+    venueForAction: function (id, act) { var v = venueForAction(id, act); return v ? { id: v.id, name: v.name, type: v.type } : null; },
+    planVenue: function (types) { var v = pickVenueFor(types); return v ? { id: v.id, name: v.name, type: v.type } : null; },
+    placeFromText: function (text, who) { var h = detectPlaceIntent(text, who || 'user'); return h ? { id: h.loc.id, name: h.loc.name, why: h.why, kind: h.kind } : null; },
+    resolveLocation: function (arg) { var l = resolveLocationArg(arg); return l ? { id: l.id, name: l.name, type: l.type } : null; },
+    clearSenpaiSync: clearSenpaiSync,
+    rebuildDefaultMap: rebuildDefaultMapWorld,
+    state: function () {
+      return {
+        current: localMap ? localMap.current : '', currentName: mapCurrent() ? mapCurrent().name : '',
+        senpaiLocId: stats.senpaiLocId || '', senpaiName: (mapLocById(stats.senpaiLocId) || {}).name || '',
+        senpaiSync: stats.senpaiSync ? JSON.parse(JSON.stringify(stats.senpaiSync)) : null,
+        lastMapSync: stats.lastMapSync ? JSON.parse(JSON.stringify(stats.lastMapSync)) : null,
+        lastLocationEvent: stats.lastLocationEvent || '', activity: stats.activity || '', activityDisplay: activityDisplayName(stats.activity),
+        summary: mapSyncSummary()
+      };
+    },
+    prompt: function () { return chatSystemPrompt(''); },
+    mapSummary: mapSyncSummary
+  };
+  window.YJSP_V35 = {
+    outfits: function () { return Object.keys(OUTFIT_DEFS).map(function (k) { var d = OUTFIT_DEFS[k]; return { id: k, name: d.name, typeLabel: d.typeLabel, desc: d.desc, scenes: d.scenes, perMin: d.perMin, switchFx: d.switchFx, mods: d.mods }; }); },
+    current: function () { var id = currentAvatarId(), p = outfitPartsOf(id) || {}; return { id: id, name: outfitFullName(id), outfit: p.outfit || '', kind: p.kind || '' }; },
+    autoTarget: autoOutfitForContext,
+    maybeAuto: maybeAutoOutfit,
+    changeAvatar: changeAvatar,
+    setAvatar: setAvatar,
+    setAuto: setOutfitAuto,
+    applyFx: applyOutfitFx,
+    mods: outfitMods,
+    passive: outfitPassiveText,
+    modsText: outfitModsText,
+    applyInteractionEffects: applyInteractionEffects,
+    lastOutfit: function () { return stats.lastOutfit ? JSON.parse(JSON.stringify(stats.lastOutfit)) : null; },
+    expansionSummary: expansionSummary,
+    readExpansion: readExpansionPack,
+    apkBudgetBytes: APK_BUDGET_BYTES,
+    addTerrainOverlay: function (cx, cz, size) {
+      var sc = new THREE.Scene();
+      var r = map3dAddTerrainOverlay(sc, cx || 0, cz || 0, size || 40);
+      var m = sc.children[0];
+      return { added: r, vertices: m && m.geometry && m.geometry.attributes.position ? m.geometry.attributes.position.count : 0, colors: m && m.geometry && m.geometry.attributes.color ? m.geometry.attributes.color.count : 0, indices: m && m.geometry && m.geometry.index ? m.geometry.index.count : 0 };
+    },
+    terrainOverlay: function () { return !!(window.__map3d && window.__map3d.terrainOverlay); },
+    state: function () { return { id: currentAvatarId(), name: outfitFullName(currentAvatarId()), auto: settings.outfitAuto !== false, mods: outfitMods(), lastOutfit: stats.lastOutfit || null, fxAt: stats.outfitFxAt || {} }; }
+  };
+  window.YJSP_V31 = {
+    start: startOngoingActivity,
+    tick: tickOngoingActivity,
+    endEarly: endOngoingActivityEarly,
+    ongoing: function () { return stats.ongoing ? JSON.parse(JSON.stringify(stats.ongoing)) : null; },
+    advance: function (mins) { var ms = (Number(mins) || 0) * 60000; if (stats.ongoing) { stats.ongoing.startedAt -= ms; stats.ongoing.endsAt -= ms; stats.ongoing.tickAt -= ms; tickOngoingActivity(Date.now()); } return stats.ongoing ? JSON.parse(JSON.stringify(stats.ongoing)) : null; },
+    durationFor: durationForAction,
+    durations: function () { return JSON.parse(JSON.stringify(ACTION_DURATION_MIN)); }
+  };
+  window.YJSP_V30 = {
+    runAuto: function (activity, opts) { return runSenpaiAutonomousAction(activity, opts); },
+    tick: function () { tickSenpaiState(); },
+    forceTick: function () { stats.autoNextAt = 0; tickSenpaiState(); return stats.lastAutoAction || null; },
+    lastAuto: function () { return stats.lastAutoAction || null; },
+    autoLog: function () { return (stats.autoLog || []).slice(); },
+    activityKeys: function () { return Object.keys(ACTIVITY_DEFS || {}); },
+    autoKeys: function () { return Object.keys(AUTO_ACTIONS); },
+    missing: function () { return Object.keys(ACTIVITY_DEFS || {}).filter(function (k) { return !AUTO_ACTIONS[k]; }); }
+  };
+  window.YJSP_V28 = {
+    moveSenpaiTo: function (id, opts) { return map3dMoveSenpaiTo(id, opts); },
+    updateSchedulePosition: function (opts) { return updateSenpaiSchedulePosition(opts); },
+    findPath: function (a, b) { return mapFindPath(a, b); },
+    arrowState: function () { return { move: map3d.senpaiMove ? JSON.parse(JSON.stringify(map3d.senpaiMove)) : null, world: map3d.senpaiWorld, loc: stats.senpaiLocId, hasArrow: !!map3d.senpaiArrow }; },
+    ensureExpansion: function (force) { return ensureDefaultExpansion(force); },
+    dialogueIds: function () { return Object.keys(ACTIVITY_DIALOGUES || {}); },
+    showDialogue: function (id) { return showActivityDialogue(id); }
+  };
+  window.YJSP_V27 = {
+    scheduleFor: function (d) { return scheduleFor(d); },
+    scheduleBlocks: function (d) { return buildDaySchedule(d); },
+    triggerScheduleEncounter: triggerScheduleEncounter,
+    triggerRouteEvent: triggerRouteEvent,
+    summarizeMemory: function () { return summarizeRecentChat(); },
+    startConfession: function () { return startConfessionScene({ fromChat: false }); }
+  };
+
+  function stageStoryText(fs) {
+    if (STAGE_STORIES[fs.index]) return STAGE_STORIES[fs.index];
+    return { title: '好感阶段 ' + (fs.index + 1) + '/64 · ' + fs.name, text: '先輩对你的好感进入了新阶段「' + fs.name + '」（♡ ' + formatFavor() + '）。' + (fs.next ? '下一阶段「' + fs.nextName + '」需要好感度 ' + formatFavor(fs.next) + '。' : '已经到达最高阶段。') };
+  }
+  function checkStageStory() {
+    var fs = favorStage();
+    if (typeof stats.lastStoryStage !== 'number' || stats.lastStoryStage < 0) { stats.lastStoryStage = fs.index; save(LS.stats, stats); return; }
+    if (fs.index > stats.lastStoryStage) {
+      stats.lastStoryStage = fs.index;
+      var ev = stageStoryText(fs);
+      showStory(ev.title, ev.text);
+      addLog('STORY', '关系阶段突破：' + (fs.index + 1) + '/64 ' + fs.name);
+    }
+  }
+  function triggerLocationStory(type, placeName) {
+    if (!stats.locationStories || typeof stats.locationStories !== 'object') stats.locationStories = {};
+    if (stats.locationStories[type]) return false;
+    stats.locationStories[type] = true;
+    var st = LOCATION_STORIES[type] || LOCATION_STORIES.default;
+    showStory('地点物語 · ' + placeName, st);
+    return true;
+  }
+
+  /* ============================================================
+   *  Achievements (2.1.4)
+   * ============================================================ */
+  var ACHIEVEMENTS = [
+    { id: 'first_chat', name: '初次交谈', desc: '第一次和先輩说话' },
+    { id: 'favor_1000', name: '小有名气', desc: '好感度达到 1000' },
+    { id: 'favor_10000', name: '恋人候补', desc: '好感度达到 10000（恋爱线）' },
+    { id: 'favor_100000', name: '百萬の絆', desc: '好感度达到 100000' },
+    { id: 'favor_1919810', name: '传说の后辈', desc: '好感度达到 1919810' },
+    { id: 'confession', name: '两情相悦', desc: '向先輩表白成功，确立恋人关系' },
+    { id: 'zhiyin', name: '知音', desc: '100000 仍未成为恋人；无法恋爱但解锁所有能做的事' },
+    { id: 'first_date', name: '初次约会', desc: '和先輩开始第一次约会' },
+    { id: 'casual_sex', name: '意外缠绵', desc: '约会结束前临时攻陷先輩' },
+    { id: 'sex_first', name: '初次结合', desc: '完成一次与后辈做爱' },
+    { id: 'sex_orgasm', name: '绝顶', desc: '让先輩高潮' },
+    { id: 'squirt', name: '潮吹', desc: '先輩潮吹' },
+    { id: 'creampie', name: '内射', desc: '无套或避孕药下被内射' },
+    { id: 'lust_overflow', name: '色欲缠身', desc: '性欲达到常规满值后继续上升' },
+    { id: 'lust_floor', name: '衣物摩擦', desc: '无法离开后辈身边，就地高潮' },
+    { id: 'lust_solo', name: '独自解决', desc: '让先輩自己去 0721' },
+    { id: 'lust_caught', name: '抓包成功', desc: '在私密空间抓到 0721 的先輩' },
+    { id: 'lust_help', name: '手伝い', desc: '帮先輩完成 0721' },
+    { id: 'touch_intentional', name: '有意触碰', desc: '在一般行动中有意触碰先輩的敏感带' },
+    { id: 'touch_accidental', name: '无意触碰', desc: '在一般行动中不经意碰到先輩的敏感带' },
+    { id: 'location_first', name: '地点行动', desc: '第一次在地点进行专属行动' },
+    { id: 'tarot', name: '塔罗初占', desc: '第一次抽塔罗牌' },
+    { id: 'trpg', name: '初次跑团', desc: '第一次开始跑团战役' },
+    { id: 'worldbook', name: '世界书', desc: '创建第一条世界书条目' },
+    { id: 'card_import', name: '人物卡收藏', desc: '导入一张人物卡' },
+    { id: 'no_pregnancy', name: '你该不会是在期待先辈怀孕吧？', desc: '因为怀孕了就不能和后辈SOX，先辈不想让自己怀孕，于是先辈就不会怀孕了，欸嘿~', hidden: true },
+    { id: 'ongoing_first', name: '持续活动初体验', desc: '第一次开始一项有持续时间的活动' },
+    { id: 'ongoing_10', name: '长久陪伴', desc: '累计完成 10 次持续活动' },
+    { id: 'ongoing_300', name: '时光收藏家', desc: '持续活动累计达到 300 分钟' },
+    { id: 'invite_accept', name: '先輩の誘い', desc: '接受一次先輩主动发起的活动邀请' },
+    { id: 'gift_first', name: '送礼初体验', desc: '第一次给先輩送出礼物' },
+    { id: 'gift_loved', name: '送到心坎里', desc: '累计送出 3 件先輩喜爱的礼物' },
+    { id: 'gift_10', name: '心意满满', desc: '累计送出 10 件礼物' },
+    { id: 'date_route', name: '行程达人', desc: '在一次约会中走完 3 站行程' }
+  ];
+  function unlockAchievement(id) {
+    if (!stats.achievements || typeof stats.achievements !== 'object') stats.achievements = {};
+    if (stats.achievements[id]) return false;
+    var def = null;
+    for (var i = 0; i < ACHIEVEMENTS.length; i++) if (ACHIEVEMENTS[i].id === id) def = ACHIEVEMENTS[i];
+    if (!def) return false;
+    stats.achievements[id] = { name: def.name, desc: def.desc, unlockedAt: Date.now() };
+    save(LS.stats, stats);
+    addLog('ACHIEVE', (def.hidden ? '解锁隐藏成就：' : '解锁成就：') + def.name);
+    try { toast(def.hidden ? '隐藏成就解锁：' + def.name : '成就解锁：' + def.name); } catch (e) {}
+    try { renderAchievements(); } catch (e) {}
+    return true;
+  }
+  function renderAchievements() {
+    var list = $('#achList'); if (!list) return;
+    var got = stats.achievements || {}, count = 0;
+    list.innerHTML = '';
+    ACHIEVEMENTS.forEach(function (a) {
+      var on = !!got[a.id]; if (on) count++;
+      var d = document.createElement('div'); d.className = 'ach-item' + (on ? ' got' : '');
+      var hiddenLocked = !!a.hidden && !on;
+      var mark = document.createElement('span'); mark.className = 'ach-mark'; mark.textContent = on ? '达成' : (hiddenLocked ? '隐藏' : '未达成');
+      var g = document.createElement('div'); g.className = 'grow';
+      var b = document.createElement('b'); b.textContent = hiddenLocked ? '？？？' : a.name;
+      var sm = document.createElement('small'); sm.textContent = hiddenLocked ? '隐藏成就 · 达成特定条件后揭晓' : a.desc;
+      g.appendChild(b); g.appendChild(sm); d.appendChild(mark); d.appendChild(g); list.appendChild(d);
+    });
+    var c = $('#achCount'); if (c) c.textContent = count + ' / ' + ACHIEVEMENTS.length;
+  }
+
+  /* ============================================================
+   *  Local map (built by terminal SDK, stored cacheDir/maps user cache, loaded each startup)
+   * ============================================================ */
+  var localMap = null;
+  var mapStore = { chunked: false, manifest: null, chunks: {}, loadedOrder: [], maxLoaded: 9 };
+  var MAP_TYPE_DEFAULTS = {
+    home: { w: 4.2, d: 3.6, h: 2.8, privacy: 'private', indoor: true, crowd: 'none' },
+    cafe: { w: 3.4, d: 2.8, h: 2.5, privacy: 'public', indoor: true, crowd: 'moderate' },
+    street: { w: 5.5, d: 1.8, h: 0.1, privacy: 'outdoor', indoor: false, crowd: 'moderate' },
+    arcade: { w: 3.8, d: 3.2, h: 4.2, privacy: 'public', indoor: true, crowd: 'busy' },
+    park: { w: 4.8, d: 4.8, h: 2.6, privacy: 'outdoor', indoor: false, crowd: 'sparse', secluded: true },
+    restroom: { w: 2.6, d: 2.3, h: 2.2, privacy: 'private', indoor: true, crowd: 'none', quiet: true },
+    onsen: { w: 3.4, d: 3.0, h: 2.3, privacy: 'private', indoor: true, crowd: 'low' },
+    lovehotel: { w: 3.6, d: 3.2, h: 3.6, privacy: 'private', indoor: true, crowd: 'none' },
+    shrine: { w: 3.4, d: 3.0, h: 2.8, privacy: 'outdoor', indoor: false, crowd: 'sparse' },
+    station: { w: 4.4, d: 2.8, h: 3.2, privacy: 'public', indoor: true, crowd: 'busy' },
+    shop: { w: 3.2, d: 2.8, h: 2.8, privacy: 'public', indoor: true, crowd: 'moderate' },
+    ramen: { w: 3.0, d: 2.6, h: 2.3, privacy: 'public', indoor: true, crowd: 'moderate' },
+    bookstore: { w: 3.2, d: 2.8, h: 3.0, privacy: 'public', indoor: true, crowd: 'quiet' },
+    gym: { w: 4.2, d: 3.2, h: 3.4, privacy: 'public', indoor: true, crowd: 'moderate' },
+    school: { w: 4.6, d: 3.4, h: 3.8, privacy: 'public', indoor: true, crowd: 'moderate' },
+    river: { w: 5.4, d: 2.4, h: 0.2, privacy: 'outdoor', indoor: false, crowd: 'sparse', secluded: true },
+    alley: { w: 3.0, d: 2.6, h: 2.0, privacy: 'outdoor', indoor: false, crowd: 'none', secluded: true },
+    vending: { w: 2.2, d: 1.8, h: 2.0, privacy: 'outdoor', indoor: false, crowd: 'sparse' },
+    apartment: { w: 4.0, d: 3.4, h: 4.4, privacy: 'private', indoor: true, crowd: 'low' }
+  };
+  function defaultMapWorld() {
+    var W = 7, H = 6;
+    // [id, name, type, desc]
+    var spec = [
+      ['home', '野獃邸', 'home', '先輩の住处，有服务器与 3D 打印机房。'],
+      ['cafe', '红茶馆', 'cafe', '安静的红茶馆，靠窗的位置能看见街角。'],
+      ['street', '下北沢の街角', 'street', '连接各方的小街，晚风里总有小吃的香气。'],
+      ['arcade', '街机厅', 'arcade', '先輩常来的音游街机厅，霓虹灯昼夜不灭。'],
+      ['park', '街角公园', 'park', '夜里几乎没人的户外绿地，长椅与路灯都在。'],
+      ['restroom', '公园公厕・隔音单间', 'restroom', '有隔音单间的公共厕所。'],
+      ['onsen', '温泉旅馆', 'onsen', '可包场的温泉，白雾与木屋。'],
+      ['garden', '社区花园', 'park', '种着四季花草的小花园。'],
+      ['shop', '杂货铺', 'shop', '卖旧书、唱片与小玩意儿的杂货铺。'],
+      ['street_1', '本通り商店街', 'street', '商店街的主干道，两侧挂着灯笼。'],
+      ['lovehotel', 'Love Hotel', 'lovehotel', '可进入的私密室内。'],
+      ['arcade_2', '音游专门店', 'arcade', '以音游机台为主的小店。'],
+      ['alley', '后巷', 'alley', '安静无人的后巷，堆着旧木箱。'],
+      ['shrine', '下北沢神社', 'shrine', '小神社，鸟居与绘马架。'],
+      ['station', '下北沢駅', 'station', '电车与小田急线经过的车站。'],
+      ['street_2', '站前广场', 'street', '车站前的广场与巴士站。'],
+      ['ramen', '拉面屋', 'ramen', '深夜也营业的拉面屋。'],
+      ['street_3', '铃兰通', 'street', '安静的小街，适合牵手散步。'],
+      ['cafe_2', '咖啡角落', 'cafe', '街角的小咖啡店。'],
+      ['bookstore', '旧书店', 'bookstore', '堆满旧书的书店，空气里有纸香。'],
+      ['river', '河堤步道', 'river', '沿着小河的散步道，傍晚风很舒服。'],
+      ['gym', '健身馆', 'gym', '先輩偶尔来锻炼的健身馆。'],
+      ['street_4', '南口商店街', 'street', '南口的小商店街。'],
+      ['park_2', '河畔公园', 'park', '河边的公园，草地很软。'],
+      ['school', '下北沢高校', 'school', '两人的学校，放学后很安静。'],
+      ['shop_2', '音像店', 'shop', '卖 CD 与黑胶的音像店。'],
+      ['street_5', '东口斑马线', 'street', '车流不多的路口。'],
+      ['station_2', '东口巴士站', 'station', '通往各处的巴士站。'],
+      ['apartment', '野獃公寓', 'apartment', '先輩名下的小公寓，偶尔用来留宿。'],
+      ['vending', '自动贩卖机角落', 'vending', '夜里亮着灯的自动贩卖机。'],
+      ['street_6', '樱并木', 'street', '两侧种着樱树的小路。'],
+      ['ramen_2', '味噌拉面本铺', 'ramen', '味噌拉面很出名。'],
+      ['library', '社区图书馆', 'bookstore', '安静明亮的图书馆。'],
+      ['park_3', '小公园', 'park', '只有秋千和长椅的小公园。'],
+      ['shrine_2', '稻荷小祠', 'shrine', '藏在巷子深处的小祠。'],
+      ['home_2', '野獃别馆', 'home', '先輩的另一处住所，带庭院。'],
+      ['garden_2', '屋顶花园', 'park', '屋顶上的小花园。'],
+      ['street_7', '夕焼け坂', 'street', '看夕阳很美的坡道。'],
+      ['shop_3', '3D 打印小店', 'shop', '能定制小物件的 3D 打印店。'],
+      ['arcade_3', '复古游戏厅', 'arcade', '摆满老式街机的游戏厅。'],
+      ['restroom_2', '车站公厕', 'restroom', '车站旁的公厕，也有隔音单间。'],
+      ['onsen_2', '露天温泉', 'onsen', '能看见星星的露天温泉。']
+    ];
+    var locations = [], edges = [], idGrid = [];
+    spec.forEach(function (row, idx) {
+      var id = row[0], name = row[1], type = row[2], desc = row[3];
+      var def = MAP_TYPE_DEFAULTS[type] || MAP_TYPE_DEFAULTS.shop;
+      var col = idx % W, r = Math.floor(idx / W);
+      locations.push({
+        id: id, name: name, type: type, privacy: def.privacy, indoor: def.indoor, crowd: def.crowd,
+        secluded: !!def.secluded, quiet: !!def.quiet, enterable: true,
+        x: col * 3, y: r * 3, w: def.w, d: def.d, h: def.h, rot: 0, desc: desc
+      });
+      if (!idGrid[r]) idGrid[r] = [];
+      idGrid[r][col] = id;
+    });
+    for (var rr = 0; rr < H; rr++) {
+      for (var cc = 0; cc < W; cc++) {
+        if (cc < W - 1) edges.push([idGrid[rr][cc], idGrid[rr][cc + 1]]);
+        if (rr < H - 1) edges.push([idGrid[rr][cc], idGrid[rr + 1][cc]]);
+      }
+    }
+    // 斜向近道与特色连接
+    edges.push(['home', 'street_1'], ['cafe', 'street_1'], ['street_3', 'river'], ['school', 'park_3'], ['alley', 'shrine'], ['station', 'ramen'], ['park_2', 'gym'], ['river', 'shrine_2'], ['garden_2', 'street_7']);
+    return { version: 1, name: '下北沢・810 完整街区', updatedAt: Date.now(), current: 'home', locations: locations, edges: edges };
+  }
+  function mapValid(world) {
+    if (!world || typeof world !== 'object' || !Array.isArray(world.locations) || !world.locations.length) return { ok: false, error: 'locations 为空' };
+    var ids = {};
+    world.locations.forEach(function (l) { if (l && l.id) ids[l.id] = true; });
+    if (!world.current || !ids[world.current]) world.current = world.locations[0].id;
+    if (!Array.isArray(world.edges)) world.edges = [];
+    world.edges = world.edges.filter(function (e) { return Array.isArray(e) && e.length >= 2 && ids[e[0]] && ids[e[1]] && e[0] !== e[1]; });
+    return { ok: true, error: '' };
+  }
+  function mapReadJson(path) {
+    try {
+      if (!window.YJSP || typeof window.YJSP.mapRead !== 'function') return null;
+      var r = JSON.parse(window.YJSP.mapRead(path, 64 * 1024 * 1024) || '{}');
+      if (!r.ok || !r.content) return null;
+      return JSON.parse(r.content);
+    } catch (e) { return null; }
+  }
+  function mapWriteJson(path, obj) {
+    try {
+      if (!window.YJSP || typeof window.YJSP.mapWrite !== 'function') return { ok: false, error: 'no bridge' };
+      return JSON.parse(window.YJSP.mapWrite(path, typeof obj === 'string' ? obj : JSON.stringify(obj)) || '{}');
+    } catch (e) { return { ok: false, error: String(e && e.message || e) }; }
+  }
+  function mapManifestSave() {
+    if (!mapStore.chunked || !mapStore.manifest) return { ok: false, error: 'no manifest' };
+    mapStore.manifest.updatedAt = Date.now();
+    mapStore.manifest.format = 'chunked'; mapStore.manifest.version = 1;
+    var ids = Object.keys(mapStore.manifest.chunks || {});
+    mapStore.manifest.totalLocations = ids.reduce(function (a, k) { return a + (Number(mapStore.manifest.chunks[k].count) || 0); }, 0);
+    mapStore.manifest.totalBytes = ids.reduce(function (a, k) { return a + (Number(mapStore.manifest.chunks[k].bytes) || 0); }, 0);
+    return mapWriteJson('manifest.json', mapStore.manifest);
+  }
+  function mapChunkFile(id) { var c = mapStore.manifest && mapStore.manifest.chunks ? mapStore.manifest.chunks[id] : null; return (c && c.file) || ('chunks/' + id + '.json'); }
+  function mapLoadChunk(id) {
+    if (!id || !mapStore.manifest || !mapStore.manifest.chunks[id]) return null;
+    if (mapStore.chunks[id]) return mapStore.chunks[id];
+    var ch = mapReadJson(mapChunkFile(id));
+    if (!ch) return null;
+    if (!Array.isArray(ch.locations)) ch.locations = [];
+    if (!Array.isArray(ch.edges)) ch.edges = [];
+    ch.id = id; mapStore.chunks[id] = ch;
+    mapStore.loadedOrder = mapStore.loadedOrder.filter(function (x) { return x !== id; });
+    mapStore.loadedOrder.push(id);
+    return ch;
+  }
+  function mapEvictChunks(keepIds) {
+    var keep = {}; (keepIds || []).forEach(function (x) { keep[x] = true; });
+    var ids = Object.keys(mapStore.chunks).filter(function (id) { return !keep[id]; });
+    ids.sort(function (a, b) { return mapStore.loadedOrder.indexOf(a) - mapStore.loadedOrder.indexOf(b); });
+    while (Object.keys(mapStore.chunks).length > mapStore.maxLoaded && ids.length) {
+      var old = ids.shift();
+      delete mapStore.chunks[old];
+      mapStore.loadedOrder = mapStore.loadedOrder.filter(function (x) { return x !== old; });
+    }
+  }
+  function mapChunkOf(id) {
+    var ids = Object.keys(mapStore.chunks);
+    for (var i = 0; i < ids.length; i++) {
+      var locs = mapStore.chunks[ids[i]].locations || [];
+      for (var j = 0; j < locs.length; j++) if (locs[j].id === id) return ids[i];
+    }
+    return null;
+  }
+  function rebuildChunkedView() {
+    if (!mapStore.chunked || !mapStore.manifest) return;
+    var man = mapStore.manifest, locs = [], edges = [], seen = {};
+    Object.keys(mapStore.chunks).forEach(function (cid) {
+      var ch = mapStore.chunks[cid]; if (!ch) return;
+      (ch.locations || []).forEach(function (l) { if (l && l.id && !seen[l.id]) { seen[l.id] = true; locs.push(l); } });
+      (ch.edges || []).forEach(function (e) { edges.push(e); });
+    });
+    localMap = {
+      version: man.version || 1, name: man.name || '分块地图', current: man.current, chunked: true,
+      currentChunk: man.currentChunk, chunkCount: Object.keys(man.chunks || {}).length,
+      totalLocations: Number(man.totalLocations) || 0, totalBytes: Number(man.totalBytes) || 0,
+      locations: locs, edges: edges
+    };
+  }
+  function loadChunkedMap() {
+    var man = mapReadJson('manifest.json');
+    if (!man || man.format !== 'chunked' || !man.chunks || !man.currentChunk) return false;
+    mapStore.chunked = true; mapStore.manifest = man; mapStore.chunks = {}; mapStore.loadedOrder = [];
+    var curChunk = man.currentChunk;
+    if (!man.chunks[curChunk]) curChunk = Object.keys(man.chunks)[0];
+    var meta = man.chunks[curChunk] || {};
+    var loadIds = [curChunk].concat((meta.neighbors || []).slice(0, 8));
+    loadIds.forEach(mapLoadChunk);
+    mapEvictChunks(loadIds);
+    rebuildChunkedView();
+    if (!localMap || !localMap.locations.length) return false;
+    if (!localMap.locations.some(function (l) { return l.id === man.current; })) { man.current = localMap.locations[0].id; man.currentChunk = curChunk; }
+    renderMapCard();
+    return true;
+  }
+  function loadLocalMap() {
+    try {
+      mapStore.chunked = false; mapStore.manifest = null; mapStore.chunks = {}; mapStore.loadedOrder = [];
+      if (!window.YJSP || typeof window.YJSP.mapRead !== 'function') { localMap = null; try { renderMapCard(); } catch (e) {} return { ok: false, error: '无地图桥' }; }
+      if (loadChunkedMap()) return { ok: true, format: 'chunked', chunks: Object.keys(mapStore.manifest.chunks).length, loadedChunks: Object.keys(mapStore.chunks).length };
+      var w = mapReadJson('world.json');
+      if (w) {
+        var v = mapValid(w);
+        if (v.ok) { localMap = w; try { renderMapCard(); } catch (e) {} return { ok: true, format: 'legacy' }; }
+        localMap = null; try { renderMapCard(); } catch (e) {} return { ok: false, error: v.error };
+      }
+      localMap = null; try { renderMapCard(); } catch (e) {} return { ok: false, error: '地图尚未建设' };
+    } catch (e) { localMap = null; try { renderMapCard(); } catch (x) {} return { ok: false, error: String(e && e.message || e) }; }
+  }
+  function saveLocalMap() {
+    if (!localMap) return { ok: false, error: 'no map' };
+    if (mapStore.chunked && mapStore.manifest) {
+      var cid = mapChunkOf(localMap.current) || mapStore.manifest.currentChunk;
+      mapStore.manifest.current = localMap.current; mapStore.manifest.currentChunk = cid;
+      var r = mapManifestSave();
+      return { ok: r.ok !== false, format: 'chunked', currentChunk: cid };
+    }
+    localMap.updatedAt = Date.now();
+    if (!window.YJSP || typeof window.YJSP.mapWrite !== 'function') return { ok: false, error: '无地图桥' };
+    try { return JSON.parse(window.YJSP.mapWrite('world.json', JSON.stringify(localMap)) || '{}'); } catch (e) { return { ok: false, error: String(e && e.message || e) }; }
+  }
+  function mapCurrent() {
+    if (!localMap || !Array.isArray(localMap.locations)) return null;
+    for (var i = 0; i < localMap.locations.length; i++) if (localMap.locations[i].id === localMap.current) return localMap.locations[i];
+    return localMap.locations[0] || null;
+  }
+  function mapAdjacentIds(id) {
+    if (!localMap || !Array.isArray(localMap.edges)) return [];
+    var out = [];
+    localMap.edges.forEach(function (e) { if (e[0] === id) out.push(e[1]); else if (e[1] === id) out.push(e[0]); });
+    return out;
+  }
+  function isPrivatePlace(loc) {
+    if (!loc || loc.enterable === false) return false;
+    if (loc.indoor) return loc.privacy === 'private' || ['lovehotel', 'restroom', 'onsen', 'home'].indexOf(loc.type) >= 0;
+    return loc.privacy === 'outdoor' && (loc.secluded === true || ['sparse', 'empty', 'low', 'none'].indexOf(String(loc.crowd || '')) >= 0 || loc.type === 'park');
+  }
+  function nearbyLocationIds() {
+    if (!localMap) return [];
+    var seen = {}, order = [];
+    function push(id) { if (id && !seen[id]) { seen[id] = true; order.push(id); } }
+    var curId = localMap.current;
+    push(curId);
+    mapAdjacentIds(curId).forEach(function (id) {
+      push(id);
+      mapAdjacentIds(id).forEach(push);
+    });
+    return order;
+  }
+  function nearbyPrivatePlaces() {
+    if (!localMap) return [];
+    var out = [];
+    nearbyLocationIds().forEach(function (id) {
+      var loc = localMap.locations.filter(function (l) { return l.id === id; })[0];
+      if (loc && isPrivatePlace(loc) && !out.some(function (x) { return x.id === loc.id; })) out.push(loc);
+    });
+    return out;
+  }
+  function pickPrivatePlace(excludeCurrent) {
+    var list = nearbyPrivatePlaces();
+    if (excludeCurrent && localMap) {
+      var others = list.filter(function (l) { return l.id !== localMap.current; });
+      if (others.length) list = others;
+    }
+    var pref = list.filter(function (l) { return l.type === 'restroom' || l.quiet; })[0] || list[0];
+    return pref || { id: null, name: '附近的公厕隔音单间' };
+  }
+  function mapMoveTo(id) {
+    if (!localMap) { toast('本地地图尚未建设'); return; }
+    if (id !== localMap.current && mapAdjacentIds(localMap.current).indexOf(id) < 0) { toast('那里不在相邻路径上'); return; }
+    var prevId = localMap.current;
+    localMap.current = id;
+    if (mapStore.chunked && mapStore.manifest) { var mcid = mapChunkOf(id); if (mcid) { mapStore.manifest.currentChunk = mcid; localMap.currentChunk = mcid; } }
+    saveLocalMap();
+    var cur = mapCurrent();
+    addLog('MAP', '移动到 ' + (cur ? cur.name : id));
+    try {
+      if (prevId !== id) {
+        var pl = mapLocById(prevId);
+        stats.lastMapSync = { from: prevId, to: id, fromName: pl ? pl.name : prevId, toName: cur ? cur.name : id, source: '手动移动', label: cur ? cur.name : id, at: Date.now(), moved: true };
+        save(LS.stats, stats);
+      }
+    } catch (e) {}
+    try { followSenpaiOnPlayerMove(id); } catch (e) {}
+    var dateHit = false;
+    try { dateHit = onDateStopReached(id); } catch (e) {}
+    try { maybeAutoOutfit('移动'); } catch (e) {}
+    renderMapCard(); if (!dateHit) toast('当前地点：' + (cur ? cur.name : id));
+  }
+  function renderMapCard() {
+    var status = $('#mapStatus'), list = $('#mapLocations'), hint = $('#mapHint'), ds = $('#mapDateState');
+    if (!status) return;
+    try { applyWeatherUI(); } catch (e) {}
+    var msl = $('#mapSyncLine'); if (msl) { try { msl.textContent = '地图同步：' + mapSyncSummary(); } catch (e) {} }
+    if (!localMap) {
+      status.textContent = '本地地图尚未建设；到终端找先輩用地图 SDK 建设（数据优先存共享存储 /sdcard/Download/DSH-Go/810-map（非 root 可从外部访问；未授权回退私有缓存，先辈可用 map_sdk request_storage 授权））。';
+      if (list) list.innerHTML = ''; if (hint) hint.textContent = '未加载'; if (ds) ds.textContent = '当前没有约会（需先建设本地地图）';
+      renderMapCanvas(); renderMapActions(); try { renderDatePlanner(); } catch (e) {} try { renderMapCacheState(); } catch (e) {} try { renderScheduleLine(); } catch (e) {}
+      return;
+    }
+    var cur = mapCurrent(), places = nearbyPrivatePlaces(), adj = mapAdjacentIds(localMap.current);
+    var bytes = mapStore.chunked ? (Number(mapStore.manifest.totalBytes) || JSON.stringify(localMap).length) : JSON.stringify(localMap).length;
+    function fmtBytes(n) { n = Number(n) || 0; if (n >= 1073741824) return (n / 1073741824).toFixed(2) + ' GB'; if (n >= 1048576) return (n / 1048576).toFixed(1) + ' MB'; if (n >= 1024) return Math.round(n / 1024) + ' KB'; return n + ' B'; }
+    if (hint) {
+      if (mapStore.chunked && mapStore.manifest) {
+        hint.textContent = '当前：' + (cur ? cur.name : '?') + ' · 分块 ' + Object.keys(mapStore.chunks).length + '/' + Object.keys(mapStore.manifest.chunks).length + ' 区块 · 总 ' + (mapStore.manifest.totalLocations || '?') + ' 地点 · ' + fmtBytes(bytes);
+      } else {
+        hint.textContent = '当前：' + (cur ? cur.name : '?') + ' · ' + localMap.locations.length + ' 地点 · 约 ' + fmtBytes(bytes);
+      }
+    }
+    status.textContent = '当前地点：' + (cur ? cur.name : '?') + (cur && cur.desc ? ' — ' + cur.desc : '') + '；周围可进入私密地点：' + (places.length ? places.map(function (p) { return p.name; }).join(' / ') : '无') + (mapStore.chunked ? '（分块地图：已加载 ' + Object.keys(mapStore.chunks).length + ' 区块 / 共 ' + Object.keys(mapStore.manifest.chunks).length + ' 区块；当前区块 ' + localMap.currentChunk + '；已载入 ' + localMap.locations.length + ' 地点）' : '（共 ' + localMap.locations.length + ' 地点 / ' + (localMap.edges || []).length + ' 条路径）');
+    if (list) {
+      list.innerHTML = '';
+      var nearIds = [localMap.current].concat(adj);
+      var shown = localMap.locations.filter(function (l) { return nearIds.indexOf(l.id) >= 0; });
+      if (localMap.locations.length > shown.length) {
+        var more = document.createElement('div'); more.className = 'eng-meta'; more.textContent = '仅显示当前位置及相邻地点（共 ' + localMap.locations.length + ' 个；沿路径移动探索）'; list.appendChild(more);
+      }
+      shown.forEach(function (loc) {
+        var b = document.createElement('button'); b.type = 'button';
+        b.className = 'map-loc' + (loc.id === localMap.current ? ' current' : '');
+        var tag = loc.indoor ? (loc.privacy === 'private' ? '私密室内' : loc.privacy === 'public' ? '公共室内' : '室内') : (loc.secluded ? '少人户外' : '户外');
+        b.textContent = loc.name + ' · ' + tag;
+        if (loc.id !== localMap.current && adj.indexOf(loc.id) < 0) b.classList.add('far');
+        b.addEventListener('click', function () { mapMoveTo(loc.id); });
+        list.appendChild(b);
+      });
+    }
+    if (ds) {
+      if (stats.date && stats.date.active) {
+        var chk = casualIntimacyCheck();
+        var dstops = Array.isArray(stats.date.stops) ? stats.date.stops : [];
+        var dreached = Math.min(dstops.length, Number(stats.date.index) || 0);
+        var nextLoc = dstops[dreached] ? mapLocById(dstops[dreached]) : null;
+        ds.textContent = '约会中 @ ' + (cur ? cur.name : '?') + (dstops.length ? ' · 行程 ' + dreached + '/' + dstops.length + ' 站' + (nextLoc ? '（下一站：' + nextLoc.name + '）' : '（已全部走完）') : '（自由约会）') + ' · 结束前意外缠绵条件：' + (chk.available ? '全部满足，可攻陷先輩' : chk.reasons.join('；'));
+      } else if (stats.lastDateSummary && stats.lastDateSummary.at) {
+        var lds = stats.lastDateSummary;
+        ds.textContent = '当前没有约会｜上次约会：行程 ' + lds.reached + '/' + (lds.stops ? lds.stops.length : 0) + ' 站（' + (lds.names || '—') + '）' + (lds.done ? ' · 已完成' : ' · 未走完');
+      } else ds.textContent = '当前没有约会';
+    }
+    try { renderDatePlanner(); } catch (e) {}
+    renderMapCanvas(); renderMapActions(); try { renderMapCacheState(); } catch (e) {} try { renderScheduleLine(); } catch (e) {}
+  }
+  var LOCATION_ACTIONS = {
+    home: [
+      { id: 'home_tea', label: '一起泡红茶', activity: '喝红茶', mood: 6, desire: 3, favor: 2 },
+      { id: 'home_game', label: '联机打游戏', activity: '打音游', mood: 8, desire: 2, favor: 2 },
+      { id: 'home_3d', label: '看 3D 打印机', activity: '3D打印小物件', mood: 5, desire: 1, favor: 1 },
+      { id: 'home_rest', label: '一起发呆', activity: '胡思乱想', mood: 4, desire: 5, favor: 1, event: 'sensitive' }
+    ],
+    arcade: [
+      { id: 'arcade_rhythm', label: '音游对战', activity: '打音游', mood: 10, desire: 2, favor: 3 },
+      { id: 'arcade_claw', label: '抓娃娃', activity: '在街机厅排队', mood: 7, desire: 1, favor: 2 },
+      { id: 'arcade_drink', label: '喝汽水聊天', activity: '喝红茶', mood: 5, desire: 2, favor: 1 }
+    ],
+    park: [
+      { id: 'park_walk', label: '夜间散步', activity: '约会', mood: 8, desire: 4, favor: 2 },
+      { id: 'park_stars', label: '长椅看星星', activity: '约会', mood: 9, desire: 6, favor: 2, event: 'sensitive' },
+      { id: 'park_hug', label: '夜风里拥抱', activity: '与后辈拥抱', mood: 8, desire: 7, favor: 2 }
+    ],
+    cafe: [
+      { id: 'cafe_tea', label: '红茶品鉴', activity: '喝红茶', mood: 7, desire: 2, favor: 2 },
+      { id: 'cafe_cake', label: '喂蛋糕', activity: '吃拉面', mood: 6, desire: 3, favor: 2, event: 'sensitive' },
+      { id: 'cafe_chat', label: '窗边聊天', activity: '约会', mood: 5, desire: 2, favor: 1 }
+    ],
+    lovehotel: [
+      { id: 'hotel_rest', label: '休息一下', activity: '靠在後辈怀里休息', mood: 6, desire: 6, favor: 2 },
+      { id: 'hotel_date', label: '亲密约会', activity: '约会', mood: 8, desire: 10, favor: 3 },
+      { id: 'hotel_sex', label: '做爱', activity: '与后辈做爱', mood: 4, desire: 8, favor: 2, event: 'sex' }
+    ],
+    restroom: [
+      { id: 'rest_clean', label: '整理仪容', activity: '整理衣服', mood: 2, desire: 2, favor: 0 },
+      { id: 'rest_0721', label: '在隔音单间里…', activity: '0721', mood: 3, desire: 8, favor: 0, event: 'lust' }
+    ],
+    onsen: [
+      { id: 'onsen_soak', label: '泡温泉', activity: '和后辈泡温泉', mood: 8, desire: 8, favor: 2 },
+      { id: 'onsen_wash', label: '互相擦背', activity: '和后辈泡温泉', mood: 7, desire: 9, favor: 2, event: 'sensitive' },
+      { id: 'onsen_milk', label: '喝温泉牛奶', activity: '喝红茶', mood: 6, desire: 3, favor: 1 }
+    ],
+    street: [
+      { id: 'street_walk', label: '逛街', activity: '约会', mood: 6, desire: 2, favor: 2 },
+      { id: 'street_snack', label: '买小吃', activity: '吃拉面', mood: 6, desire: 1, favor: 2 },
+      { id: 'street_hand', label: '牵手散步', activity: '与后辈牵手', mood: 6, desire: 5, favor: 2 }
+    ],
+    default: [
+      { id: 'def_walk', label: '散步聊天', activity: '约会', mood: 5, desire: 2, favor: 1 },
+      { id: 'def_sit', label: '找个地方坐下', activity: '晒太阳', mood: 4, desire: 2, favor: 1 }
+    ]
+  };
+  function currentLocationActions() {
+    var loc = mapCurrent();
+    var type = loc && loc.type ? loc.type : 'default';
+    return LOCATION_ACTIONS[type] || LOCATION_ACTIONS.default;
+  }
+  function renderMapActions() {
+    var box = $('#mapActions'); if (!box) return;
+    box.innerHTML = '';
+    if (!localMap) return;
+    var acts = currentLocationActions(), dating = !!(stats.date && stats.date.active);
+    acts.forEach(function (a) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'action-btn' + (a.event === 'sex' ? ' intent' : '');
+      b.textContent = a.label + (dating ? ' ×1.5' : '');
+      b.addEventListener('click', function () { doLocationAction(a.id); });
+      box.appendChild(b);
+    });
+  }
+  var ACTIVITY_DIALOGUES = {};
+  ([
+    ['home_tea','一起泡红茶','把泡好的红茶推到先輩面前，自己捧起另一杯','先輩，尝尝这个新买的茶叶。','闻起来好香……她应该会喜欢吧。','双手捧杯凑近闻了闻，眼睛弯起来','……いい香り。後輩と飲むと、もっと美味しいね。','（被后辈照顾的感觉，真好。）'],
+    ['home_game','联机打游戏','递过手柄坐在先輩身边','来一局音游？输了要答应我一件事。','其实只是想多靠近一点。','接过手柄，肩膀轻轻撞你一下','いいよ。後輩が負けたら、今日は私の言うこと聞いてもらうからね。','（绝对不会输。）'],
+    ['home_3d','看 3D 打印机','凑到 3D 打印机前看喷头','这次打的是什么？','她专注的样子好可爱。','指着正在成型的零件，语气有点得意','後輩専用のスマホスタンド。……まだ内緒だったのに。','（被发现了，有点害羞。）'],
+    ['home_rest','一起发呆','靠在沙发边放空','先輩，我们就这样发会儿呆吧。','安静待在一起也不坏。','把毯子往你那边拉了拉','……うん。後輩が隣にいると、落ち着く。','（想再多待一会儿。）'],
+    ['arcade_rhythm','音游对战','在音游机前戴上耳机','先輩，来一局？我可不会放水。','赢了的话就能看到她不甘心的表情。','活动了下手腕，站到旁边机台','上等だよ。後輩、覚悟してね。','（今天状态不错。）'],
+    ['arcade_claw','抓娃娃','投币抓起娃娃机摇杆','那个先輩同款的玩偶，我试试。','抓到了就送给她。','凑到玻璃前看得认真','あ、それ。……取れたら、私の部屋に飾ろうね。','（其实很想要。）'],
+    ['arcade_drink','喝汽水聊天','从自动贩卖机买两瓶汽水','先輩，喝这个解解渴。','气泡会不会让她心情变好。','接过汽水贴上脸颊','冷たくて気持ちいい。……ありがと、後輩。','（甜甜的。）'],
+    ['park_walk','夜间散步','和先輩并肩走在夜路上','晚上风很舒服，一起走走？','想和她多待一会儿。','放慢脚步配合你的速度','いいね。夜の公園、後輩と歩くと静かで落ち着くよ。','（不想太早回去。）'],
+    ['park_stars','长椅看星星','在长椅上抬头看星星','先輩，你看那边，星星好亮。','她的侧脸比星星还好看。','仰起头，肩膀轻轻靠过来','……ほんと。後輩と見ると、星も近く感じるね。','（靠得有点近。）'],
+    ['park_hug','夜风里拥抱','在夜风里张开手臂','先輩，抱一下？','她会拒绝吗……应该不会。','愣了一下，然后迈进你怀里','……もう。風が冷たいから、仕方なくね。','（暖かい。）'],
+    ['cafe_tea','红茶品鉴','把茶杯举到鼻尖闻香','先輩，这杯红茶闻起来好高级。','想记住她喜欢的味道。','托着腮看你，嘴角上扬','紅茶はね、後輩と飲む時間が一番の隠し味なんだよ。','（说出口了。）'],
+    ['cafe_cake','喂蛋糕','叉起一块蛋糕递过去','先輩，啊——张嘴。','喂食会不会太突然？','脸微微一红，还是凑近咬住','……おいしい。後輩がくれると、甘さが増す気がする。','（有点害羞但很开心。）'],
+    ['cafe_chat','窗边聊天','和先輩面对面坐在窗边','今天街角好热闹，我们聊到打烊吧。','只想多听她说说话。','用手撑着下巴安静听你说','いいよ。後輩の話なら、いくらでも聞いてられるから。','（想更了解你。）'],
+    ['hotel_rest','休息一下','在房间里坐下松了松肩','先輩，先休息一下吧。','气氛好像有点让人心跳加速。','靠到你身边，头轻轻枕在你肩上','うん。……後輩の匂い、落ち着く。','（稍微依赖一下也没关系吧。）'],
+    ['hotel_date','亲密约会','把灯调暗，坐到床边','先輩，今天想和你慢慢过。','想好好看看她。','握住你的手，指尖轻轻扣紧','ゆっくりでいいよ。……後輩のペースに合わせる。','（心拍が速い。）'],
+    ['hotel_sex','做爱','靠近先輩，手搭在她腰侧','先輩……可以吗？','她的心跳也很快。','沉默一瞬，然后主动环住你的脖子','……後輩になら。私のこと、ちゃんと見ててね。','（已经停不下来了。）'],
+    ['rest_clean','整理仪容','在镜子前整理衣领','衣领这里是不是乱了？','她会不会帮我整理。','伸手替你抚平领口，动作很轻','ほら、これで大丈夫。……後輩、意外と不器用なんだね。','（想再多碰一下。）'],
+    ['rest_0721','在隔音单间里…','在隔音单间门口停下脚步','先輩，我、就在外面等你。','要给她留空间。','咬了咬下唇，声音压得很低','……分かった。後輩、そこにいて。……すぐ済ませるから。','（被她在外面守着，更紧张了。）'],
+    ['onsen_soak','泡温泉','泡在温泉里，白雾升腾','先輩，水温刚刚好。','雾气里的她有点不真实。','把头发挽起，放松地靠在池边','気持ちいいね。……後輩と入ると、温まるのが早い気がする。','（肩の力が抜ける。）'],
+    ['onsen_wash','互相擦背','拿着小木盆走到先輩身后','先輩，我帮你擦背？','会不会太冒失。','背对着你坐直，耳根有点红','……お願い、かな。優しくしてね。','（背中から温かさが伝わってくる。）'],
+    ['onsen_milk','喝温泉牛奶','从冰箱里拿出冰牛奶','先輩，泡完澡来一瓶温泉牛奶。','她一定会喜欢。','接过去咕咚喝了一口，满足地叹气','んー、最高。後輩、分かってるね。','（この時間、好きだな。）'],
+    ['street_walk','逛街','和先輩并肩逛着街角','先輩，那家店好像很有趣，去看看？','想和她多逛一会儿。','自然地跟到你身旁，目光落在橱窗','いいよ。後輩といると、知ってる街も新鮮に見えるね。','（也有点想逛那家店。）'],
+    ['street_snack','买小吃','买了一份热腾腾的小吃','先輩，小心烫，先尝一口。','她会不会喜欢。','吹了吹，小心咬下一口','……おいしい。後輩、次はあっちの店にも行こうね。','（还想一起吃。）'],
+    ['street_hand','牵手散步','伸出手停在先輩面前','人有点多，牵着手走吧？','会被她握住吗。','看了看你的手，然后轻轻牵住','……はぐれないでよね。後輩。','（手、温かい。）'],
+    ['def_walk','散步聊天','在陌生街角停下脚步','先輩，这里好像可以慢慢逛逛。','和她一起探索也不错。','抬头看了看路牌，又看向你','そうだね。後輩がいるなら、どこでも楽しいよ。','（新しい場所も悪くない。）'],
+    ['def_sit','找个地方坐下','找了处安静的地方坐下','先輩，坐一会儿再走吧。','想多留一会儿。','在你身边坐下，轻轻晃了晃腿','うん、少し休憩。……後輩の隣、落ち着く。','（時間が止まればいいのに。）'],
+    ['date_start','开始约会','站到先輩面前，伸出手','先輩，今天和我约会吧。','希望今天能顺利。','愣了一下，随即笑着把手放上来','いいよ、後輩。今日は何をしてくれるのかな？','（楽しみだな。）'],
+    ['date_end','结束约会','在约定的地点停下脚步','先輩，今天谢谢你，我送你回去。','有点舍不得结束。','轻轻摇头，又握了握你的手','こちらこそ。……後輩、また次の約束もしてくれる？','（まだ一緒にいたい。）'],
+    ['pat','摸头','抬起手','轻轻摸了摸先輩的头','她会不会觉得我像在哄小孩？','微微低下头把头顶凑到你掌心','……もう、子ども扱いしないでよ。でも、嫌じゃないかな。','（被后辈摸头，心情会变好。）'],
+    ['hand','牵手','伸出手','先輩，把手给我好不好？','掌心有点紧张得出汗','看着你的手，慢慢把自己的手放上来','はい。……後輩の手、意外と大きいね。','（不想放开。）'],
+    ['hug','拥抱','张开双臂','先輩，抱一下。','心跳有点快','稍微犹豫了一下，然后靠进你怀里','……あったかい。後輩の匂い、落ち着く。','（想多抱一会儿。）'],
+    ['lean','靠肩','往先輩身边靠过去','借我靠一下，就一会儿。','希望她不要躲开','身体微微一僵，随后肩膀放松下来','どうぞ。……重かったら言ってね。','（肩に温かさが残る。）'],
+    ['arcade','一起打音游','拿出手机和手柄','先輩，来打一局音游？','想看她认真起来的样子','接过手柄，眼里闪过胜负欲','いいよ。負けたら後輩、何かご馳走してね。','（手加減しないから。）'],
+    ['tea','喂红茶','端起茶杯递到先輩嘴边','先輩，喝一口看看。','会不会太甜？','小心地抿了一口，眼睛亮起来','……ちょうどいい甘さ。後輩、ありがとう。','（おいしい。）'],
+    ['onsen','泡温泉','在温泉边坐下','先輩，一起泡吧？','雾太大，看不清她的表情','把毛巾搭在头上，慢慢滑进水里','気持ちいいね。……後輩、湯冷めしないでよ。','（距離が近い。）'],
+    ['touch_chest','碰胸口（有意）','抬起手','先輩，这里……可以碰吗？','心跳得厉害','身体轻轻一颤，却没有躲开','……っ。後輩、そういうのは急に言わないでよ。','（ドキドキが止まらない。）'],
+    ['touch_hip','摸臀（有意）','手轻轻落在腰侧','先輩，腰这里很敏感吗？','小心观察她的反应','呼吸明显乱了一拍，抬手按住你的手腕','……んっ、後輩。そこは、ちょっと効くから。','（体が熱くなる。）'],
+    ['touch_thigh','摸大腿（有意）','指尖轻触大腿','先輩，腿绷得好紧。','她的反应比想象中大','微微并拢腿，瞪了你一眼又移开视线','……ばか。そんなところ触ったら、分かってるでしょ。','（変な気持ちになりそう。）'],
+    ['touch_crotch','碰腿间（有意）','手停在腿间附近','先輩，这里……要不要我帮忙？','空气好像突然变热了','整张脸一下子红透，抓住你的衣角','……後輩のいじわる。……でも、もう少しだけ。','（恥ずかしいけど、嬉しい。）']
+  ]).forEach(function (a) {
+    ACTIVITY_DIALOGUES[a[0]] = { id: a[0], title: a[1], ua: a[2], us: a[3], ut: a[4], sa: a[5], ss: a[6], st: a[7] };
+  });
+  [
+    ['movie','一起看电影','把两张电影票举到先輩面前','先輩，一起看这部吧？','她会不会喜欢这个题材。','接过票看了看，眼睛亮起来','……いいね。後輩の隣で見たいな。','（暗い館内で距離が近くなりそう。）'],
+    ['cook','一起做饭','系上围裙站到灶台边','先輩，今天一起做饭吧？','希望别把厨房弄乱。','站到旁边，把食材摆好','いいよ。後輩、味見役お願いね。','（一緒に作るご飯はおいしい。）'],
+    ['massage','帮先輩揉肩','走到先輩身后，把手放在肩上','先輩，肩膀酸吗？我帮你揉揉。','她会放松下来吗。','身体微微一僵，随后慢慢放松','……そこ、気持ちいい。ありがと、後輩。','（後輩の手、意外と上手。）'],
+    ['lap','膝枕','拍了拍自己的腿','先輩，要不要躺下休息？','心跳有点快。','犹豫了一下，还是轻轻躺下','……寝ちゃったら起こしてね。','（後輩の膝、落ち着く。）']
+  ].forEach(function (a) {
+    ACTIVITY_DIALOGUES[a[0]] = { id: a[0], title: a[1], ua: a[2], us: a[3], ut: a[4], sa: a[5], ss: a[6], st: a[7] };
+  });
+  function renderActivityDialogueLines(title, lines) {
+    var card = $('#activityDialogueCard'), tb = $('#activityDialogueTitle'), body = $('#activityDialogueBody');
+    if (!card || !body) return;
+    card.style.display = 'block';
+    if (tb) tb.textContent = title || '互动对话';
+    body.innerHTML = '';
+    (lines || []).forEach(function (l) {
+      var d = document.createElement('div'); d.className = 'dlg-line ' + (l.who === '先輩' ? 'senpai' : 'user');
+      var who = document.createElement('b'); who.className = 'dlg-who'; who.textContent = l.who + '：';
+      var tx = document.createElement('span'); tx.className = 'dlg-text'; tx.textContent = l.text;
+      d.appendChild(who); d.appendChild(tx); body.appendChild(d);
+    });
+  }
+  function showActivityDialogue(actionId, label) {
+    var d = ACTIVITY_DIALOGUES[actionId] || ACTIVITY_DIALOGUES.def_walk;
+    if (!d) return null;
+    function trimParen(x) { return String(x || '').replace(/^（+/, '').replace(/）+$/, ''); }
+    var lines = [
+      { who: '后辈', text: '【' + d.ua + '】' + d.us + '（' + trimParen(d.ut) + '）' },
+      { who: '先輩', text: '【' + d.sa + '】' + d.ss + '（' + trimParen(d.st) + '）' }
+    ];
+    var title = (label || d.title) + ' · 互动对话';
+    stats.lastDialogue = { id: actionId, title: title, lines: lines, at: Date.now() };
+    save(LS.stats, stats);
+    renderActivityDialogueLines(title, lines);
+    addLog('DIALOGUE', '互动对话：' + (label || d.title));
+    return stats.lastDialogue;
+  }
+  function restoreActivityDialogue() {
+    if (stats.lastDialogue && Array.isArray(stats.lastDialogue.lines) && stats.lastDialogue.lines.length) renderActivityDialogueLines(stats.lastDialogue.title, stats.lastDialogue.lines);
+  }
+  function doLocationAction(id) {
+    if (!requireModelConnected()) return;
+    var acts = currentLocationActions(), a = null;
+    for (var i = 0; i < acts.length; i++) if (acts[i].id === id) a = acts[i];
+    if (!a) return;
+    if (activeCard().id !== 'senpai') { toast('只有先輩本体可以进行地点行动'); return; }
+    if (stats.sex && stats.sex.active) { toast('做爱中，请在下方事件面板互动'); return; }
+    var cur = mapCurrent(), placeName = cur ? cur.name : '地点';
+    var dating = !!(stats.date && stats.date.active);
+    var mult = dating ? 1.5 : 1;
+    var beforeDesire = Number(stats.desire) || 0;
+    try { if (cur) syncSenpaiTo(cur.id, { source: '地点行动·' + placeName, label: a.label, follow: true, holdMs: 45 * 60000, reasonLabel: placeName }); } catch (e) {}
+    var wxEff = weatherLocEffect(cur), wx = wxEff.weather;
+    function finish(resultText) {
+      var wxSuffix = '（' + wx.name + '：' + (wxEff.note || wx.desc) + '，心情 ' + fmtDelta(wxEff.mood || 0) + '）';
+      resultText = String(resultText || '') + wxSuffix;
+      stats.lastLocationEvent = placeName + ' · ' + a.label;
+      stats.stateAt = Date.now();
+      try { triggerLocationStory((cur && cur.type) || 'default', placeName); } catch (e) {}
+      save(LS.stats, stats);
+      unlockAchievement('location_first');
+      addLog('MAP', '地点行动 ' + placeName + ' · ' + a.label);
+      var info = $('#mapEventInfo'); if (info) info.textContent = resultText;
+      var lex = { energy: (-1) + (wxEff.energy || 0), trust: 1, possess: 0 };
+      if (/home_tea|cafe_tea|cafe_chat|onsen_milk|street_snack/.test(a.id)) lex.energy += 3;
+      if (/^home_|^cafe_|^park_/.test(a.id)) lex.trust += 2;
+      if (/^hotel_/.test(a.id)) { lex.possess += 4; lex.trust += 1; lex.energy -= 2; }
+      if (a.id === 'hotel_sex') { lex.energy -= 6; lex.possess += 6; }
+      if (/^onsen/.test(a.id)) lex.energy += 7;
+      if (/^arcade/.test(a.id)) lex.energy -= 3;
+      if (/^street/.test(a.id)) lex.trust += 1;
+      try { applyInteractionEffects(lex, a.label); } catch (e) {}
+      if (a.event !== 'sex' && a.id !== 'rest_0721') { try { startOngoingActivity({ id: a.id, label: placeName + ' · ' + a.label, activity: a.activity || a.label, source: '地点行动', action: a }); } catch (e) {} }
+      try { showActivityDialogue(a.id, a.label); } catch (e) {}
+      if (stats.desire >= 100 && !canIntimacy() && !(stats.sex && stats.sex.active)) enterLustState();
+      refreshStats(); renderMapCard(); renderLustPanel();
+      toast(placeName + ' · ' + a.label + '：' + resultText.slice(0, 30));
+    }
+    stats.mood = clampState((Number(stats.mood) || 0) + (a.mood || 0) * mult * outfitModFor('mood') + (wxEff.mood || 0));
+    if (a.favor) addFavor(a.favor * mult);
+    if (a.event === 'sex') {
+      if (canIntimacy()) {
+        finish('与先輩在 ' + placeName + ' 做爱——粉色主题已开启。');
+        startSexEvent({ casual: false, placeName: placeName });
+        return;
+      }
+      var chk = casualIntimacyCheck();
+      if (dating && chk.available) {
+        finish('约会结束前在 ' + placeName + ' 临时攻陷了先輩（意外缠绵）。');
+        startSexEvent({ casual: true, placeName: placeName });
+        unlockAchievement('casual_sex');
+        return;
+      }
+      stats.desire = clampDesire(beforeDesire + (a.desire || 6) + 6);
+      finish('先輩还在克制阶段（需恋人 / 知音，或约会结束前的意外缠绵条件）；性欲升到 ' + Math.round(stats.desire) + '%。');
+      return;
+    }
+    if (a.event === 'sensitive') {
+      var spike = clampDesire(beforeDesire + 25);
+      var settle = clampDesire(Math.max(beforeDesire + 10, spike - 15));
+      stats.desire = settle;
+      unlockAchievement('touch_accidental');
+      addLog('LUST', '地点行动(' + a.label + ')敏感接触：性欲 ' + Math.round(beforeDesire) + ' → 峰值 ' + Math.round(spike) + ' → 回落 ' + Math.round(settle));
+      if (a.activity) setSenpaiActivity(a.activity);
+      finish(a.label + '时碰到了先輩的敏感带：性欲先飙升再回落到 ' + Math.round(settle) + '%（比之前更高）。');
+      return;
+    }
+    if (a.event === 'lust') {
+      if (a.activity) setSenpaiActivity(a.activity);
+      stats.desire = clampDesire(Math.max(beforeDesire + (a.desire || 0) * mult, 100));
+      finish('先輩在 ' + placeName + ' 的隔音单间里进入色欲缠身状态…');
+      enterLustState();
+      return;
+    }
+    stats.desire = clampDesire(beforeDesire + (a.desire || 0) * mult * outfitModFor('desire') + (canIntimacy() ? 0 : 6));
+    if (a.activity) setSenpaiActivity(a.activity);
+    finish(a.label + '：心情 ' + Math.round(stats.mood) + '，性欲 ' + Math.round(stats.desire) + '%' + (dating ? '（约会加成 ×1.5）' : '') + (canIntimacy() ? '' : '（伦理克制让性欲升得更多）'));
+  }
+  var map3d = {
+    renderer: null, scene: null, camera: null, canvas: null, pickables: [], shownIds: [], beacon: null, ring: null,
+    mode: 'none', theta: 0.85, phi: 0.95, radius: 16, target: null, pointer: { down: false, x: 0, y: 0, moved: 0 },
+    loopStarted: false, lastTime: 0, visibleCount: 0, labelCount: 0, failed3d: false, baseRadius: 16,
+    autoRotate: false, pointers: {}, pinch: null, lostTimer: null, bakedMeshes: 0,
+    senpaiArrow: null, senpaiLabel: null, senpaiMove: null, senpaiWorld: null
+  };
+  window.__map3d = map3d;
+  function map3dMat(color, emissive, opacity) {
+    if (emissive) return new THREE.MeshBasicMaterial({ color: color });
+    return new THREE.MeshLambertMaterial({ color: color, transparent: opacity != null, opacity: opacity != null ? opacity : 1 });
+  }
+  function map3dBox(parent, w, h, d, color, x, y, z, emissive) {
+    var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), map3dMat(color, emissive));
+    m.position.set(x || 0, y || 0, z || 0); parent.add(m); return m;
+  }
+  function map3dCyl(parent, r1, r2, h, color, x, y, z, seg, emissive) {
+    var m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, seg || 12), map3dMat(color, emissive));
+    m.position.set(x || 0, y || 0, z || 0); parent.add(m); return m;
+  }
+  function map3dSphere(parent, r, color, x, y, z, emissive) {
+    var m = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), map3dMat(color, emissive));
+    m.position.set(x || 0, y || 0, z || 0); parent.add(m); return m;
+  }
+  function map3dWindows(parent, rows, cols, bw, bh, color, y0, zFront, gapX, gapY, wsize) {
+    var ws = wsize || 0.42, wh = ws * 0.95;
+    var sx = gapX || (bw / (cols + 0.6)), sy = gapY || (bh / (rows + 0.6));
+    for (var r = 0; r < rows; r++) {
+      for (var c = 0; c < cols; c++) {
+        var wx = -bw / 2 + (c + 0.5) * (bw / cols);
+        var wy = y0 + (r + 0.5) * sy;
+        map3dBox(parent, ws, wh, 0.08, color, wx, wy, (zFront || 0) + 0.02, true);
+      }
+    }
+  }
+  function map3dModel(loc) {
+    var g = new THREE.Group();
+    var type = String(loc.type || loc.model || 'default').toLowerCase();
+    var custom = loc.color ? Number(loc.color) : null;
+    var w = Number(loc.w) || 3, d = Number(loc.d) || 3, h = Number(loc.h) || 0;
+    if (type === 'home' || type === 'house') {
+      var bw = w || 3.2, bd = d || 3, bh = h || 2.3;
+      map3dBox(g, bw, bh, bd, custom || 0xf3e3c8, 0, bh / 2, 0);
+      var roof = new THREE.Mesh(new THREE.ConeGeometry(Math.max(bw, bd) * 0.82, 1.35, 4), map3dMat(custom || 0xb45a35));
+      roof.rotation.y = Math.PI / 4; roof.position.y = bh + 0.68; g.add(roof);
+      map3dBox(g, 0.7, 1.25, 0.12, 0x6b3f2a, 0, 0.62, bd / 2 + 0.02);
+      map3dBox(g, 0.72, 0.72, 0.1, 0xffe08a, -bw * 0.28, bh * 0.62, bd / 2 + 0.03, true);
+      map3dBox(g, 0.72, 0.72, 0.1, 0xffe08a, bw * 0.28, bh * 0.62, bd / 2 + 0.03, true);
+      map3dBox(g, 0.38, 1.1, 0.38, 0x8b5a44, bw * 0.28, bh + 0.95, -bd * 0.18);
+    } else if (type === 'arcade' || type === 'shop') {
+      var aw = w || 3.2, ad = d || 2.8, ah = h || 3.4;
+      map3dBox(g, aw, ah, ad, custom || 0x3f3b6b, 0, ah / 2, 0);
+      map3dBox(g, aw + 0.2, 0.22, ad + 0.2, 0x2c294d, 0, ah + 0.1, 0);
+      map3dBox(g, aw * 0.6, 0.5, 0.16, 0xff4fa3, 0, ah + 0.5, ad / 2 - 0.15, true);
+      map3dBox(g, 0.18, ah * 0.55, 0.18, 0x5fe8ff, -aw / 2 + 0.15, ah * 0.5, ad / 2 + 0.02, true);
+      map3dBox(g, 0.18, ah * 0.55, 0.18, 0x5fe8ff, aw / 2 - 0.15, ah * 0.5, ad / 2 + 0.02, true);
+      map3dBox(g, 1.1, 1.5, 0.1, 0x16142a, 0, 0.78, ad / 2 + 0.03);
+      map3dBox(g, 0.65, 0.65, 0.1, 0xffd36e, -aw * 0.3, ah * 0.62, ad / 2 + 0.04, true);
+      map3dBox(g, 0.65, 0.65, 0.1, 0xffd36e, aw * 0.3, ah * 0.62, ad / 2 + 0.04, true);
+    } else if (type === 'park' || type === 'garden') {
+      map3dCyl(g, 2.3, 2.3, 0.12, custom || 0x6fa86f, 0, 0.06, 0, 24);
+      [[-1.1, 1.0], [0.9, -0.4], [1.3, 1.1]].forEach(function (p, idx) {
+        map3dCyl(g, 0.12, 0.16, 1.2 + idx * 0.2, 0x7a5438, p[0], 0.75 + idx * 0.1, p[1], 8);
+        map3dSphere(g, 0.72 + idx * 0.08, 0x4f8f59, p[0], 1.75 + idx * 0.2, p[1]);
+      });
+      map3dBox(g, 1.25, 0.16, 0.42, 0x9c6b45, 0, 0.2, 0.45);
+      map3dBox(g, 0.1, 1.1, 0.1, 0x5c5047, 1.8, 0.55, -0.8);
+      map3dSphere(g, 0.2, 0xffe08a, 1.8, 1.22, -0.8, true);
+    } else if (type === 'cafe' || type === 'restaurant') {
+      var cw = w || 2.9, cd = d || 2.4, ch = h || 2.2;
+      map3dBox(g, cw, ch, cd, custom || 0xc98a5b, 0, ch / 2, 0);
+      map3dBox(g, cw + 0.35, 0.18, cd * 0.62, 0xd95858, 0, ch + 0.16, cd * 0.16);
+      map3dBox(g, cw * 0.78, 0.66, 0.1, 0xffe7b0, 0, ch * 0.62, cd / 2 + 0.03, true);
+      map3dBox(g, 0.75, 1.35, 0.12, 0x6b3f2a, -cw * 0.28, 0.68, cd / 2 + 0.04);
+      map3dBox(g, 0.65, 0.42, 0.1, 0x6b3f2a, cw * 0.25, ch + 0.46, cd * 0.16, true);
+    } else if (type === 'lovehotel' || type === 'hotel') {
+      var lw = w || 3.2, ld = d || 2.9, lh = h || 3.2;
+      map3dBox(g, lw, lh, ld, custom || 0xd06b95, 0, lh / 2, 0);
+      map3dBox(g, lw + 0.15, 0.2, ld + 0.15, 0x9d3c68, 0, lh + 0.1, 0);
+      var heart1 = map3dSphere(g, 0.32, 0xff7db3, -0.25, lh + 0.65, ld / 2 - 0.15, true);
+      var heart2 = map3dSphere(g, 0.32, 0xff7db3, 0.25, lh + 0.65, ld / 2 - 0.15, true);
+      var heart3 = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.55, 16), map3dMat(0xff7db3, true));
+      heart3.rotation.x = Math.PI; heart3.position.set(0, lh + 0.42, ld / 2 - 0.15); g.add(heart3);
+      map3dBox(g, 0.8, 1.5, 0.1, 0x4a2038, 0, 0.78, ld / 2 + 0.03);
+      [-1, 1].forEach(function (sx) { map3dBox(g, 0.55, 0.6, 0.1, 0xffb6d4, sx * lw * 0.3, lh * 0.64, ld / 2 + 0.04, true); });
+    } else if (type === 'restroom' || type === 'wc') {
+      map3dBox(g, w || 2.4, h || 2.05, d || 2.1, custom || 0x9ab8b3, 0, (h || 2.05) / 2, 0);
+      map3dBox(g, (w || 2.4) + 0.2, 0.16, (d || 2.1) + 0.2, 0x5f7d78, 0, (h || 2.05) + 0.08, 0);
+      map3dBox(g, 0.65, 1.35, 0.1, 0x43615d, 0, 0.68, (d || 2.1) / 2 + 0.03);
+      map3dCyl(g, 0.22, 0.22, 0.06, 0x2f7d90, 0, (h || 2.05) + 0.35, (d || 2.1) / 2 - 0.2, 12, true).rotation.x = Math.PI / 2;
+    } else if (type === 'onsen' || type === 'bath') {
+      map3dBox(g, w || 2.8, h || 1.9, d || 2.4, custom || 0x9b6f4a, 0, (h || 1.9) / 2, -0.2);
+      map3dBox(g, (w || 2.8) + 0.2, 0.18, (d || 2.4) * 0.7, 0x5e4b3d, 0, (h || 1.9) + 0.1, -0.2);
+      map3dCyl(g, 1.35, 1.35, 0.35, 0x7cc7d8, 0, 0.18, 1.8, 24);
+      map3dCyl(g, 1.45, 1.45, 0.14, 0x8f8173, 0, 0.06, 1.8, 24);
+      map3dSphere(g, 0.35, 0xffffff, -0.5, 1.15, 1.8).material.transparent = true, map3dSphere(g, 0.35, 0xffffff, -0.5, 1.15, 1.8).material.opacity = 0.28;
+      map3dBox(g, 0.9, 1.4, 0.1, 0x4a2d1f, 0, 0.7, (d || 2.4) / 2 - 0.2 + 0.02);
+    } else if (type === 'shrine') {
+      map3dCyl(g, 0.16, 0.16, 2.5, 0xc23a36, -1.1, 1.25, 0, 10); map3dCyl(g, 0.16, 0.16, 2.5, 0xc23a36, 1.1, 1.25, 0, 10);
+      map3dBox(g, 3.0, 0.2, 0.28, 0xc23a36, 0, 2.6, 0); map3dBox(g, 2.5, 0.16, 0.24, 0xc23a36, 0, 2.15, 0);
+      map3dBox(g, 1.3, 1.2, 1.1, 0xe6d3b3, 0, 0.6, -1.0);
+      var sr = new THREE.Mesh(new THREE.ConeGeometry(1.15, 0.7, 4), map3dMat(0x6b4a3a)); sr.rotation.y = Math.PI / 4; sr.position.set(0, 1.55, -1.0); g.add(sr);
+    } else if (type === 'street' || type === 'road') {
+      map3dBox(g, w || 5.5, 0.1, d || 1.8, custom || 0x7a726b, 0, 0.05, 0);
+      map3dBox(g, 0.9, 0.12, 0.18, 0xf3e3c8, -1.5, 0.11, 0, true);
+      map3dBox(g, 0.9, 0.12, 0.18, 0xf3e3c8, 0, 0.11, 0, true);
+      map3dBox(g, 0.9, 0.12, 0.18, 0xf3e3c8, 1.5, 0.11, 0, true);
+      map3dBox(g, 0.1, 1.7, 0.1, 0x4c4642, -2.3, 0.85, 0.9);
+      map3dSphere(g, 0.2, 0xffe08a, -2.3, 1.8, 0.9, true);
+    } else if (type === 'tower') {
+      map3dBox(g, w || 2.6, h || 5, d || 2.6, custom || 0x6d7fa3, 0, (h || 5) / 2, 0);
+      map3dBox(g, (w || 2.6) * 0.65, 0.5, (d || 2.6) * 0.65, 0x4b5a7a, 0, (h || 5) + 0.25, 0);
+      for (var fy = 1; fy < 4; fy++) for (var fx = -1; fx <= 1; fx++) map3dBox(g, 0.42, 0.5, 0.08, 0xffe08a, fx * 0.75, fy * 1.05, (d || 2.6) / 2 + 0.05, true);
+    } else if (type === 'station') {
+      var sw = w || 4.4, sd = d || 2.8, sh = h || 3.2;
+      map3dBox(g, sw, sh, sd, custom || 0x8fa3b8, 0, sh / 2, 0);
+      map3dBox(g, sw + 0.5, 0.22, sd + 0.5, 0x4d6075, 0, sh + 0.12, 0);
+      map3dWindows(g, 2, 6, sw * 0.85, sh * 0.5, 0xffe7a8, 0.55, sd / 2 + 0.02);
+      map3dBox(g, 2.4, 0.38, 0.16, 0x2a7f9e, 0, sh * 0.78, sd / 2 + 0.1, true);
+      map3dBox(g, sw * 0.7, 0.16, 0.16, 0x58d7ff, 0, sh * 0.62, sd / 2 + 0.12, true);
+      map3dBox(g, 0.16, sh, 0.16, 0x4d6075, -sw * 0.34, sh / 2, sd / 2 + 0.45);
+      map3dBox(g, 0.16, sh, 0.16, 0x4d6075, sw * 0.34, sh / 2, sd / 2 + 0.45);
+      map3dBox(g, sw * 0.8, 0.14, 0.14, 0x4d6075, 0, sh * 0.92, sd / 2 + 0.45);
+    } else if (type === 'shop') {
+      var pw = w || 3.2, pd = d || 2.6, ph = h || 2.7;
+      map3dBox(g, pw, ph, pd, custom || 0xd7b08a, 0, ph / 2, 0);
+      map3dBox(g, pw + 0.2, 0.22, pd + 0.2, 0x7a573c, 0, ph + 0.12, 0);
+      map3dBox(g, pw * 0.82, 0.12, 1.0, 0x9c5a4a, 0, ph * 0.72, pd / 2 + 0.5);
+      for (var si = -1; si <= 1; si += 2) map3dBox(g, 0.12, ph * 0.72, 0.12, 0x6b4a36, si * pw * 0.38, ph * 0.36, pd / 2 + 0.98);
+      map3dBox(g, pw * 0.62, 1.25, 0.1, 0xbfe8ff, 0, 0.82, pd / 2 + 0.04, true);
+      map3dBox(g, 0.65, 1.45, 0.1, 0x5b3a28, -pw * 0.32, 0.74, pd / 2 + 0.05);
+      map3dWindows(g, 2, 4, pw * 0.9, ph * 0.42, 0xffe7a8, ph + 0.35, pd / 2 + 0.02, null, null, 0.38);
+      map3dBox(g, 0.9, 0.34, 0.12, 0xffd76a, 0, ph * 0.92, pd / 2 + 0.1, true);
+    } else if (type === 'ramen') {
+      var rw = w || 3.0, rd = d || 2.6, rh = h || 2.3;
+      map3dBox(g, rw, rh, rd, custom || 0xb55e43, 0, rh / 2, 0);
+      map3dBox(g, rw + 0.25, 0.2, rd + 0.25, 0x5d3326, 0, rh + 0.1, 0);
+      map3dBox(g, rw * 0.88, 0.2, rd * 0.72, 0xd9c7a7, 0, rh + 0.35, rd * 0.1);
+      for (var ri = -2; ri <= 2; ri++) map3dBox(g, 0.22, 0.26, 0.22, 0xf4eee0, ri * rw * 0.17, rh * 0.64, rd / 2 + 0.2, true);
+      map3dBox(g, rw * 0.55, 1.1, 0.1, 0xffe0a0, 0, 0.7, rd / 2 + 0.06, true);
+      for (var rj = -1; rj <= 1; rj += 2) map3dBox(g, 0.5, 0.14, 0.5, 0x7a4b35, rj * rw * 0.3, 0.32, rd / 2 + 0.55);
+      map3dBox(g, 1.5, 0.12, 0.5, 0x7a4b35, 0, 0.38, rd / 2 + 0.55);
+    } else if (type === 'bookstore') {
+      var kw = w || 3.2, kd = d || 2.8, kh = h || 3.0;
+      map3dBox(g, kw, kh, kd, custom || 0x8a6f5a, 0, kh / 2, 0);
+      map3dBox(g, kw + 0.15, 0.18, kd + 0.15, 0x4e3a2d, 0, kh + 0.09, 0);
+      map3dWindows(g, 3, 4, kw * 0.86, kh * 0.72, 0xffe7b0, 0.5, kd / 2 + 0.02);
+      map3dBox(g, 0.78, 1.35, 0.1, 0x5a3e2c, 0, 0.7, kd / 2 + 0.05);
+      map3dBox(g, 1.2, 0.5, 0.12, 0x3b6b4a, 0, kh * 0.78, kd / 2 + 0.08, true);
+      for (var bi = -1; bi <= 1; bi++) map3dBox(g, 0.36, 0.52, 0.36, 0x6e4c38, bi * kw * 0.28, 0.28, kd / 2 + 0.38);
+    } else if (type === 'gym') {
+      var gw = w || 4.2, gd = d || 3.2, gh = h || 3.4;
+      map3dBox(g, gw, gh, gd, custom || 0x5d6b7e, 0, gh / 2, 0);
+      map3dBox(g, gw + 0.3, 0.26, gd + 0.3, 0x37414e, 0, gh + 0.13, 0);
+      map3dWindows(g, 2, 5, gw * 0.82, gh * 0.38, 0xa8e6ff, gh * 0.55, gd / 2 + 0.02, null, null, 0.55);
+      map3dBox(g, gw * 0.52, 1.45, 0.1, 0x9fd8e8, 0, 0.76, gd / 2 + 0.04, true);
+      map3dBox(g, 1.6, 0.3, 0.16, 0xff5a5a, 0, gh * 0.82, gd / 2 + 0.1, true);
+      for (var gi = -1; gi <= 1; gi++) map3dBox(g, 0.45, 0.45, 0.45, 0x2f3944, gi * gw * 0.3, gh + 0.42, -gd * 0.15);
+      map3dCyl(g, 0.1, 0.1, 1.1, 0xcccccc, gw * 0.36, 0.55, gd / 2 + 0.6, 8);
+      map3dBox(g, 0.7, 0.12, 0.12, 0xcccccc, gw * 0.36, 1.05, gd / 2 + 0.6);
+    } else if (type === 'school') {
+      var hw = w || 4.6, hd = d || 3.4, hh = h || 3.8;
+      map3dBox(g, hw, hh, hd, custom || 0xe2d7c2, 0, hh / 2, 0);
+      map3dBox(g, hw + 0.4, 0.24, hd + 0.4, 0x7a6650, 0, hh + 0.12, 0);
+      map3dWindows(g, 3, 6, hw * 0.9, hh * 0.78, 0xfff0b8, 0.42, hd / 2 + 0.02, null, null, 0.42);
+      map3dBox(g, 1.1, 1.6, 0.1, 0x6b4a35, 0, 0.82, hd / 2 + 0.05);
+      map3dBox(g, 2.2, 0.32, 0.16, 0x3f6e9c, 0, hh * 0.86, hd / 2 + 0.08, true);
+      map3dCyl(g, 0.09, 0.09, 2.7, 0xdddddd, -hw * 0.42, hh + 1.35, hd / 2 + 0.7, 8);
+      map3dBox(g, 0.75, 0.45, 0.06, 0xff5a5a, -hw * 0.42 + 0.38, hh + 2.35, hd / 2 + 0.7, true);
+      map3dBox(g, hw * 0.45, 0.14, 0.6, 0x9a8b74, 0, 0.45, hd / 2 + 0.5);
+    } else if (type === 'river') {
+      var rvw = w || 5.4, rvd = d || 2.4;
+      map3dBox(g, rvw, 0.08, rvd, custom || 0x6ab7d8, 0, 0.05, 0);
+      for (var wi = 0; wi < 5; wi++) map3dBox(g, rvw * 0.14, 0.05, rvd * 0.12, 0xd9f4ff, -rvw * 0.38 + wi * rvw * 0.19, 0.11, (wi % 2 ? 0.45 : -0.4), true);
+      map3dBox(g, rvw, 0.16, 0.34, 0x9b8a74, 0, 0.16, rvd / 2 + 0.15);
+      map3dBox(g, rvw, 0.16, 0.34, 0x9b8a74, 0, 0.16, -rvd / 2 - 0.15);
+      for (var wi2 = -2; wi2 <= 2; wi2++) { map3dCyl(g, 0.08, 0.08, 1.5, 0x5b4a3c, wi2 * rvw * 0.2, 0.75, -rvd / 2 - 0.42, 8); map3dSphere(g, 0.17, 0xffe08a, wi2 * rvw * 0.2, 1.58, -rvd / 2 - 0.42, true); }
+      map3dBox(g, 0.9, 0.18, 0.46, 0x9a6a45, 1.4, 0.36, rvd / 2 + 0.42);
+      map3dBox(g, 0.9, 0.18, 0.46, 0x9a6a45, -1.4, 0.36, rvd / 2 + 0.42);
+    } else if (type === 'alley') {
+      var aw2 = w || 3.0, ad2 = d || 2.6, ah2 = h || 2.0;
+      map3dBox(g, aw2, ah2, ad2, custom || 0x5e5560, 0, ah2 / 2, 0);
+      map3dBox(g, aw2 * 0.9, 0.12, ad2 * 0.9, 0x3e3742, 0, ah2 + 0.06, 0);
+      map3dBox(g, 0.9, 0.8, 0.8, 0x8b6a4d, -aw2 * 0.2, 0.42, ad2 / 2 + 0.25);
+      map3dBox(g, 0.7, 0.6, 0.7, 0x9b7755, aw2 * 0.26, 0.32, ad2 / 2 + 0.1);
+      map3dCyl(g, 0.08, 0.08, 2.2, 0x38424d, aw2 * 0.36, 1.1, ad2 / 2 + 0.5, 8);
+      map3dSphere(g, 0.18, 0xffcf6e, aw2 * 0.36, 2.25, ad2 / 2 + 0.5, true);
+      map3dBox(g, 0.8, 0.36, 0.1, 0xd96b6b, -aw2 * 0.28, 1.6, ad2 / 2 + 0.04, true);
+    } else if (type === 'vending') {
+      var vw = w || 2.2, vd = d || 1.8, vh = h || 2.0;
+      map3dBox(g, vw * 0.78, vh, vd * 0.7, custom || 0xd94b4b, -vw * 0.18, vh / 2, 0);
+      map3dBox(g, vw * 0.72, 0.55, 0.08, 0xcff3ff, -vw * 0.18, vh * 0.68, vd * 0.35 + 0.04, true);
+      for (var vi = -2; vi <= 2; vi++) map3dBox(g, 0.14, 0.28, 0.08, 0xffe08a, -vw * 0.18 + vi * vw * 0.12, vh * 0.42, vd * 0.35 + 0.04, true);
+      map3dBox(g, vw * 0.62, 0.42, 0.08, 0x2c2c30, -vw * 0.18, vh * 0.14, vd * 0.35 + 0.04);
+      map3dBox(g, vw * 0.9, 0.18, vd * 0.8, 0x555b66, 0, vh + 0.09, 0);
+      map3dBox(g, 0.65, 0.8, 0.55, 0x4a6b8a, vw * 0.36, 0.4, 0.2);
+    } else if (type === 'apartment') {
+      var apw = w || 4.0, apd = d || 3.4, aph = h || 4.4;
+      map3dBox(g, apw, aph, apd, custom || 0xd9c7b8, 0, aph / 2, 0);
+      map3dBox(g, apw + 0.3, 0.22, apd + 0.3, 0x6f5b4f, 0, aph + 0.11, 0);
+      map3dWindows(g, 4, 5, apw * 0.88, aph * 0.82, 0xffe7b0, 0.45, apd / 2 + 0.02, null, null, 0.46);
+      for (var fl = 1; fl <= 3; fl++) {
+        map3dBox(g, apw * 0.86, 0.1, 0.6, 0x9b8474, 0, fl * (aph / 4) + 0.18, apd / 2 + 0.32);
+        map3dBox(g, apw * 0.86, 0.42, 0.08, 0x7a6457, 0, fl * (aph / 4) + 0.42, apd / 2 + 0.6);
+      }
+      map3dBox(g, 0.95, 1.55, 0.1, 0x5b3a28, 0, 0.8, apd / 2 + 0.06);
+      map3dBox(g, 0.9, 0.4, 0.9, 0x8a7a6a, -apw * 0.25, aph + 0.35, -apd * 0.15);
+      map3dCyl(g, 0.08, 0.08, 1.2, 0x888888, apw * 0.3, aph + 0.72, -apd * 0.1, 8);
+    } else {
+      var dw = w || 2.8, dd = d || 2.6, dh = h || 2.2;
+      map3dBox(g, dw, dh, dd, custom || 0xb88b6a, 0, dh / 2, 0);
+      var dr = new THREE.Mesh(new THREE.ConeGeometry(Math.max(dw, dd) * 0.78, 1.0, 4), map3dMat(0x8c5a3e)); dr.rotation.y = Math.PI / 4; dr.position.y = dh + 0.5; g.add(dr);
+      map3dBox(g, 0.55, 1.0, 0.1, 0x5b3a28, 0, 0.5, dd / 2 + 0.03);
+    }
+    // 统一细节层：窗格 / 屋顶设备 / 花坛 / 路灯等，让默认地图更精细，也让 AOT 烘焙体积更充实
+    var allTypes = ['home', 'cafe', 'arcade', 'lovehotel', 'restroom', 'onsen', 'shrine', 'street', 'park', 'garden'];
+    if (allTypes.indexOf(type) >= 0) {
+      var dw2 = Number(loc.w) || 3, dd2 = Number(loc.d) || 3, dh2 = Number(loc.h) || 2.3;
+      if (type === 'home' || type === 'cafe' || type === 'lovehotel' || type === 'restroom') {
+        for (var fx = -1; fx <= 1; fx++) map3dBox(g, 0.22, 0.22, 0.22, type === 'lovehotel' ? 0xff9dc4 : 0x7a6a5c, fx * dw2 * 0.34, dh2 + 0.95 + (fx === 0 ? 0.18 : 0), -dd2 * 0.22, true);
+        map3dBox(g, dw2 * 0.72, 0.16, 0.34, 0x8b7a6a, 0, 0.1, dd2 / 2 + 0.45);
+        map3dCyl(g, 0.1, 0.1, 1.1, 0x5b5148, dw2 / 2 + 0.35, 0.55, dd2 / 2 + 0.1, 8);
+        map3dSphere(g, 0.2, 0xffe08a, dw2 / 2 + 0.35, 1.15, dd2 / 2 + 0.1, true);
+      } else if (type === 'arcade' || type === 'shrine') {
+        for (var si2 = -1; si2 <= 1; si2 += 2) { map3dCyl(g, 0.1, 0.1, 1.5, 0x4a3b35, si2 * dw2 * 0.36, 0.75, dd2 / 2 + 0.45, 8); map3dSphere(g, 0.22, type === 'arcade' ? 0xff4fa3 : 0xffb347, si2 * dw2 * 0.36, 1.6, dd2 / 2 + 0.45, true); }
+        map3dBox(g, dw2 * 0.9, 0.12, 0.4, 0x40342f, 0, 0.08, dd2 / 2 + 0.45);
+      } else if (type === 'park' || type === 'garden') {
+        for (var pi2 = 0; pi2 < 7; pi2++) {
+          var ang = pi2 * 0.9, rad = 1.4 + (pi2 % 3) * 0.35;
+          map3dCyl(g, 0.06, 0.06, 0.75, 0x7a5a3a, Math.cos(ang) * rad, 0.38, Math.sin(ang) * rad, 6);
+          map3dSphere(g, 0.16 + (pi2 % 2) * 0.05, [0xff7aa8, 0xffd86a, 0x9be08a, 0xb79cff][pi2 % 4], Math.cos(ang) * rad, 0.82, Math.sin(ang) * rad, true);
+        }
+        map3dBox(g, 2.2, 0.12, 0.5, 0xb08a66, -0.7, 0.22, 1.45);
+        map3dBox(g, 2.2, 0.45, 0.1, 0xa47c59, -0.7, 0.5, 1.72);
+      } else if (type === 'street') {
+        for (var sx2 = -2; sx2 <= 2; sx2++) map3dBox(g, 0.34, 0.06, 0.9, 0xe7dcc9, sx2 * 1.05, 0.1, -0.45, true);
+        for (var bx2 = -1; bx2 <= 1; bx2 += 2) {
+          map3dBox(g, 0.12, 1.8, 0.12, 0x4a423c, bx2 * (dw2 / 2 - 0.3), 0.9, -dd2 / 2 - 0.35);
+          map3dSphere(g, 0.2, 0xffe08a, bx2 * (dw2 / 2 - 0.3), 1.92, -dd2 / 2 - 0.35, true);
+          map3dBox(g, 0.9, 0.14, 0.45, 0x9b7a58, bx2 * (dw2 / 2 - 1.4), 0.34, dd2 / 2 + 0.4);
+        }
+      } else if (type === 'onsen') {
+        for (var oi = 0; oi < 6; oi++) map3dSphere(g, 0.18, 0x8e8a82, Math.cos(oi * 1.1) * 1.55, 0.22, 1.8 + Math.sin(oi * 1.1) * 1.1);
+        for (var oi2 = -1; oi2 <= 1; oi2 += 2) { map3dCyl(g, 0.09, 0.09, 1.6, 0x5f4a38, oi2 * 1.4, 0.8, 2.8, 8); map3dSphere(g, 0.2, 0xffcf7a, oi2 * 1.4, 1.7, 2.8, true); }
+      }
+    }
+    // optional 3D sculpture: loc.model3d color etc preserved for custom SDK data
+    return g;
+  }
+  function map3dLabel(text, highlight) {
+    var c = document.createElement('canvas'); c.width = 256; c.height = 64;
+    var x = c.getContext('2d');
+    x.fillStyle = highlight ? 'rgba(194,58,112,0.92)' : 'rgba(74,50,39,0.82)';
+    x.beginPath(); if (x.roundRect) x.roundRect(6, 10, 244, 44, 12); else x.rect(6, 10, 244, 44); x.fill();
+    x.fillStyle = '#fff'; x.font = 'bold 24px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillText(String(text || '').slice(0, 10), 128, 33);
+    var tex = new THREE.CanvasTexture(c); tex.minFilter = THREE.LinearFilter;
+    var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+    sp.scale.set(2.4, 0.6, 1); sp.renderOrder = 10; return sp;
+  }
+  function map3dDispose() {
+    if (!map3d.scene) return;
+    map3d.scene.traverse(function (o) {
+      if (o.userData && o.userData.bakedKeep) return;
+      if (o.geometry) o.geometry.dispose();
+      if (o.material) {
+        var ms = Array.isArray(o.material) ? o.material : [o.material];
+        ms.forEach(function (m) { if (m.map) m.map.dispose(); m.dispose(); });
+      }
+    });
+    map3d.scene = null; map3d.pickables = []; map3d.beacon = null; map3d.ring = null; map3d.senpaiArrow = null; map3d.senpaiLabel = null;
+  }
+  function mapLocWorldPos(id) {
+    if (!localMap || !Array.isArray(localMap.locations)) return null;
+    for (var i = 0; i < localMap.locations.length; i++) {
+      var l = localMap.locations[i];
+      if (l.id === id) return { id: l.id, name: l.name, x: (Number(l.x) || 0) * 5, z: (Number(l.y) || 0) * 5 };
+    }
+    return null;
+  }
+  function mapFindPath(fromId, toId) {
+    if (!localMap || !fromId || !toId) return null;
+    if (fromId === toId) return [fromId];
+    var adj = {};
+    (localMap.edges || []).forEach(function (e) {
+      if (!adj[e[0]]) adj[e[0]] = []; if (!adj[e[1]]) adj[e[1]] = [];
+      adj[e[0]].push(e[1]); adj[e[1]].push(e[0]);
+    });
+    var q = [fromId], prev = {}, seen = {}; seen[fromId] = true;
+    while (q.length) {
+      var cur = q.shift();
+      var ns = adj[cur] || [];
+      for (var i = 0; i < ns.length; i++) {
+        var n = ns[i]; if (seen[n]) continue;
+        seen[n] = true; prev[n] = cur;
+        if (n === toId) { var path = [toId]; var x = toId; while (prev[x] !== undefined) { x = prev[x]; path.unshift(x); } return path; }
+        q.push(n);
+      }
+    }
+    return null;
+  }
+  function map3dPlaceSenpaiArrow(x, z, heading) {
+    if (!map3d.senpaiArrow) return;
+    map3d.senpaiArrow.position.set(x, 0.12, z);
+    if (typeof heading === 'number' && isFinite(heading)) map3d.senpaiArrow.rotation.y = heading;
+    if (map3d.senpaiLabel) map3d.senpaiLabel.position.set(x, 2.75, z);
+  }
+  function map3dCreateSenpaiArrow(scene) {
+    if (!window.THREE) return;
+    var group = new THREE.Group();
+    var cone = new THREE.Mesh(new THREE.ConeGeometry(0.46, 1.45, 4), map3dMat(0xffd400, true));
+    cone.rotation.x = Math.PI / 2; cone.position.y = 0.55; group.add(cone);
+    var ring = new THREE.Mesh(new THREE.TorusGeometry(0.72, 0.07, 8, 24), map3dMat(0xff5a8a, true));
+    ring.rotation.x = Math.PI / 2; ring.position.y = 0.05; group.add(ring);
+    var base = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.28, 0.25, 10), map3dMat(0xffe680, true));
+    base.position.y = 0.15; group.add(base);
+    scene.add(group);
+    map3d.senpaiArrow = group;
+    var lb = map3dLabel('先輩 ↓', true);
+    lb.scale.set(2.4, 0.62, 1); lb.position.set(0, 2.75, 0);
+    scene.add(lb); map3d.senpaiLabel = lb;
+    var w = map3d.senpaiWorld;
+    if (!w) {
+      var targetId = stats.senpaiLocId || (localMap && localMap.current) || 'home';
+      var p = mapLocWorldPos(targetId) || (localMap && localMap.current ? mapLocWorldPos(localMap.current) : null);
+      if (p) { w = { x: p.x, z: p.z }; map3d.senpaiWorld = w; if (!stats.senpaiLocId) { stats.senpaiLocId = targetId; save(LS.stats, stats); } }
+    }
+    if (w) map3dPlaceSenpaiArrow(w.x, w.z, group.rotation.y);
+  }
+  function map3dUpdateSenpaiMove(dt) {
+    var mv = map3d.senpaiMove; if (!mv || !mv.active) return;
+    var remain = (mv.speed || 5.5) * dt;
+    while (remain > 0 && mv.segIndex < mv.waypoints.length - 1) {
+      var a = mv.waypoints[mv.segIndex], b = mv.waypoints[mv.segIndex + 1];
+      var dx = b.x - a.x, dz = b.z - a.z, len = Math.hypot(dx, dz) || 0.001;
+      var left = len - (mv.segDist || 0);
+      if (remain < left) { mv.segDist = (mv.segDist || 0) + remain; remain = 0; }
+      else { remain -= left; mv.segIndex++; mv.segDist = 0; }
+    }
+    mv.traveled = (mv.traveled || 0) + (mv.speed || 5.5) * dt;
+    var i = Math.max(0, Math.min(mv.segIndex, mv.waypoints.length - 2));
+    var wa = mv.waypoints[i], wb = mv.waypoints[i + 1] || wa;
+    var ddx = wb.x - wa.x, ddz = wb.z - wa.z, slen = Math.hypot(ddx, ddz) || 0.001;
+    var t = Math.min(1, (mv.segDist || 0) / slen);
+    var x = wa.x + ddx * t, z = wa.z + ddz * t;
+    map3d.senpaiWorld = { x: x, z: z };
+    if (map3d.senpaiArrow) {
+      map3dPlaceSenpaiArrow(x, z, Math.atan2(ddx, ddz));
+      map3d.senpaiArrow.visible = true;
+    }
+    if (mv.segIndex >= mv.waypoints.length - 1) {
+      var last = mv.waypoints[mv.waypoints.length - 1];
+      map3d.senpaiWorld = { x: last.x, z: last.z };
+      stats.senpaiLocId = mv.targetId; save(LS.stats, stats);
+      mv.active = false;
+      addLog('MAP3D', '先輩移动到「' + (mv.targetName || mv.targetId) + '」· 路径 ' + (mv.path || []).join(' → '));
+      try { renderScheduleLine(); } catch (e) {}
+    }
+  }
+  function map3dMoveSenpaiTo(targetId, opts) {
+    opts = opts || {};
+    if (!localMap) return { ok: false, error: 'map not ready' };
+    var to = mapLocWorldPos(targetId); if (!to) return { ok: false, error: 'target not loaded: ' + targetId };
+    var fromId = stats.senpaiLocId;
+    var from = fromId ? mapLocWorldPos(fromId) : null;
+    if (!from) { fromId = localMap.current || targetId; from = mapLocWorldPos(fromId) || to; }
+    var curW = map3d.senpaiWorld || { x: from.x, z: from.z };
+    var pathIds = mapFindPath(fromId, targetId) || [fromId, targetId];
+    var waypoints = [];
+    if (Math.hypot(curW.x - (mapLocWorldPos(fromId) ? mapLocWorldPos(fromId).x : curW.x), curW.z - (mapLocWorldPos(fromId) ? mapLocWorldPos(fromId).z : curW.z)) > 0.4) waypoints.push({ x: curW.x, z: curW.z, id: '__pos' });
+    pathIds.forEach(function (id) { var p = mapLocWorldPos(id); if (p) waypoints.push({ x: p.x, z: p.z, id: id }); });
+    if (!waypoints.length) return { ok: false, error: 'no waypoints' };
+    if (waypoints.length === 1) { map3d.senpaiWorld = { x: to.x, z: to.z }; stats.senpaiLocId = targetId; save(LS.stats, stats); map3dPlaceSenpaiArrow(to.x, to.z); return { ok: true, atTarget: true, targetId: targetId, path: pathIds }; }
+    map3d.senpaiMove = { active: true, path: pathIds, waypoints: waypoints, segIndex: 0, segDist: 0, speed: Number(opts.speed) || 6.0, targetId: targetId, targetName: to.name, startedAt: Date.now(), traveled: 0 };
+    stats.senpaiLocId = fromId; save(LS.stats, stats);
+    map3dPlaceSenpaiArrow(curW.x, curW.z);
+    addLog('MAP3D', '先輩开始移动：' + (mapLocWorldPos(fromId) ? mapLocWorldPos(fromId).name : fromId) + ' → ' + to.name + '（' + pathIds.join(' → ') + '）');
+    return { ok: true, fromId: fromId, targetId: targetId, targetName: to.name, path: pathIds, waypoints: waypoints.length };
+  }
+  function updateSenpaiSchedulePosition(opts) {
+    opts = opts || {};
+    if (!localMap) return { ok: false, error: 'map not ready' };
+    var sync = stats.senpaiSync;
+    if (sync && sync.until && Date.now() < sync.until) {
+      if (map3d.senpaiMove && map3d.senpaiMove.active) map3d.senpaiMove.active = false;
+      if (stats.senpaiLocId !== sync.locId) { stats.senpaiLocId = sync.locId; save(LS.stats, stats); }
+      var sp = mapLocWorldPos(sync.locId);
+      if (sp) { map3d.senpaiWorld = { x: sp.x, z: sp.z }; map3dPlaceSenpaiArrow(sp.x, sp.z, 0); }
+      return { ok: true, atTarget: true, locationId: sync.locId, synced: true, source: sync.source, loaded: !!sp };
+    } else if (sync) { stats.senpaiSync = null; save(LS.stats, stats); }
+    var sc = scheduleFor();
+    if (!mapLocWorldPos(sc.locationId)) return { ok: false, error: 'schedule location not loaded: ' + sc.locationId, locationId: sc.locationId };
+    var cur = stats.senpaiLocId;
+    if (!cur || !mapLocWorldPos(cur)) {
+      stats.senpaiLocId = sc.locationId; var p = mapLocWorldPos(sc.locationId); map3d.senpaiWorld = { x: p.x, z: p.z }; save(LS.stats, stats);
+      map3dPlaceSenpaiArrow(p.x, p.z);
+      return { ok: true, atTarget: true, locationId: sc.locationId };
+    }
+    if (cur === sc.locationId) return { ok: true, atTarget: true, locationId: sc.locationId };
+    return map3dMoveSenpaiTo(sc.locationId, { speed: opts.speed || 6.0 });
+  }
+  function map3dAddTerrainOverlay(scene, cx, cz, size) {
+    if (!window.THREE) return 0;
+    var ei = readExpansionPack(), pv = ei.preview;
+    if (!pv || !pv.size || !pv.heights || pv.heights.length < 64) return 0;
+    try {
+      var n = pv.size, hs = pv.heights, bm = pv.biomeMap || [];
+      var palette = [0x3f6f9a, 0xd9c48a, 0x6fa85a, 0x3f7a4a, 0x8c8a6a, 0x8b8b8b, 0xf2f4f8, 0x547d4e];
+      var sz = Math.max(30, Number(size) || 30) * 1.02, step = sz / (n - 1), x0 = cx - sz / 2, z0 = cz - sz / 2;
+      var sea = Number(pv.seaLevel) || 35, amp = Math.max(1.0, Math.min(2.2, sz * 0.04));
+      var pos = [], col = [], idx = [];
+      for (var j = 0; j < n; j++) {
+        for (var i = 0; i < n; i++) {
+          var k = j * n + i, hv = Number(hs[k]) || 0, bio = bm.length ? (Number(bm[k]) || 0) : 2;
+          var y = 0.05 + (hv / 255) * amp; if (hv <= sea) y = 0.04;
+          pos.push(x0 + i * step, y, z0 + j * step);
+          var c = palette[bio % palette.length], r = ((c >> 16) & 255) / 255, g = ((c >> 8) & 255) / 255, b = (c & 255) / 255;
+          if (hv <= sea) { r *= 0.65; g *= 0.78; b *= 1.05; }
+          col.push(r, g, b);
+        }
+      }
+      for (var jj = 0; jj < n - 1; jj++) for (var ii = 0; ii < n - 1; ii++) { var a = jj * n + ii, b2 = a + 1, c2 = a + n, d2 = c2 + 1; idx.push(a, c2, b2, b2, c2, d2); }
+      var geom = new THREE.BufferGeometry();
+      geom.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
+      geom.setAttribute('color', new THREE.BufferAttribute(new Float32Array(col), 3));
+      geom.setIndex(idx); geom.computeVertexNormals();
+      var mesh = new THREE.Mesh(geom, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+      mesh.userData.terrainOverlay = true; scene.add(mesh); map3d.terrainOverlay = mesh;
+      return 1;
+    } catch (e) { return 0; }
+  }
+  function map3dBuildScene() {
+    map3dDispose();
+    var scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xf7e9df);
+    scene.fog = new THREE.Fog(0xf7e9df, 24, 80);
+    map3d.scene = scene;
+    scene.add(new THREE.HemisphereLight(0xffffff, 0xd8b8a8, 0.95));
+    var dl = new THREE.DirectionalLight(0xfff1e0, 0.9); dl.position.set(8, 16, 6); scene.add(dl);
+    if (!localMap) { map3d.visibleCount = 0; return; }
+    var all = localMap.locations || [];
+    var nearIds = nearbyLocationIds();
+    var show = all.length <= 100 ? all : all.filter(function (l) { return nearIds.indexOf(l.id) >= 0; });
+    if (!show.length) show = all.slice(0, 40);
+    var pos = {}, minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity, span = 12;
+    show.forEach(function (l) {
+      var px = (Number(l.x) || 0) * 5, pz = (Number(l.y) || 0) * 5;
+      pos[l.id] = { x: px, z: pz };
+      minX = Math.min(minX, px); maxX = Math.max(maxX, px); minZ = Math.min(minZ, pz); maxZ = Math.max(maxZ, pz);
+    });
+    var cx = (minX + maxX) / 2, cz = (minZ + maxZ) / 2;
+    span = Math.max(14, (maxX - minX) + 12, (maxZ - minZ) + 12);
+    var groundSize = Math.max(30, span + 14);
+    var ground = new THREE.Mesh(new THREE.PlaneGeometry(groundSize, groundSize), map3dMat(0xf2e3d5));
+    ground.rotation.x = -Math.PI / 2; ground.position.set(cx, -0.02, cz); scene.add(ground);
+    map3d.terrainOverlay = null;
+    try { map3dAddTerrainOverlay(scene, cx, cz, groundSize); } catch (e) {}
+    var grid = new THREE.GridHelper(groundSize, 20, 0xd6bca9, 0xe5d2c4);
+    grid.position.set(cx, 0, cz); scene.add(grid);
+    // paths
+    var pathMat = new THREE.LineBasicMaterial({ color: 0xc9a58b });
+    (localMap.edges || []).forEach(function (e) {
+      var a = pos[e[0]], b = pos[e[1]]; if (!a || !b) return;
+      var geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(a.x, 0.08, a.z), new THREE.Vector3(b.x, 0.08, b.z)]);
+      scene.add(new THREE.Line(geo, pathMat));
+    });
+    // buildings / markers
+    map3d.pickables = []; map3d.shownIds = []; map3d.labelCount = 0; map3d.bakedMeshes = 0;
+    var adj = mapAdjacentIds(localMap.current);
+    var bakedChunks = {};
+    if (mapStore.chunked && mapStore.manifest) {
+      Object.keys(mapStore.chunks).forEach(function (cid) {
+        var bmeta = mapStore.manifest.chunks[cid];
+        if (bmeta && bmeta.bakedFile) {
+          var bm = mapBakedLoad(cid);
+          if (bm) { scene.add(bm); map3d.pickables.push(bm); bakedChunks[cid] = true; map3d.bakedMeshes++; }
+        }
+      });
+    }
+    show.forEach(function (loc) {
+      var p = pos[loc.id]; if (!p) return;
+      var lcid = mapStore.chunked ? mapChunkOf(loc.id) : null;
+      if (!(lcid && bakedChunks[lcid])) {
+        var g = map3dModel(loc);
+        g.position.set(p.x, 0, p.z);
+        g.rotation.y = ((Number(loc.rot) || 0) * Math.PI) / 180;
+        g.userData.locId = loc.id;
+        scene.add(g);
+        g.traverse(function (o) { if (o.isMesh) { o.userData.locId = loc.id; map3d.pickables.push(o); } });
+      }
+      map3d.shownIds.push(loc.id);
+      if (loc.id === localMap.current || adj.indexOf(loc.id) >= 0 || all.length <= 12) {
+        var lb = map3dLabel(loc.name, loc.id === localMap.current);
+        lb.position.set(p.x, 4.8 + (Number(loc.h) || 2.5), p.z);
+        scene.add(lb); map3d.labelCount++;
+      }
+    });
+    var cur = mapCurrent(), cp = (cur && pos[cur.id]) ? pos[cur.id] : { x: cx, z: cz };
+    if (cur && pos[cur.id]) {
+      var ring = new THREE.Mesh(new THREE.TorusGeometry(1.05, 0.08, 10, 32), map3dMat(0xd8588f, true));
+      ring.rotation.x = Math.PI / 2; ring.position.set(cp.x, 0.12, cp.z); scene.add(ring); map3d.ring = ring;
+      var beacon = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.55, 12), map3dMat(0xd8588f, true));
+      beacon.rotation.x = Math.PI; beacon.position.set(cp.x, 4.3, cp.z); scene.add(beacon); map3d.beacon = beacon;
+    }
+    map3dCreateSenpaiArrow(scene);
+    map3d.target = new THREE.Vector3(cp.x, 0.9, cp.z);
+    map3d.visibleCount = show.length;
+    if (!map3d.camera) map3d.camera = new THREE.PerspectiveCamera(45, 1.5, 0.1, 300);
+    map3d.baseRadius = Math.max(9, Math.min(26, span * 0.55 + 5));
+    map3d.radius = map3d.baseRadius;
+    map3d.theta = 0.85; map3d.phi = 0.92;
+  }
+  function map3dLoop(now) {
+    requestAnimationFrame(map3dLoop);
+    if (!map3d.renderer || map3d.mode !== '3d' || !map3d.scene || !map3d.camera) return;
+    if (typeof currentTab !== 'undefined' && currentTab !== 'map') return;
+    var dt = Math.min(0.06, Math.max(0, (now - (map3d.lastTime || now)) / 1000)); map3d.lastTime = now;
+    map3dUpdateSenpaiMove(dt);
+    if (map3d.autoRotate && Object.keys(map3d.pointers || {}).length === 0) map3d.theta += dt * 0.22;
+    if (map3d.beacon) { map3d.beacon.position.y = 4.2 + Math.sin(now / 420) * 0.25; map3d.beacon.rotation.y += dt * 1.4; }
+    if (map3d.ring) map3d.ring.rotation.z += dt * 0.5;
+    var t = map3d.target || new THREE.Vector3();
+    var r = map3d.radius, th = map3d.theta, ph = map3d.phi;
+    map3d.camera.position.set(t.x + r * Math.sin(ph) * Math.sin(th), t.y + r * Math.cos(ph), t.z + r * Math.sin(ph) * Math.cos(th));
+    map3d.camera.lookAt(t);
+    var cv = map3d.canvas, w = Math.max(200, (cv && cv.clientWidth) || 330), h = 220;
+    if (map3d.camera.aspect !== w / h) { map3d.camera.aspect = w / h; map3d.camera.updateProjectionMatrix(); }
+    map3d.renderer.render(map3d.scene, map3d.camera);
+  }
+  function map3dPick(ev) {
+    if (!map3d.renderer || !map3d.camera) return;
+    if (map3d.scene) map3d.scene.updateMatrixWorld(true);
+    map3d.camera.updateMatrixWorld(true);
+    map3d.camera.matrixWorldInverse.copy(map3d.camera.matrixWorld).invert();
+    var cv = map3d.canvas, rect = cv.getBoundingClientRect();
+    var mouse = new THREE.Vector2(((ev.clientX - rect.left) / rect.width) * 2 - 1, -((ev.clientY - rect.top) / rect.height) * 2 + 1);
+    if (!map3d.raycaster) map3d.raycaster = new THREE.Raycaster();
+    map3d.raycaster.setFromCamera(mouse, map3d.camera);
+    var hits = map3d.raycaster.intersectObjects(map3d.pickables, false);
+    if (hits && hits.length) {
+      var hit = hits[0], id = hit.object.userData.locId;
+      if (!id && hit.object.userData.bakedRanges) {
+        var faceIdx = (hit.faceIndex || 0) * 3, ranges = hit.object.userData.bakedRanges;
+        for (var ri = 0; ri < ranges.length; ri++) {
+          if (faceIdx >= ranges[ri].start && faceIdx < ranges[ri].start + ranges[ri].count) { id = ranges[ri].id; break; }
+        }
+      }
+      if (id) { addLog('MAP3D', '点击地点 ' + id); mapMoveTo(id); }
+    }
+  }
+  function renderMapFallback2D(cv) {
+    if (cv && cv.__yjspWebGL && cv.parentNode) {
+      var fresh = document.createElement('canvas'); fresh.id = 'mapCanvas'; fresh.height = 220;
+      cv.parentNode.replaceChild(fresh, cv); map3d.canvas = fresh; map3d.renderer = null; bindMap3DControls();
+      return renderMapFallback2D(fresh);
+    }
+    map3d.failed3d = true; map3d.mode = '2d-fallback';
+    try { if (map3d.renderer && map3d.renderer.dispose) map3d.renderer.dispose(); } catch (e) {}
+    map3d.renderer = null;
+    window.__map3dInfo = { mode: '2d-fallback', ready: false };
+    var w = cv.clientWidth || 330, h = 220, dpr = window.devicePixelRatio || 1;
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    var ctx = cv.getContext('2d'); if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = '#fffaf5'; ctx.fillRect(0, 0, w, h);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    if (!localMap) { ctx.fillStyle = '#8a6b58'; ctx.font = '12px sans-serif'; ctx.fillText('本地地图尚未建设', w / 2, h / 2); return; }
+    var all = localMap.locations || [], show = all.slice(0, 20), minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    show.forEach(function (l) { var x = Number(l.x) || 0, y = Number(l.y) || 0; minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y); });
+    var pad = 24, spanX = Math.max(0.001, maxX - minX), spanY = Math.max(0.001, maxY - minY), pos = {};
+    show.forEach(function (l) { pos[l.id] = { x: pad + ((Number(l.x) || 0) - minX) / spanX * (w - pad * 2), y: h - pad - ((Number(l.y) || 0) - minY) / spanY * (h - pad * 2) }; });
+    ctx.strokeStyle = '#d8bfae'; ctx.lineWidth = 2;
+    (localMap.edges || []).forEach(function (e) { var a = pos[e[0]], b = pos[e[1]]; if (!a || !b) return; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); });
+    window.__mapCanvasHits = [];
+    show.forEach(function (l) { var p = pos[l.id]; ctx.beginPath(); ctx.arc(p.x, p.y, l.id === localMap.current ? 8 : 5, 0, Math.PI * 2); ctx.fillStyle = l.id === localMap.current ? '#d8588f' : '#9b7a63'; ctx.fill(); ctx.fillStyle = '#4a2633'; ctx.font = '10px sans-serif'; ctx.fillText(String(l.name).slice(0, 8), p.x, p.y - 12); window.__mapCanvasHits.push({ id: l.id, x: p.x, y: p.y, r: 14 }); });
+  }
+  function renderMapCanvas() {
+    var cv = $('#mapCanvas'); if (!cv) return;
+    if (!window.THREE || map3d.failed3d) { renderMapFallback2D(cv); return; }
+    var w = Math.max(220, cv.clientWidth || 330), h = 220;
+    try {
+      if (!map3d.renderer) {
+        map3d.renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: false, preserveDrawingBuffer: true });
+        map3d.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      }
+      map3d.canvas = cv; cv.__yjspWebGL = true;
+      map3d.renderer.setSize(w, h, false);
+    } catch (e) {
+      map3d.renderer = null; renderMapFallback2D(cv); return;
+    }
+    map3d.mode = '3d'; map3d.labelCount = 0;
+    map3dBuildScene();
+    if (!map3d.loopStarted) { map3d.loopStarted = true; requestAnimationFrame(map3dLoop); }
+    map3d.lastTime = 0;
+    if (map3d.scene && map3d.camera) {
+      var t = map3d.target || new THREE.Vector3();
+      var r = map3d.radius, th = map3d.theta, ph = map3d.phi;
+      map3d.camera.aspect = w / h; map3d.camera.updateProjectionMatrix();
+      map3d.camera.position.set(t.x + r * Math.sin(ph) * Math.sin(th), t.y + r * Math.cos(ph), t.z + r * Math.sin(ph) * Math.cos(th));
+      map3d.camera.lookAt(t);
+      if (map3d.scene) map3d.scene.updateMatrixWorld(true);
+      map3d.camera.updateMatrixWorld(true);
+      map3d.camera.matrixWorldInverse.copy(map3d.camera.matrixWorld).invert();
+      map3d.renderer.render(map3d.scene, map3d.camera);
+    }
+    window.__map3dInfo = { mode: '3d', ready: true, shown: map3d.visibleCount, pickables: map3d.pickables.length, locations: localMap ? localMap.locations.length : 0, labels: map3d.labelCount, bakedChunks: map3d.bakedMeshes || 0, canvas: [w, h] };
+  }
+  function map3dResetView() {
+    var cur = mapCurrent();
+    map3d.target = new THREE.Vector3(cur ? (Number(cur.x) || 0) * 5 : 0, 0.9, cur ? (Number(cur.y) || 0) * 5 : 0);
+    map3d.theta = 0.85; map3d.phi = 0.92; map3d.radius = map3d.baseRadius || 16;
+    addLog('MAP3D', '重置 3D 视角');
+  }
+  function map3dPan(dx, dy) {
+    var t = map3d.target; if (!t) return;
+    var k = map3d.radius * 0.0016;
+    var c = Math.cos(map3d.theta), s = Math.sin(map3d.theta);
+    t.x -= (dx * c - dy * s) * k;
+    t.z += (dx * s + dy * c) * k;
+  }
+  function map3dSwitchFallback() {
+    var cv = map3d.canvas || $('#mapCanvas'); if (!cv || !cv.parentNode) return;
+    var fresh = document.createElement('canvas'); fresh.id = 'mapCanvas'; fresh.height = 220;
+    cv.parentNode.replaceChild(fresh, cv);
+    map3d.canvas = fresh; map3d.renderer = null; map3d.failed3d = true; map3d.mode = '2d-fallback';
+    map3d.scene = null; map3d.pickables = [];
+    bindMap3DControls();
+    renderMapFallback2D(fresh);
+    addLog('MAP3D', 'WebGL 上下文异常，已切换到 2D 备用地图');
+  }
+  function bindMap3DControls() {
+    var cv = $('#mapCanvas'); if (!cv) return;
+    cv.style.touchAction = 'none';
+    map3d.pointers = {}; map3d.pinch = null;
+    function countPts() { return Object.keys(map3d.pointers).length; }
+    cv.addEventListener('webglcontextlost', function (ev) {
+      ev.preventDefault();
+      addLog('MAP3D', 'WebGL 上下文丢失，等待恢复…');
+      if (map3d.lostTimer) clearTimeout(map3d.lostTimer);
+      map3d.lostTimer = setTimeout(function () { if (map3d.mode === '3d' && map3d.renderer && map3d.renderer.getContext && map3d.renderer.getContext().isContextLost()) map3dSwitchFallback(); }, 2500);
+    });
+    cv.addEventListener('webglcontextrestored', function () {
+      if (map3d.lostTimer) { clearTimeout(map3d.lostTimer); map3d.lostTimer = null; }
+      addLog('MAP3D', 'WebGL 上下文已恢复');
+    });
+    cv.addEventListener('contextmenu', function (ev) { if (map3d.mode === '3d') ev.preventDefault(); });
+    cv.addEventListener('pointerdown', function (ev) {
+      if (map3d.mode !== '3d') return;
+      map3d.pointers[ev.pointerId] = { x: ev.clientX, y: ev.clientY, button: ev.button || 0, shift: !!ev.shiftKey, moved: 0 };
+      try { cv.setPointerCapture(ev.pointerId); } catch (e) {}
+      if (countPts() === 2) {
+        var ps = Object.keys(map3d.pointers).map(function (k) { return map3d.pointers[k]; });
+        map3d.pinch = { dist: Math.max(1, Math.hypot(ps[0].x - ps[1].x, ps[0].y - ps[1].y)), mx: (ps[0].x + ps[1].x) / 2, my: (ps[0].y + ps[1].y) / 2 };
+      } else map3d.pinch = null;
+    });
+    cv.addEventListener('pointermove', function (ev) {
+      if (map3d.mode !== '3d') return;
+      var p = map3d.pointers[ev.pointerId]; if (!p) return;
+      var dx = ev.clientX - p.x, dy = ev.clientY - p.y;
+      p.x = ev.clientX; p.y = ev.clientY; p.moved += Math.abs(dx) + Math.abs(dy);
+      if (countPts() >= 2) {
+        var ps = Object.keys(map3d.pointers).map(function (k) { return map3d.pointers[k]; });
+        var dist = Math.max(1, Math.hypot(ps[0].x - ps[1].x, ps[0].y - ps[1].y));
+        var mx = (ps[0].x + ps[1].x) / 2, my = (ps[0].y + ps[1].y) / 2;
+        if (map3d.pinch) {
+          map3d.radius = Math.max(5, Math.min(55, map3d.radius * (map3d.pinch.dist / dist)));
+          map3dPan(mx - map3d.pinch.mx, my - map3d.pinch.my);
+        }
+        map3d.pinch = { dist: dist, mx: mx, my: my };
+        return;
+      }
+      if (p.button === 2 || p.shift) map3dPan(dx, dy);
+      else {
+        map3d.theta -= dx * 0.008;
+        map3d.phi = Math.max(0.2, Math.min(1.45, map3d.phi - dy * 0.006));
+      }
+    });
+    function release(ev) {
+      if (map3d.mode !== '3d') return;
+      var p = map3d.pointers[ev.pointerId];
+      if (p) {
+        var wasSingle = countPts() === 1;
+        delete map3d.pointers[ev.pointerId];
+        map3d.pinch = null;
+        if (wasSingle && p.moved < 8 && (ev.type === 'pointerup')) map3dPick(ev);
+      }
+    }
+    cv.addEventListener('pointerup', release);
+    cv.addEventListener('pointercancel', release);
+    cv.addEventListener('wheel', function (ev) {
+      if (map3d.mode !== '3d') return;
+      ev.preventDefault();
+      map3d.radius = Math.max(5, Math.min(55, map3d.radius * (ev.deltaY > 0 ? 1.1 : 0.9)));
+    }, { passive: false });
+    cv.addEventListener('click', function (ev) {
+      if (map3d.mode === '3d') return;
+      var r = cv.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
+      var hits = window.__mapCanvasHits || [];
+      for (var i = 0; i < hits.length; i++) {
+        var dx = x - hits[i].x, dy = y - hits[i].y;
+        if (dx * dx + dy * dy <= hits[i].r * hits[i].r) { mapMoveTo(hits[i].id); return; }
+      }
+    });
+  }
+
+  var mapBakedCache = {};
+  function mapB64ToBuffer(b64) {
+    var bin = atob(b64), len = bin.length, u8 = new Uint8Array(len);
+    for (var i = 0; i < len; i++) u8[i] = bin.charCodeAt(i);
+    return u8.buffer;
+  }
+  function mapBufferToB64(buf) {
+    var u8 = new Uint8Array(buf), s = '', CH = 0x8000;
+    for (var i = 0; i < u8.length; i += CH) s += String.fromCharCode.apply(null, u8.subarray(i, i + CH));
+    return btoa(s);
+  }
+  function mapBakedParse(buffer) {
+    var dv = new DataView(buffer), u8 = new Uint8Array(buffer);
+    if (u8[0] !== 0x47 || u8[1] !== 0x4D || u8[2] !== 0x42 || u8[3] !== 0x31) throw new Error('bad GMB magic');
+    var version = dv.getUint16(4, true), locCount = dv.getUint16(6, true), V = dv.getUint32(8, true), I = dv.getUint32(12, true), R = dv.getUint32(16, true);
+    var off = 20, dec = window.TextDecoder ? new TextDecoder() : null, ranges = [];
+    for (var i = 0; i < R; i++) {
+      var idLen = dv.getUint16(off, true); off += 2;
+      var idb = new Uint8Array(buffer, off, idLen); off += idLen;
+      var id = dec ? dec.decode(idb) : String.fromCharCode.apply(null, idb);
+      var start = dv.getUint32(off, true); off += 4;
+      var count = dv.getUint32(off, true); off += 4;
+      ranges.push({ id: id, start: start, count: count });
+    }
+    off = (off + 3) & ~3;
+    var positions = new Float32Array(buffer, off, V * 3); off += V * 3 * 4;
+    var normals = new Float32Array(buffer, off, V * 3); off += V * 3 * 4;
+    var colors = new Float32Array(buffer, off, V * 3); off += V * 3 * 4;
+    var idx32 = new Uint32Array(buffer, off, I);
+    var indices = idx32;
+    if (V <= 65535) { indices = new Uint16Array(I); indices.set(idx32); }
+    return { version: version, locCount: locCount, ranges: ranges, positions: positions, normals: normals, colors: colors, indices: indices, vertices: V, indexCount: I };
+  }
+  function mapBakeBuildChunk(chunkId) {
+    if (!window.THREE) return { ok: false, error: 'THREE 未加载' };
+    var chunk = (mapStore.chunks && mapStore.chunks[chunkId]) || (mapStore.manifest && mapStore.manifest.chunks[chunkId] ? mapReadJson(mapChunkFile(chunkId)) : null);
+    if (!chunk || !Array.isArray(chunk.locations)) return { ok: false, error: '区块不存在：' + chunkId };
+    var positions = [], normals = [], colors = [], indices = [], ranges = [];
+    var tmpColor = new THREE.Color(), v = new THREE.Vector3(), n = new THREE.Vector3();
+    chunk.locations.forEach(function (loc) {
+      var start = indices.length;
+      var g = map3dModel(loc);
+      g.position.set((Number(loc.x) || 0) * 5, 0, (Number(loc.y) || 0) * 5);
+      g.rotation.y = ((Number(loc.rot) || 0) * Math.PI) / 180;
+      g.updateMatrixWorld(true);
+      g.traverse(function (o) {
+        if (!o.isMesh || !o.geometry) return;
+        var geom = o.geometry, pa = geom.attributes.position; if (!pa) return;
+        if (!geom.attributes.normal) geom.computeVertexNormals();
+        var na = geom.attributes.normal;
+        if (o.material && o.material.color) tmpColor.copy(o.material.color); else tmpColor.setHex(0xffffff);
+        var mw = o.matrixWorld, nm = new THREE.Matrix3().getNormalMatrix(mw);
+        var base = positions.length / 3;
+        for (var i = 0; i < pa.count; i++) {
+          v.fromBufferAttribute(pa, i).applyMatrix4(mw); positions.push(v.x, v.y, v.z);
+          if (na) { n.fromBufferAttribute(na, i).applyMatrix3(nm); if (n.lengthSq() > 0) n.normalize(); normals.push(n.x, n.y, n.z); } else normals.push(0, 1, 0);
+          colors.push(tmpColor.r, tmpColor.g, tmpColor.b);
+        }
+        if (geom.index) { var ix = geom.index; for (var j = 0; j < ix.count; j++) indices.push(base + ix.getX(j)); }
+        else { for (var k = 0; k < pa.count; k++) indices.push(base + k); }
+      });
+      ranges.push({ id: String(loc.id), start: start, count: indices.length - start });
+      g.traverse(function (o) { if (o.geometry) o.geometry.dispose(); if (o.material) { if (Array.isArray(o.material)) o.material.forEach(function (m) { m.dispose(); }); else o.material.dispose(); } });
+    });
+    var V = positions.length / 3, I = indices.length, R = ranges.length;
+    var enc = new TextEncoder(), parts = [], metaLen = 0;
+    ranges.forEach(function (r) { var idb = enc.encode(r.id); metaLen += 2 + idb.length + 8; parts.push({ idb: idb, r: r }); });
+    var dataOff = (20 + metaLen + 3) & ~3;
+    var totalBytes = dataOff + V * 3 * 4 * 3 + I * 4;
+    var ab = new ArrayBuffer(totalBytes), dv = new DataView(ab), u8 = new Uint8Array(ab);
+    u8[0] = 0x47; u8[1] = 0x4D; u8[2] = 0x42; u8[3] = 0x31; // GMB1
+    dv.setUint16(4, 1, true); dv.setUint16(6, Math.min(R, 65535), true); dv.setUint32(8, V, true); dv.setUint32(12, I, true); dv.setUint32(16, R, true);
+    var off = 20;
+    parts.forEach(function (p) {
+      dv.setUint16(off, p.idb.length, true); off += 2; u8.set(p.idb, off); off += p.idb.length;
+      dv.setUint32(off, p.r.start, true); off += 4; dv.setUint32(off, p.r.count, true); off += 4;
+    });
+    var fo = dataOff;
+    new Float32Array(ab, fo, V * 3).set(positions); fo += V * 3 * 4;
+    new Float32Array(ab, fo, V * 3).set(normals); fo += V * 3 * 4;
+    new Float32Array(ab, fo, V * 3).set(colors); fo += V * 3 * 4;
+    new Uint32Array(ab, fo, I).set(indices);
+    return { ok: true, chunkId: chunkId, buffer: ab, bytes: totalBytes, vertices: V, indices: I, ranges: R, locations: chunk.locations.length };
+  }
+  function mapBakedRelease(chunkId) {
+    var old = mapBakedCache[chunkId];
+    if (old) { try { if (old.geometry) old.geometry.dispose(); if (old.material) old.material.dispose(); } catch (e) {} }
+    delete mapBakedCache[chunkId];
+  }
+  function mapBakedLoad(chunkId) {
+    if (Object.prototype.hasOwnProperty.call(mapBakedCache, chunkId)) return mapBakedCache[chunkId];
+    var meta = mapStore.manifest && mapStore.manifest.chunks ? mapStore.manifest.chunks[chunkId] : null;
+    if (!meta || !meta.bakedFile) return null;
+    if (!window.YJSP || typeof window.YJSP.mapReadBase64 !== 'function') { mapBakedCache[chunkId] = null; return null; }
+    try {
+      var rr = JSON.parse(window.YJSP.mapReadBase64(meta.bakedFile, 64 * 1024 * 1024) || '{}');
+      if (!rr.ok || !rr.base64) { mapBakedCache[chunkId] = null; return null; }
+      var data = mapBakedParse(mapB64ToBuffer(rr.base64));
+      var geom = new THREE.BufferGeometry();
+      geom.setAttribute('position', new THREE.BufferAttribute(data.positions, 3));
+      geom.setAttribute('normal', new THREE.BufferAttribute(data.normals, 3));
+      geom.setAttribute('color', new THREE.BufferAttribute(data.colors, 3));
+      geom.setIndex(new THREE.BufferAttribute(data.indices, 1));
+      geom.computeBoundingSphere();
+      var mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+      var mesh = new THREE.Mesh(geom, mat);
+      mesh.userData.bakedRanges = data.ranges; mesh.userData.bakedChunk = chunkId; mesh.userData.bakedKeep = true;
+      mapBakedCache[chunkId] = mesh;
+      return mesh;
+    } catch (e) { mapBakedCache[chunkId] = null; return null; }
+  }
+  function mapBakeWriteChunk(chunkId) {
+    if (!mapStore.chunked || !mapStore.manifest) return { ok: false, error: '仅分块地图支持 AOT 烘焙（先 build_chunks / manifest_write）' };
+    if (!chunkId || !mapStore.manifest.chunks[chunkId]) return { ok: false, error: 'manifest 中无此区块：' + chunkId };
+    var built = mapBakeBuildChunk(chunkId); if (!built.ok) return built;
+    if (!window.YJSP || typeof window.YJSP.mapWriteBase64 !== 'function') return { ok: false, error: '原生桥缺少 mapWriteBase64' };
+    var wr = JSON.parse(window.YJSP.mapWriteBase64('baked/' + chunkId + '.gmb', mapBufferToB64(built.buffer)) || '{}');
+    if (wr.ok === false) return { ok: false, error: wr.error || '二进制写入失败' };
+    var meta = mapStore.manifest.chunks[chunkId];
+    meta.bakedFile = 'baked/' + chunkId + '.gmb'; meta.bakedBytes = built.bytes;
+    mapManifestSave();
+    mapBakedRelease(chunkId);
+    map3d.bakedMeshes = 0;
+    return { ok: true, chunkId: chunkId, bakedFile: meta.bakedFile, bytes: built.bytes, vertices: built.vertices, indices: built.indices, ranges: built.ranges, locations: built.locations };
+  }
+  function mapBakedInvalidate(chunkId) {
+    mapBakedRelease(chunkId);
+    if (mapStore.manifest && mapStore.manifest.chunks && mapStore.manifest.chunks[chunkId]) {
+      delete mapStore.manifest.chunks[chunkId].bakedFile;
+      delete mapStore.manifest.chunks[chunkId].bakedBytes;
+    }
+  }
+
+  function mapFmtBytes(n) {
+    n = Number(n) || 0;
+    if (n >= 1073741824) return (n / 1073741824).toFixed(2) + ' GB';
+    if (n >= 1048576) return (n / 1048576).toFixed(1) + ' MB';
+    if (n >= 1024) return Math.round(n / 1024) + ' KB';
+    return n + ' B';
+  }
+  function renderMapCacheState() {
+    var el = $('#mapCacheState'); if (!el) return;
+    var parts = [], shared = false;
+    try {
+      if (window.YJSP && typeof window.YJSP.storageStatus === 'function') {
+        var ss = JSON.parse(window.YJSP.storageStatus() || '{}');
+        shared = !!ss.shared;
+        parts.push(shared ? '共享存储：' + ss.root + '（非 root 可从外部访问）' : '共享存储未授权：当前暂用私有目录 ' + (ss.root || 'cacheDir/maps') + '（点击「授权共享存储」）');
+      }
+    } catch (e) {}
+    try {
+      if (window.YJSP && typeof window.YJSP.mapStat === 'function') {
+        var r = JSON.parse(window.YJSP.mapStat() || '{}');
+        if (r.ok) parts.push('地图目录：' + r.path + ' · ' + (r.files || 0) + ' 个文件 · ' + mapFmtBytes(r.bytes));
+      }
+    } catch (e) {}
+    try {
+      var dst = (window.YJSP && typeof window.YJSP.dataStat === 'function') ? JSON.parse(window.YJSP.dataStat() || '{}') : {};
+      var adReady = adultPackReady();
+      parts.push('成人内容包：' + (adReady ? '已编译 ' + ADULT_PACK.scenes.length + ' 场景' : '未编译（完成首次引导后启用）') + (dst.ok ? ' · 810-data ' + mapFmtBytes(dst.bytes || 0) : ''));
+    } catch (e) {}
+    try {
+      var ei = expansionSummary();
+      if (ei) parts.push('真实地形 LOD 扩展包：' + mapFmtBytes(ei.bytes) + ' · ' + ei.tiles + ' 瓦片 · ' + ei.shards + ' 分片 · 指纹 ' + (ei.fingerprint || '—') + (ei.previewSize ? ' · 预览 ' + ei.previewSize + '×' + ei.previewSize : '') + '（与 APK 包体 ≤ 810 MB 分开计算）');
+      else parts.push('真实地形 LOD 扩展包：未生成（需 1 GB ～ 4 GB，与 APK 包体 ≤ 810 MB 分开计算）');
+    } catch (e) {}
+    var grantBtn = $('#btnMapStorageGrant');
+    if (grantBtn) { grantBtn.style.display = shared ? 'none' : ''; }
+    if (mapStore.chunked && mapStore.manifest) {
+      var ids = Object.keys(mapStore.manifest.chunks || {});
+      var baked = ids.filter(function (id) { return !!mapStore.manifest.chunks[id].bakedFile; }).length;
+      var bakedBytes = ids.reduce(function (a, id) { return a + (Number(mapStore.manifest.chunks[id].bakedBytes) || 0); }, 0);
+      parts.push('分块：已加载 ' + Object.keys(mapStore.chunks).length + '/' + ids.length + ' 区块');
+      parts.push('AOT 烘焙：' + baked + '/' + ids.length + ' 区块（' + mapFmtBytes(bakedBytes) + '）');
+      parts.push('总地图：' + (mapStore.manifest.totalLocations || '?') + ' 地点 · ' + mapFmtBytes(mapStore.manifest.totalBytes || 0));
+    } else if (localMap) {
+      parts.push('格式：单文件 world.json（可通过 build_chunks 切分）');
+    } else parts.push('地图尚未建设');
+    el.textContent = parts.join(' · ');
+  }
+
+  function mapSdkHelp() {
+    return '810 Map SDK（本地地图优先存共享存储 /sdcard/Download/DSH-Go/810-map，非 root 可从外部访问与修改；未授权时回退私有 cacheDir/maps，可用 request_storage 打开授权页；不随包；支持 legacy world.json 与 GB 级分块 manifest.json + chunks/*.json；每次启动自动加载）\n' +
+      '基础 op：help / template / info / read / validate / set_world / add_location / add_edge / remove_location / set_current / save / reload / reset / bake_chunk / bake_loaded / request_storage / construct_now / compile_status / expansion_info / rebuild_default_map\n' +
+      '分块 op（GB 级）：manifest_read / manifest_write / chunk_read / chunk_write / build_chunks / cache_info\n' +
+      '分块结构：manifest.json {format:"chunked", name, current, currentChunk, chunks:{id:{file, neighbors:[], count, bytes, bounds}}}；chunks/<id>.json 为 {id, locations:[...], edges:[...]}。启动只读当前区块 + 最多 8 个相邻区块（缓存上限 9 块），所以总地图可到 GB 级而不会整包进内存；单块建议 1–4 MB，manifest 读取上限 64 MB。\n' +
+      'build_chunks：{op:"build_chunks", gridSize:4, name?, world?} 把 legacy world 按 (x,y)/gridSize 切分为 chunks/*.json 并生成 manifest；也可用 chunk_write 逐个写入巨型地图。\n' +
+      '地图世界与地点支持自定义扩展字段（add_location 保留未知字段）；3D 字段：x,y 地面坐标；w,d,h 占地/高度，rot 角度，color 颜色，model 可覆盖 type 的模型（home/arcade/park/cafe/lovehotel/restroom/onsen/street/shrine/tower/default）。\n' +
+      'add_location 参数：{op:"add_location", location:{id,name,type,privacy,indoor,crowd,secluded,quiet,enterable,desc,x,y,w,d,h,rot,color,model}}；分块模式可加 chunk 指定区块。\n' +
+      '版本更新策略：首次安装的本地编译引导只在首次安装运行；APK 更新不重新触发引导，而是由终端执行即刻施工（{op:"construct_now", forceAdult?, forceBake?}，或自动在版本号变化时运行）：补齐/重编译缺失成人内容包、无图才新建默认地图、legacy 转分块、缺烘焙才 AOT，写入 810-data/construct-log.json 并记录到日志。\n' +
+      'AOT 烘焙（降低运行时动态建模压力）：{op:"bake_chunk", id?} 把区块模型合并为 GMB1 二进制几何（baked/<id>.gmb，1 区块 1 个 Mesh / 1 次绘制调用，含按面片范围反查 locId 用于点选）；{op:"bake_loaded"} 烘焙当前已加载区块。烘焙后 manifest.chunks[id] 记录 bakedFile/bakedBytes，运行时直接加载二进制网格，不再逐个程序化建模；修改区块会自动失效旧烘焙。\n' +
+      '由终端「野獸邸」调用 map_sdk 工具建设；810 启动时自动 loadLocalMap()。';
+  }
+  function mapChunkedCurrentChunk() { return mapStore.manifest ? mapStore.manifest.currentChunk : ''; }
+  function mapChunkTouchLoad(id) {
+    var ch = mapStore.chunks[id] || mapLoadChunk(id);
+    if (!ch) return null;
+    var meta = mapStore.manifest.chunks[id] || {};
+    var keep = [id].concat((meta.neighbors || []).slice(0, 8));
+    mapEvictChunks(keep);
+    return ch;
+  }
+  function mapSdkHandle(args) {
+    args = args || {};
+    var op = String(args.op || 'help').toLowerCase();
+    if (op === 'help') return mapSdkHelp();
+    if (op === 'rebuild_default_map') { return JSON.stringify(rebuildDefaultMapWorld()); }
+    if (op === 'expansion_info') {
+      var ei = readExpansionPack();
+      if (!ei.pack) return JSON.stringify({ ok: false, error: '真实地形 LOD 扩展包尚未生成（需要 1 GB ～ 4 GB）' });
+      var ep = ei.pack, epv = ei.preview, ehs = epv ? epv.heights : [], emin = 255, emax = 0;
+      ehs.forEach(function (v) { var n = Number(v) || 0; if (n < emin) emin = n; if (n > emax) emax = n; });
+      return JSON.stringify({ ok: true, format: ep.format, kind: ep.kind, bytes: ep.bytes, shards: ep.shards, tiles: ep.tiles, seed: ep.seed, worldTilesX: ep.worldTilesX, worldRows: ep.worldRows, heightMin: ep.heightMin, heightMax: ep.heightMax, fingerprint: ep.fingerprint, biomes: ep.biomes, shardsMeta: ep.shardsMeta ? ep.shardsMeta.length : 0, preview: epv ? { size: epv.size, seaLevel: epv.seaLevel, heightsMin: emin, heightsMax: emax, samples: ehs.length } : null });
+    }
+    if (op === 'template') {
+      mapStore.chunked = false; mapStore.manifest = null; mapStore.chunks = {}; mapStore.loadedOrder = []; mapBakedCache = {};
+      try { if (window.YJSP && typeof window.YJSP.mapDelete === 'function') window.YJSP.mapDelete('manifest.json'); } catch (e) {}
+      localMap = defaultMapWorld();
+      var sv = saveLocalMap(); renderMapCard();
+      return JSON.stringify({ ok: sv.ok !== false, format: 'legacy', locations: localMap.locations.length, saved: sv, note: '默认本地地图已保存到地图目录 world.json（共享存储优先）' });
+    }
+    if (op === 'info') {
+      if (!localMap) return JSON.stringify({ ok: false, error: '地图尚未建设' });
+      if (mapStore.chunked && mapStore.manifest) {
+        var man = mapStore.manifest;
+        return JSON.stringify({ ok: true, format: 'chunked', name: man.name, current: man.current, currentChunk: man.currentChunk,
+          chunks: Object.keys(man.chunks || {}).length, loadedChunks: Object.keys(mapStore.chunks).length, loadedIds: Object.keys(mapStore.chunks),
+          totalLocations: Number(man.totalLocations) || 0, totalBytes: Number(man.totalBytes) || 0,
+          bakedChunks: Object.keys(man.chunks || {}).filter(function (id) { return !!man.chunks[id].bakedFile; }).length,
+          totalBakedBytes: Object.keys(man.chunks || {}).reduce(function (a, id) { return a + (Number(man.chunks[id].bakedBytes) || 0); }, 0),
+          loadedLocations: localMap.locations.length, loadedBytes: JSON.stringify(localMap).length });
+      }
+      var rawStr = JSON.stringify(localMap);
+      return JSON.stringify({ ok: true, format: 'legacy', name: localMap.name, current: localMap.current, locations: localMap.locations.length, edges: (localMap.edges || []).length, bytes: rawStr.length, version: localMap.version || 1 });
+    }
+    if (op === 'read') {
+      if (mapStore.chunked && mapStore.manifest) return JSON.stringify({ format: 'chunked', manifest: mapStore.manifest, loadedChunks: mapStore.chunks }).slice(0, 20000);
+      var rr = (window.YJSP && window.YJSP.mapRead) ? JSON.parse(window.YJSP.mapRead('world.json', 64 * 1024 * 1024) || '{}') : { ok: false, error: 'no bridge' };
+      return JSON.stringify(rr).slice(0, 20000);
+    }
+    if (op === 'validate') {
+      if (mapStore.chunked && mapStore.manifest) {
+        var bad = [];
+        Object.keys(mapStore.manifest.chunks || {}).forEach(function (id) { var c = mapStore.manifest.chunks[id]; if (!c || typeof c !== 'object') bad.push(id); });
+        return JSON.stringify({ ok: bad.length === 0, format: 'chunked', chunks: Object.keys(mapStore.manifest.chunks || {}).length, bad: bad.slice(0, 10) });
+      }
+      return JSON.stringify(mapValid(localMap));
+    }
+    if (op === 'set_world') {
+      var w = args.world; if (typeof w === 'string') { try { w = JSON.parse(w); } catch (e) { return 'ERROR: bad world json'; } }
+      var v = mapValid(w); if (!v.ok) return 'ERROR: ' + v.error;
+      mapStore.chunked = false; mapStore.manifest = null; mapStore.chunks = {}; mapStore.loadedOrder = [];
+      try { if (window.YJSP && typeof window.YJSP.mapDelete === 'function') window.YJSP.mapDelete('manifest.json'); } catch (e) {}
+      localMap = w; var s2 = saveLocalMap(); renderMapCard();
+      return JSON.stringify({ ok: s2.ok !== false, saved: s2, format: 'legacy', locations: w.locations.length });
+    }
+    if (op === 'compile_status') {
+      var p = getCompilePending();
+      return JSON.stringify({ ok: true, pending: !!p, message: p ? '需要进行新的编译活动' : '当前没有待处理的编译活动', detail: p || null, version: APP_VERSION });
+    }
+    if (op === 'construct_now') {
+      var cr = runImmediateConstruction({ reason: 'terminal', from: args.from || '', forceAdult: !!args.forceAdult, forceBake: !!args.forceBake, silent: true });
+      return JSON.stringify(cr);
+    }
+    if (op === 'request_storage') {
+      if (!window.YJSP || typeof window.YJSP.requestMapStorage !== 'function') return JSON.stringify({ ok: false, error: '原生桥无 requestMapStorage' });
+      var rs = {}; try { rs = JSON.parse(window.YJSP.requestMapStorage() || '{}'); } catch (e) { rs = { ok: false, error: String(e && e.message || e) }; }
+      return JSON.stringify(rs);
+    }
+    if (op === 'cache_info') {
+      var cst = {};
+      try { if (window.YJSP && typeof window.YJSP.mapStat === 'function') cst = JSON.parse(window.YJSP.mapStat() || '{}'); } catch (e) {}
+      var cman = mapStore.chunked ? mapStore.manifest : null;
+      var cids = cman ? Object.keys(cman.chunks || {}) : [];
+      var sst = {};
+      try { if (window.YJSP && typeof window.YJSP.storageStatus === 'function') sst = JSON.parse(window.YJSP.storageStatus() || '{}'); } catch (e) {}
+      return JSON.stringify({ ok: true, root: cst.path || sst.root || 'cacheDir/maps', sharedStorage: !!sst.shared, sharedRoot: sst.sharedRoot || '', storageManager: !!sst.manager, files: cst.files || 0, bytes: cst.bytes || 0,
+        format: mapStore.chunked ? 'chunked' : (localMap ? 'legacy' : 'none'), loadedChunks: Object.keys(mapStore.chunks).length,
+        manifestChunks: cids.length, totalLocations: cman ? (cman.totalLocations || 0) : (localMap ? localMap.locations.length : 0),
+        totalBytes: cman ? (cman.totalBytes || 0) : (localMap ? JSON.stringify(localMap).length : 0),
+        bakedChunks: cids.filter(function (id) { return !!cman.chunks[id].bakedFile; }).length,
+        bakedBytes: cids.reduce(function (a, id) { return a + (Number(cman.chunks[id].bakedBytes) || 0); }, 0) });
+    }
+    if (op === 'manifest_read') {
+      var mr = mapReadJson('manifest.json');
+      return JSON.stringify(mr || {}).slice(0, 20000);
+    }
+    if (op === 'manifest_write') {
+      var mw = args.manifest; if (typeof mw === 'string') { try { mw = JSON.parse(mw); } catch (e) { return 'ERROR: bad manifest json'; } }
+      if (!mw || mw.format !== 'chunked' || !mw.chunks || !mw.currentChunk) return 'ERROR: manifest 需含 format:"chunked", chunks, currentChunk';
+      var wmw = mapWriteJson('manifest.json', mw); if (wmw.ok === false) return 'ERROR: ' + (wmw.error || 'write failed');
+      mapStore.chunked = true; mapStore.manifest = mw; mapStore.chunks = {}; mapStore.loadedOrder = []; mapBakedCache = {};
+      var lres = loadLocalMap();
+      return JSON.stringify({ ok: true, written: wmw, load: lres, chunks: Object.keys(mw.chunks).length });
+    }
+    if (op === 'chunk_read') {
+      var crid = args.id || args.chunkId; if (!crid) return 'ERROR: 需要 id';
+      var path = (mapStore.chunked && mapStore.manifest && mapStore.manifest.chunks[crid] && mapStore.manifest.chunks[crid].file) || args.file || ('chunks/' + crid + '.json');
+      var cr = mapReadJson(path); if (!cr) return 'ERROR: chunk not found: ' + path;
+      return JSON.stringify(cr).slice(0, args.limit ? Number(args.limit) : 20000);
+    }
+    if (op === 'chunk_write') {
+      var cid = String(args.id || args.chunkId || ''); if (!cid) return 'ERROR: 需要 id';
+      if (!mapStore.chunked || !mapStore.manifest) {
+        mapStore.chunked = true;
+        mapStore.manifest = { version: 1, format: 'chunked', name: args.name || '分块地图', current: '', currentChunk: cid, chunks: {} };
+        mapStore.chunks = {}; mapStore.loadedOrder = [];
+      }
+      var locs = Array.isArray(args.locations) ? args.locations : [];
+      var ed = Array.isArray(args.edges) ? args.edges : [];
+      var chunk = { id: cid, locations: locs, edges: ed };
+      var raw = JSON.stringify(chunk);
+      var file = args.file || ('chunks/' + cid + '.json');
+      var wc = mapWriteJson(file, chunk); if (wc.ok === false) return 'ERROR: ' + (wc.error || 'write failed');
+      var meta = { file: file, neighbors: Array.isArray(args.neighbors) ? args.neighbors : [], bounds: args.bounds || null, count: locs.length, bytes: raw.length };
+      if (mapStore.manifest && mapStore.manifest.chunks && mapStore.manifest.chunks[cid]) mapBakedInvalidate(cid); else mapBakedRelease(cid);
+      if (args.meta && typeof args.meta === 'object') Object.keys(args.meta).forEach(function (k) { if (!(k in meta)) meta[k] = args.meta[k]; });
+      mapStore.manifest.chunks[cid] = meta;
+      if (!mapStore.manifest.current && locs.length) { mapStore.manifest.current = locs[0].id; mapStore.manifest.currentChunk = cid; }
+      if (!mapStore.manifest.currentChunk) mapStore.manifest.currentChunk = cid;
+      mapManifestSave();
+      if (cid === mapStore.manifest.currentChunk) { mapChunkTouchLoad(cid); rebuildChunkedView(); renderMapCard(); }
+      return JSON.stringify({ ok: true, id: cid, locations: locs.length, bytes: raw.length, chunks: Object.keys(mapStore.manifest.chunks).length, totalBytes: mapStore.manifest.totalBytes });
+    }
+    if (op === 'build_chunks') {
+      var world = args.world; if (typeof world === 'string') { try { world = JSON.parse(world); } catch (e) { return 'ERROR: bad world json'; } }
+      if (!world) { if (mapStore.chunked) return 'ERROR: 当前已是分块地图；请提供 legacy world 或先 set_world'; world = localMap; }
+      if (!world || !Array.isArray(world.locations)) return 'ERROR: 没有可切分的世界数据';
+      var grid = Math.max(1, Number(args.gridSize) || 4);
+      var name = String(args.name || world.name || '分块地图');
+      var groups = {}, order = [], locChunk = {};
+      world.locations.forEach(function (loc) {
+        if (!loc || !loc.id) return;
+        var gx = Math.floor((Number(loc.x) || 0) / grid), gz = Math.floor((Number(loc.y) || 0) / grid);
+        var id = 'g_' + gx + '_' + gz; locChunk[loc.id] = id;
+        if (!groups[id]) { groups[id] = { locations: [], edges: [] }; order.push(id); }
+        groups[id].locations.push(loc);
+      });
+      var neighborSets = {};
+      function addNeighbor(a, b) { if (!a || !b || a === b) return; if (!neighborSets[a]) neighborSets[a] = {}; neighborSets[a][b] = true; if (!neighborSets[b]) neighborSets[b] = {}; neighborSets[b][a] = true; }
+      (world.edges || []).forEach(function (e) {
+        if (!Array.isArray(e) || e.length < 2) return;
+        var ca = locChunk[e[0]], cb = locChunk[e[1]];
+        var owner = ca || cb; if (!owner) return;
+        if (!groups[owner]) return;
+        groups[owner].edges.push(e);
+        if (ca && cb && ca !== cb) addNeighbor(ca, cb);
+      });
+      var manifest = { version: 1, format: 'chunked', name: name, current: world.current || (world.locations[0] && world.locations[0].id) || '', currentChunk: '', chunks: {}, gridSize: grid, createdAt: Date.now(), totalLocations: 0, totalBytes: 0 };
+      var totalBytes = 0;
+      order.forEach(function (id) {
+        var g = groups[id];
+        var chunk = { id: id, locations: g.locations, edges: g.edges };
+        var raw2 = JSON.stringify(chunk);
+        mapWriteJson('chunks/' + id + '.json', chunk);
+        manifest.chunks[id] = { file: 'chunks/' + id + '.json', neighbors: Object.keys(neighborSets[id] || {}), count: g.locations.length, bytes: raw2.length, bounds: null };
+        totalBytes += raw2.length;
+      });
+      var curCid = locChunk[manifest.current] || order[0];
+      manifest.currentChunk = curCid;
+      manifest.totalLocations = world.locations.length; manifest.totalBytes = totalBytes;
+      mapWriteJson('manifest.json', manifest);
+      try { if (window.YJSP && typeof window.YJSP.mapDelete === 'function') window.YJSP.mapDelete('world.json'); } catch (e) {}
+      mapStore.chunked = true; mapStore.manifest = manifest; mapStore.chunks = {}; mapStore.loadedOrder = []; mapBakedCache = {};
+      mapChunkTouchLoad(curCid);
+      (manifest.chunks[curCid].neighbors || []).slice(0, 8).forEach(mapChunkTouchLoad);
+      rebuildChunkedView(); renderMapCard();
+      return JSON.stringify({ ok: true, format: 'chunked', chunks: order.length, locations: world.locations.length, totalBytes: totalBytes, currentChunk: curCid, loadedChunks: Object.keys(mapStore.chunks).length, note: '已按 grid ' + grid + ' 切成 chunks；旧 world.json 已移除，仅加载当前区块与相邻区块' });
+    }
+    if (op === 'add_location') {
+      var loc = args.location || args;
+      if (!loc || !loc.id || !loc.name) return 'ERROR: location 需含 id 与 name';
+      if (mapStore.chunked && mapStore.manifest) {
+        var acid = args.chunk || mapStore.manifest.currentChunk;
+        var ach = mapChunkTouchLoad(acid); if (!ach) return 'ERROR: chunk 不存在: ' + acid;
+        if (localMap && localMap.locations.some(function (x) { return x.id === loc.id; })) return 'ERROR: id 已存在';
+        var aentry = { id: String(loc.id), name: String(loc.name), type: String(loc.type || 'shop'), privacy: String(loc.privacy || 'public'), indoor: loc.indoor !== false, crowd: String(loc.crowd || 'moderate'), secluded: !!loc.secluded, quiet: !!loc.quiet, enterable: loc.enterable !== false, desc: String(loc.desc || ''), x: Number(loc.x) || 0, y: Number(loc.y) || 0 };
+        Object.keys(loc).forEach(function (k) { if (!(k in aentry)) aentry[k] = loc[k]; });
+        ach.locations.push(aentry);
+        var araw = JSON.stringify(ach); mapWriteJson(mapChunkFile(acid), ach);
+        mapStore.manifest.chunks[acid].count = ach.locations.length; mapStore.manifest.chunks[acid].bytes = araw.length; mapBakedInvalidate(acid);
+        mapManifestSave(); rebuildChunkedView(); renderMapCard();
+        return '已添加地点 ' + loc.name + ' 到区块 ' + acid + '；当前已载入地点数 ' + localMap.locations.length;
+      }
+      if (!localMap) localMap = defaultMapWorld();
+      if (localMap.locations.some(function (x) { return x.id === loc.id; })) return 'ERROR: id 已存在';
+      var entry = { id: String(loc.id), name: String(loc.name), type: String(loc.type || 'shop'), privacy: String(loc.privacy || 'public'), indoor: loc.indoor !== false, crowd: String(loc.crowd || 'moderate'), secluded: !!loc.secluded, quiet: !!loc.quiet, enterable: loc.enterable !== false, desc: String(loc.desc || ''), x: Number(loc.x) || 0, y: Number(loc.y) || 0 };
+      Object.keys(loc).forEach(function (k) { if (!(k in entry)) entry[k] = loc[k]; });
+      localMap.locations.push(entry);
+      saveLocalMap(); renderMapCard();
+      return '已添加地点 ' + loc.name + '；当前地点数 ' + localMap.locations.length;
+    }
+    if (op === 'add_edge') {
+      if (!localMap) return 'ERROR: 尚无地图';
+      var a = args.a || args.from, b = args.b || args.to; if (!a || !b) return 'ERROR: 需要 a 与 b';
+      var ids = localMap.locations.map(function (x) { return x.id; });
+      if (ids.indexOf(a) < 0 || ids.indexOf(b) < 0) return 'ERROR: 地点 id 不存在';
+      if (mapStore.chunked && mapStore.manifest) {
+        var ecid = args.chunk || mapStore.manifest.currentChunk;
+        var ech = mapChunkTouchLoad(ecid); if (!ech) return 'ERROR: chunk 不存在';
+        var dupc = (ech.edges || []).some(function (e) { return (e[0] === a && e[1] === b) || (e[0] === b && e[1] === a); });
+        if (!dupc) ech.edges.push([a, b]);
+        var eraw = JSON.stringify(ech); mapWriteJson(mapChunkFile(ecid), ech);
+        mapStore.manifest.chunks[ecid].bytes = eraw.length; mapBakedInvalidate(ecid); mapManifestSave(); rebuildChunkedView(); renderMapCard();
+        return '已连接 ' + a + ' ↔ ' + b + '（区块 ' + ecid + '）';
+      }
+      var dup = localMap.edges.some(function (e) { return (e[0] === a && e[1] === b) || (e[0] === b && e[1] === a); });
+      if (!dup) localMap.edges.push([a, b]);
+      saveLocalMap(); renderMapCard(); return '已连接 ' + a + ' ↔ ' + b;
+    }
+    if (op === 'remove_location') {
+      if (!localMap) return 'ERROR: 尚无地图';
+      var rid = args.id; if (!rid) return 'ERROR: 需要 id';
+      if (mapStore.chunked && mapStore.manifest) {
+        var rcid = mapChunkOf(rid); if (!rcid) return 'ERROR: 未在当前已加载区块找到该地点（可用 chunk 参数先载入）';
+        var rch = mapStore.chunks[rcid];
+        rch.locations = rch.locations.filter(function (x) { return x.id !== rid; });
+        rch.edges = rch.edges.filter(function (e) { return e[0] !== rid && e[1] !== rid; });
+        var rraw = JSON.stringify(rch); mapWriteJson(mapChunkFile(rcid), rch);
+        mapStore.manifest.chunks[rcid].count = rch.locations.length; mapStore.manifest.chunks[rcid].bytes = rraw.length; mapBakedInvalidate(rcid);
+        if (mapStore.manifest.current === rid) mapStore.manifest.current = rch.locations[0] ? rch.locations[0].id : '';
+        mapManifestSave(); rebuildChunkedView(); renderMapCard(); return '已从区块 ' + rcid + ' 删除地点 ' + rid;
+      }
+      localMap.locations = localMap.locations.filter(function (x) { return x.id !== rid; });
+      localMap.edges = localMap.edges.filter(function (e) { return e[0] !== rid && e[1] !== rid; });
+      if (localMap.current === rid) localMap.current = localMap.locations[0] ? localMap.locations[0].id : '';
+      saveLocalMap(); renderMapCard(); return '已删除地点 ' + rid;
+    }
+    if (op === 'set_current') {
+      if (!localMap) return 'ERROR: 尚无地图';
+      if (!args.id) return 'ERROR: 需要 id';
+      if (mapStore.chunked && mapStore.manifest) {
+        var tcid = args.chunk || mapChunkOf(args.id);
+        if (!tcid) return 'ERROR: 地点不在已加载区块；请提供 chunk 参数（只加载附近区块）';
+        var tch = mapChunkTouchLoad(tcid); if (!tch) return 'ERROR: chunk 读取失败';
+        (mapStore.manifest.chunks[tcid].neighbors || []).slice(0, 8).forEach(mapChunkTouchLoad);
+        if (!tch.locations.some(function (x) { return x.id === args.id; })) return 'ERROR: 区块 ' + tcid + ' 中没有该地点';
+        mapStore.manifest.current = args.id; mapStore.manifest.currentChunk = tcid; mapManifestSave();
+        rebuildChunkedView(); renderMapCard(); return '当前地点设为 ' + args.id + '（区块 ' + tcid + '）';
+      }
+      if (!localMap.locations.some(function (x) { return x.id === args.id; })) return 'ERROR: 地点不存在';
+      localMap.current = args.id; saveLocalMap(); renderMapCard(); return '当前地点设为 ' + args.id;
+    }
+    if (op === 'bake_chunk') {
+      var bcid = args.id || args.chunk || mapChunkedCurrentChunk();
+      var br = mapBakeWriteChunk(bcid);
+      if (br.ok) { renderMapCard(); }
+      return JSON.stringify(br);
+    }
+    if (op === 'bake_loaded') {
+      if (!mapStore.chunked || !mapStore.manifest) return JSON.stringify({ ok: false, error: '仅分块地图支持 AOT 烘焙' });
+      var ids = Object.keys(mapStore.chunks), results = [], totalBytes = 0;
+      ids.forEach(function (id) { var r = mapBakeWriteChunk(id); results.push(r); if (r.ok) totalBytes += r.bytes; });
+      renderMapCard();
+      return JSON.stringify({ ok: results.every(function (r) { return r.ok; }), baked: results.filter(function (r) { return r.ok; }).length, totalBytes: totalBytes, results: results });
+    }
+    if (op === 'save') { var s3 = saveLocalMap(); renderMapCard(); return JSON.stringify(s3); }
+    if (op === 'reload') { var lr = loadLocalMap(); return JSON.stringify(lr); }
+    if (op === 'reset') {
+      mapStore.chunked = false; mapStore.manifest = null; mapStore.chunks = {}; mapStore.loadedOrder = [];
+      if (window.YJSP && typeof window.YJSP.mapReset === 'function') window.YJSP.mapReset();
+      localMap = null; renderMapCard(); return '本地地图已清空';
+    }
+    return 'ERROR: unknown op ' + op + '；可用 help';
+  }
+  window.YJSP_MAP_SDK = {
+    help: mapSdkHelp, handle: mapSdkHandle, load: loadLocalMap, save: saveLocalMap, render: renderMapCard,
+    template: function () { return mapSdkHandle({ op: 'template' }); },
+    getWorld: function () { return localMap ? JSON.parse(JSON.stringify(localMap)) : null; },
+    getManifest: function () { return mapStore.manifest ? JSON.parse(JSON.stringify(mapStore.manifest)) : null; },
+    getStore: function () { return { chunked: mapStore.chunked, loadedChunks: Object.keys(mapStore.chunks), manifestChunks: mapStore.manifest ? Object.keys(mapStore.manifest.chunks || {}).length : 0, bakedLoaded: Object.keys(mapBakedCache).filter(function (k) { return !!mapBakedCache[k]; }) }; },
+    bakeChunk: mapBakeWriteChunk, getBakedCache: function () { return mapBakedCache; }
+  };
+  window.__yjspReloadMap = function () { return loadLocalMap(); };
+
+  /* ============================================================
+   *  Date & "意外缠绵" (2.1.4)
+   * ============================================================ */
+  function isLateNightNow() { var h = new Date().getHours(); return h >= 19 || h < 1; }
+  function casualIntimacyCheck() {
+    var reasons = [];
+    if (!sexAllowedSetting()) reasons.push('当前设置：不可以色色！');
+    else if (!adultPackReady()) reasons.push('成人内容包尚未本地编译');
+    if (!isLateNightNow()) reasons.push('时间不在 19:00–01:00');
+    if (!localMap) reasons.push('本地地图尚未建设');
+    var places = localMap ? nearbyPrivatePlaces() : [];
+    if (!places.length) reasons.push('周围没有少人户外或可进入的私密室内');
+    if ((Number(stats.mood) || 0) < 80) reasons.push('先輩心情不够好（需≥80）');
+    if ((Number(stats.desire) || 0) < 80) reasons.push('先輩性欲不够强（需≥80）');
+    if (stats.sex && stats.sex.active) reasons.push('已经在做爱中');
+    return { available: reasons.length === 0, reasons: reasons, places: places };
+  }
+  /* ============================================================
+   *  Map sync engine: chat / activities / dates <-> map (3.4.0)
+   * ============================================================ */
+  var PLACE_ALIASES = {
+    home: ['自宅', '家里', '回家', '我家', '宅邸'],
+    apartment: ['公寓'],
+    cafe: ['咖啡馆', '咖啡厅', '咖啡店', '喫茶店', 'カフェ'],
+    street: ['街角', '街道', '街上', '街头', '商店街', '商业街'],
+    arcade: ['街机厅', '街机店', '游戏厅', '游艺厅', '游戏中心', 'ゲーセン', 'ゲームセンター'],
+    park: ['公园', '花园', '公園', '绿地'],
+    restroom: ['公厕', '厕所', '隔音单间'],
+    onsen: ['温泉'],
+    lovehotel: ['Love Hotel', 'love hotel', 'lovehotel', '情人旅馆', '开房', '酒店'],
+    shop: ['商店', '商业街', '购物', '小店'],
+    alley: ['后巷'],
+    shrine: ['神社', '鸟居', '小祠'],
+    station: ['车站', '巴士站', '站前'],
+    ramen: ['拉面', '拉面店', 'ラーメン屋'],
+    bookstore: ['书店', '图书馆', '本屋', '書店', '旧书'],
+    gym: ['健身馆', '健身房', 'gym'],
+    school: ['学校', '高校'],
+    river: ['河堤', '河边', '河畔', '川沿い'],
+    vending: ['自动贩卖机', '贩卖机']
+  };
+  var ACTION_VENUE = {
+    pat: '@current', hand: '@current', hug: '@current', lean: '@current',
+    arcade: ['arcade'], tea: ['cafe', 'home'], onsen: ['onsen'],
+    touch_chest: '@current', touch_hip: '@current', touch_thigh: '@current', touch_crotch: '@current',
+    movie: '@current', cook: ['home', 'apartment'], massage: '@current', lap: '@current'
+  };
+  var ACTIVITY_VENUE = {
+    '喝红茶': ['cafe', 'home'], '打音游': ['arcade'], '健身': ['gym'], '调试服务器': ['home'], '3D打印小物件': ['home'],
+    '吃拉面': ['ramen'], '晒太阳': ['park', 'river'], '看手机': null, '整理房间': ['home'], '听音乐': ['home'],
+    '在街机厅排队': ['arcade'], '给后辈挑礼物': ['shop'], '胡思乱想': null, '盯着后辈': '@current',
+    '0721': ['restroom', 'lovehotel'], '被后辈摸头': '@current', '与后辈牵手': '@current', '靠着后辈': '@current',
+    '被后辈触碰': '@current', '与后辈拥抱': '@current', '和后辈泡温泉': ['onsen'], '与后辈做爱': '@current',
+    '约会': '@current', '送后辈回家': ['home'], '靠在後辈怀里休息': '@current', '看电影': '@current',
+    '一起做饭': ['home', 'apartment'], '被后辈揉肩': '@current', '膝枕': '@current'
+  };
+  function escapeRegExpSafe(s) { return String(s == null ? '' : s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+  function rebuildDefaultMapWorld() {
+    try {
+      var man = mapReadJson('manifest.json');
+      if (man && man.chunks) {
+        Object.keys(man.chunks).forEach(function (cid) {
+          try { if (window.YJSP && window.YJSP.mapDelete) { window.YJSP.mapDelete(mapChunkFile(cid)); if (man.chunks[cid].bakedFile) window.YJSP.mapDelete(man.chunks[cid].bakedFile); } } catch (e) {}
+        });
+      }
+      try { if (window.YJSP && window.YJSP.mapDelete) { window.YJSP.mapDelete('manifest.json'); window.YJSP.mapDelete('world.json'); } } catch (e) {}
+      mapStore.chunked = false; mapStore.manifest = null; mapStore.chunks = {}; mapStore.loadedOrder = []; mapBakedCache = {};
+      var t = JSON.parse(window.YJSP_MAP_SDK.handle({ op: 'template' }) || '{}');
+      if (t.ok === false) return { ok: false, error: t.error || 'template failed' };
+      var b = JSON.parse(window.YJSP_MAP_SDK.handle({ op: 'build_chunks', gridSize: 40, name: '810 默认下北沢 3D' }) || '{}');
+      if (!b.ok) return { ok: false, error: b.error || 'build_chunks failed' };
+      var bk = JSON.parse(window.YJSP_MAP_SDK.handle({ op: 'bake_loaded' }) || '{}');
+      if (bk.ok === false) return { ok: false, error: bk.error || 'bake_loaded failed' };
+      try { clearSenpaiSync(); stats.senpaiLocId = localMap && localMap.current ? localMap.current : 'home'; save(LS.stats, stats); } catch (e) {}
+      addLog('MAP', '重建默认地图：' + (b.locations || 42) + ' 地点 / ' + (b.chunks || 1) + ' 区块 / 烘焙 ' + (bk.baked || 0));
+      try { renderMapCard(); } catch (e) {}
+      return { ok: true, locations: b.locations || 42, chunks: b.chunks || 1, baked: bk.baked || 0 };
+    } catch (e) { return { ok: false, error: String(e && e.message || e) }; }
+  }
+  function mapSyncSummary() {
+    if (!localMap) return '地图尚未建设';
+    var cur = mapCurrent(), sen = mapLocById(stats.senpaiLocId);
+    var sync = stats.senpaiSync, now = Date.now();
+    var senTxt = sen ? sen.name : (stats.senpaiLocId || '未知');
+    if (sync && sync.until > now) senTxt += '（' + (sync.reasonLabel || '同行') + '）';
+    else senTxt += '（' + activityDisplayName(stats.activity) + '）';
+    var s = '当前地点：' + (cur ? cur.name : '?') + ' ｜ 先輩：' + senTxt;
+    if (stats.lastMapSync && stats.lastMapSync.at) {
+      var lm = stats.lastMapSync;
+      s += ' ｜ 最近同步：' + (lm.source || '同步') + (lm.label ? '「' + lm.label + '」' : '') + ' → ' + (lm.toName || '');
+    }
+    return s;
+  }
+  function mapPeekChunk(cid) {
+    if (!mapStore.manifest || !mapStore.manifest.chunks || !mapStore.manifest.chunks[cid]) return null;
+    if (mapStore.chunks[cid]) return mapStore.chunks[cid];
+    var ch = mapReadJson(mapChunkFile(cid));
+    if (!ch) return null;
+    if (!Array.isArray(ch.locations)) ch.locations = [];
+    if (!Array.isArray(ch.edges)) ch.edges = [];
+    ch.id = cid;
+    return ch;
+  }
+  function ensureMapLocation(id) {
+    var loc = mapLocById(id); if (loc) return loc;
+    if (!mapStore.chunked || !mapStore.manifest) return null;
+    var cids = Object.keys(mapStore.manifest.chunks || {});
+    for (var i = 0; i < cids.length; i++) {
+      var ch = mapPeekChunk(cids[i]);
+      if (ch && Array.isArray(ch.locations) && ch.locations.some(function (l) { return l && l.id === id; })) {
+        mapChunkTouchLoad(cids[i]);
+        (mapStore.manifest.chunks[cids[i]].neighbors || []).slice(0, 8).forEach(mapChunkTouchLoad);
+        rebuildChunkedView();
+        return mapLocById(id);
+      }
+    }
+    return null;
+  }
+  function locationsOfType(type) {
+    var out = [], seen = {};
+    if (!localMap) return out;
+    localMap.locations.forEach(function (l) { if (l && l.type === type && !seen[l.id]) { seen[l.id] = true; out.push(l); } });
+    if (!out.length && mapStore.chunked && mapStore.manifest) {
+      Object.keys(mapStore.manifest.chunks || {}).forEach(function (cid) {
+        var ch = mapPeekChunk(cid);
+        ((ch && ch.locations) || []).forEach(function (l) { if (l && l.type === type && !seen[l.id]) { seen[l.id] = true; out.push(l); } });
+      });
+    }
+    return out;
+  }
+  function pickVenueFor(types) {
+    if (!localMap) return null;
+    if (!types) return null;
+    if (typeof types === 'string') types = [types];
+    if (!types.length) return null;
+    if (types[0] === '@current') return mapCurrent();
+    var cur = mapCurrent();
+    for (var i = 0; i < types.length; i++) {
+      var tp = types[i];
+      if (!tp) continue;
+      if (tp === '@current') return cur;
+      for (var j = 0; j < localMap.locations.length; j++) if (localMap.locations[j].id === tp) return localMap.locations[j];
+      if (cur && cur.type === tp) return cur;
+      var cands = locationsOfType(tp);
+      if (cands.length) {
+        var dist = mapDistanceMap(localMap.current);
+        cands.sort(function (a, b) { var da = dist[a.id], db = dist[b.id]; return (da === undefined ? 999 : da) - (db === undefined ? 999 : db); });
+        var chosen = cands[0];
+        return ensureMapLocation(chosen.id) || chosen;
+      }
+    }
+    return null;
+  }
+  function venueForActivity(activity) {
+    var map;
+    if (Object.prototype.hasOwnProperty.call(ACTIVITY_VENUE, activity)) map = ACTIVITY_VENUE[activity];
+    else {
+      if (/温泉/.test(activity)) map = ['onsen'];
+      else if (/音游|街机/.test(activity)) map = ['arcade'];
+      else if (/拉面/.test(activity)) map = ['ramen'];
+      else if (/红茶|茶/.test(activity)) map = ['cafe', 'home'];
+      else if (/健身/.test(activity)) map = ['gym'];
+      else if (/散步|晒太阳|看星/.test(activity)) map = ['park', 'river'];
+      else if (/书/.test(activity)) map = ['bookstore'];
+      else if (/神社/.test(activity)) map = ['shrine'];
+      else map = null;
+    }
+    if (!map) return null;
+    return pickVenueFor(map);
+  }
+  function venueForAction(actionId, activity) {
+    var map = ACTION_VENUE[actionId];
+    if (!map && activity) map = ACTIVITY_VENUE[activity];
+    if (!map) return null;
+    return pickVenueFor(map);
+  }
+  function clearSenpaiSync() {
+    if (stats.senpaiSync) { stats.senpaiSync = null; save(LS.stats, stats); }
+  }
+  function syncSenpaiTo(locId, opts) {
+    opts = opts || {};
+    if (!localMap) return { ok: false, error: 'no map' };
+    var loc = ensureMapLocation(locId); if (!loc) return { ok: false, error: 'location missing: ' + locId };
+    var prev = stats.senpaiLocId, now = Date.now();
+    var hold = Number(opts.holdMs) > 0 ? Number(opts.holdMs) : 30 * 60000;
+    if (map3d.senpaiMove && map3d.senpaiMove.active) map3d.senpaiMove.active = false;
+    stats.senpaiLocId = loc.id;
+    stats.senpaiSync = { locId: loc.id, at: now, until: now + hold, follow: !!opts.follow, source: opts.source || '活动', label: opts.label || '', reasonLabel: opts.reasonLabel || '' };
+    save(LS.stats, stats);
+    try {
+      var p = mapLocWorldPos(loc.id);
+      if (p) { map3d.senpaiWorld = { x: p.x, z: p.z }; map3dPlaceSenpaiArrow(p.x, p.z, 0); }
+    } catch (e) {}
+    if (prev !== loc.id) addLog('SYNC', '先輩位置同步：' + ((mapLocById(prev) || {}).name || prev || '?') + ' → ' + loc.name + '（' + (opts.source || '活动') + (opts.label ? '：' + opts.label : '') + '）');
+    try { refreshStats(); } catch (e) {}
+    return { ok: true, loc: loc, prev: prev, moved: prev !== loc.id, sync: stats.senpaiSync };
+  }
+  function syncMapTo(locId, opts) {
+    opts = opts || {};
+    if (!localMap) return { ok: false, error: 'no map' };
+    var loc = ensureMapLocation(locId); if (!loc) return { ok: false, error: 'location missing: ' + locId };
+    var fromId = localMap.current, fromLoc = mapLocById(fromId);
+    var moved = fromId !== loc.id;
+    if (moved) {
+      localMap.current = loc.id;
+      if (mapStore.chunked && mapStore.manifest) { var cid = mapChunkOf(loc.id); if (cid) { mapStore.manifest.currentChunk = cid; localMap.currentChunk = cid; } }
+      saveLocalMap();
+      addLog('MAP', '移动到 ' + loc.name + '（' + (opts.source || '同步') + (opts.label ? '：' + opts.label : '') + '）');
+    }
+    var hold = Number(opts.holdMs) > 0 ? Number(opts.holdMs) : 30 * 60000;
+    var sr = null;
+    if (opts.senpai !== false) sr = syncSenpaiTo(loc.id, { source: opts.source || '地图同步', label: opts.label || '', follow: opts.follow !== false, holdMs: hold, reasonLabel: opts.reasonLabel || opts.label || '' });
+    stats.lastMapSync = { from: fromId, to: loc.id, fromName: fromLoc ? fromLoc.name : (fromId || ''), toName: loc.name, source: opts.source || '同步', label: opts.label || '', at: Date.now(), moved: moved };
+    stats.lastLocationEvent = loc.name + ' · ' + (opts.source || '同步') + (opts.label ? '：' + opts.label : '');
+    save(LS.stats, stats);
+    try { maybeAutoOutfit(opts.source || '地图同步'); } catch (e) {}
+    if (moved) { try { onDateStopReached(loc.id); } catch (e) {} }
+    try { renderMapCard(); } catch (e) {}
+    try { refreshStats(); } catch (e) {}
+    addLog('SYNC', '地图同步：' + (moved ? ((fromLoc ? fromLoc.name : fromId) + ' → ') : '保持在 ') + loc.name + '（' + (opts.source || '同步') + (opts.label ? '：' + opts.label : '') + '）');
+    return { ok: true, moved: moved, loc: loc, from: fromId, senpai: sr };
+  }
+  function syncActivityVenue(activity, opts) {
+    opts = opts || {}; if (!localMap) return null;
+    var venue = venueForActivity(activity); if (!venue) return null;
+    var label = opts.label || activity;
+    if (venue.id === localMap.current) return syncSenpaiTo(venue.id, { source: opts.source || ('活动·' + label), label: label, follow: true, holdMs: opts.holdMs, reasonLabel: activity });
+    return syncMapTo(venue.id, { source: opts.source || ('活动·' + label), label: label, follow: opts.follow !== false, holdMs: opts.holdMs, reasonLabel: activity });
+  }
+  function syncActionVenue(actionId, activity, opts) {
+    opts = opts || {}; if (!localMap) return null;
+    var map = ACTION_VENUE[actionId];
+    if (!map && activity) map = ACTIVITY_VENUE[activity];
+    if (!map) return null;
+    var venue = pickVenueFor(map); if (!venue) return null;
+    var label = opts.label || activity || actionId;
+    var isCur = map === '@current' || (Array.isArray(map) && map[0] === '@current') || venue.id === localMap.current;
+    if (isCur) return syncSenpaiTo(venue.id, { source: opts.source || ('活动·' + label), label: label, follow: true, holdMs: opts.holdMs, reasonLabel: activity || label });
+    return syncMapTo(venue.id, { source: opts.source || ('活动·' + label), label: label, follow: opts.follow !== false, holdMs: opts.holdMs, reasonLabel: activity || label });
+  }
+  function syncSenpaiActivity(activity, opts) {
+    opts = opts || {}; if (!localMap) return null;
+    var venue = venueForActivity(activity);
+    if (!venue) {
+      if (stats.senpaiSync && String(stats.senpaiSync.source || '').indexOf('先輩活动') === 0) clearSenpaiSync();
+      return null;
+    }
+    var hold = Math.max(12 * 60000, ((Number(stats.activityUntil) || Date.now()) - Date.now()) + 5 * 60000);
+    var follow = venue.id === localMap.current || !!opts.follow;
+    return syncSenpaiTo(venue.id, { source: opts.source || ('先輩活动·' + activityDisplayName(activity)), label: activity, holdMs: hold, follow: follow, reasonLabel: activity });
+  }
+  function followSenpaiOnPlayerMove(id) {
+    if (!localMap) return null;
+    var now = Date.now(), dating = !!(stats.date && stats.date.active), sync = stats.senpaiSync;
+    var active = !!(sync && sync.until && now < sync.until);
+    if (dating) return syncSenpaiTo(id, { source: '约会同行', label: '约会', follow: true, holdMs: 95 * 60000, reasonLabel: '约会' });
+    if (active && sync.follow) return syncSenpaiTo(id, { source: sync.source || '同行', label: sync.label || '', follow: true, holdMs: Math.max(5 * 60000, sync.until - now), reasonLabel: sync.reasonLabel || '' });
+    return null;
+  }
+  function placeKeywordCandidates() {
+    var out = [], seenLoc = {};
+    function addLoc(l) {
+      if (!l || !l.id || seenLoc[l.id]) return;
+      seenLoc[l.id] = true;
+      var kws = [l.name].concat(PLACE_ALIASES[l.type] || []).concat(PLACE_ALIASES[l.id] || []);
+      kws.forEach(function (kw) { kw = String(kw || '').trim(); if (kw && kw.length >= 2) out.push({ kw: kw, loc: l }); });
+    }
+    (localMap && localMap.locations || []).forEach(addLoc);
+    if (mapStore.chunked && mapStore.manifest) {
+      Object.keys(mapStore.manifest.chunks || {}).forEach(function (cid) {
+        var ch = mapPeekChunk(cid);
+        ((ch && ch.locations) || []).forEach(addLoc);
+      });
+    }
+    out.sort(function (a, b) { return b.kw.length - a.kw.length; });
+    return out;
+  }
+  function detectPlaceIntent(text, who) {
+    var t = String(text || '').trim();
+    if (!t || !localMap) return null;
+    var cands = placeKeywordCandidates();
+    for (var i = 0; i < cands.length; i++) {
+      var c = cands[i], kw = c.kw, idx = t.indexOf(kw);
+      if (idx < 0) continue;
+      var esc = escapeRegExpSafe(kw);
+      if (who === 'bot') {
+        var re1 = new RegExp('(我在|我去|我回|我到|先輩は|先輩も|先輩が|待在)[^。！？\\n]{0,6}' + esc);
+        var re2 = new RegExp(esc + '[^。！？\\n]{0,5}(にいる|に着|にいた|に居る|にいます|に帰る)');
+        if (re1.test(t) || re2.test(t)) return { loc: c.loc, why: kw, kind: 'place', who: 'bot' };
+        continue;
+      }
+      var before = t.slice(Math.max(0, idx - 10), idx);
+      var goBefore = /(去|到|回|来|前往|走到|走向|走去|出发|来去|陪我|带你|带你去)[^。！？\n]{0,6}$/.test(before);
+      var atBefore = /(我在|就在|现在在|正在|待在|待着|到了|来到|回到)[^。！？\n]{0,6}$/.test(before);
+      if (goBefore || atBefore) return { loc: c.loc, why: kw, kind: 'place', who: 'user' };
+    }
+    if (who !== 'user') return null;
+    var proposal = /(去|一起|陪我|陪你|想|要|来|吧|走起|安排|约)/.test(t);
+    if (!proposal) return null;
+    var acts = [
+      { types: ['onsen'], re: /泡温泉|温泉/ },
+      { types: ['arcade'], re: /打音游|音游|街机/ },
+      { types: ['ramen'], re: /吃拉面|拉面/ },
+      { types: ['cafe'], re: /喝红茶|红茶|喝茶/ },
+      { types: ['park'], re: /散步|看星星|公园|看雪/ },
+      { types: ['gym'], re: /健身|锻炼/ },
+      { types: ['bookstore'], re: /书店|看书|图书馆/ },
+      { types: ['shrine'], re: /神社|参拜|初诣|抽签/ },
+      { types: ['river'], re: /河堤|河边/ },
+      { types: ['street'], re: /逛街|压马路/ }
+    ];
+    for (var j = 0; j < acts.length; j++) {
+      var mm = t.match(acts[j].re);
+      if (mm) {
+        var venue = pickVenueFor(acts[j].types);
+        if (venue) return { loc: venue, why: mm[0], kind: 'activity', who: 'user' };
+      }
+    }
+    return null;
+  }
+  function syncFromConversation(text, who) {
+    if (!localMap) return null;
+    var hit = detectPlaceIntent(text, who || 'user');
+    if (!hit) return null;
+    if (who === 'bot') {
+      var r = syncSenpaiTo(hit.loc.id, { source: '对话·先輩', label: hit.why, holdMs: 20 * 60000, follow: hit.loc.id === localMap.current, reasonLabel: hit.why });
+      if (r && r.ok) addLog('SYNC', '先輩在对话中提到「' + hit.why + '」→ 先輩位置同步到 ' + r.loc.name);
+      return r;
+    }
+    var res = syncMapTo(hit.loc.id, { source: hit.kind === 'activity' ? '对话·活动' : '对话', label: hit.why, follow: true, holdMs: 40 * 60000, reasonLabel: hit.kind === 'activity' ? hit.why : '同行' });
+    if (res && res.ok) {
+      try { toast('地图同步：' + res.loc.name + '（' + hit.why + '）'); } catch (e) {}
+    }
+    return res;
+  }
+  function resolveLocationArg(arg) {
+    var a = String(arg || '').trim(); if (!a || !localMap) return null;
+    var direct = mapLocById(a) || ensureMapLocation(a); if (direct) return direct;
+    var al = a.toLowerCase(), cands = placeKeywordCandidates(), best = null;
+    cands.forEach(function (c) {
+      var k = c.kw.toLowerCase();
+      if (a.indexOf(c.kw) >= 0 || k.indexOf(al) >= 0) { if (!best || c.kw.length > best.kw.length) best = c; }
+    });
+    if (best) return ensureMapLocation(best.loc.id) || best.loc;
+    var locs = localMap.locations.slice();
+    for (var i = 0; i < locs.length; i++) if (String(locs[i].type || '').toLowerCase() === al) return locs[i];
+    return null;
+  }
+
+  /* ---- date itinerary planner (3.3.0) ---- */
+  function mapLocById(id) {
+    if (!localMap || !Array.isArray(localMap.locations)) return null;
+    for (var i = 0; i < localMap.locations.length; i++) if (localMap.locations[i].id === id) return localMap.locations[i];
+    return null;
+  }
+  function dateStopTypeLabel(type) {
+    var m = { home: '自宅', cafe: '咖啡馆', street: '街道', arcade: '街机厅', park: '公园', restroom: '公厕', onsen: '温泉', shop: '商店', lovehotel: '旅馆', alley: '后巷', shrine: '神社', station: '车站', ramen: '拉面', bookstore: '书店', gym: '健身馆', school: '学校', river: '河堤', vending: '贩卖机', apartment: '公寓' };
+    return m[type] || '地点';
+  }
+  function mapDistanceMap(fromId) {
+    var dist = {}, q = [fromId]; dist[fromId] = 0;
+    while (q.length) {
+      var cur = q.shift(), ns = mapAdjacentIds(cur);
+      for (var i = 0; i < ns.length; i++) if (dist[ns[i]] === undefined) { dist[ns[i]] = dist[cur] + 1; q.push(ns[i]); }
+    }
+    return dist;
+  }
+  function autoPlanDateStops() {
+    if (!localMap || !Array.isArray(localMap.locations) || !localMap.current) return [];
+    var dist = mapDistanceMap(localMap.current);
+    var pref = ['cafe', 'park', 'arcade', 'ramen', 'bookstore', 'shop', 'onsen', 'shrine', 'street', 'gym', 'river', 'station'];
+    var skip = ['restroom', 'lovehotel', 'home', 'apartment'];
+    var cands = localMap.locations.filter(function (l) {
+      return l && l.id !== localMap.current && l.enterable !== false && dist[l.id] !== undefined && skip.indexOf(l.type) < 0;
+    });
+    cands.sort(function (a, b) {
+      var pa = pref.indexOf(a.type), pb = pref.indexOf(b.type);
+      if (pa < 0) pa = 99; if (pb < 0) pb = 99;
+      return (dist[a.id] - dist[b.id]) || (pa - pb);
+    });
+    var out = [], used = {};
+    cands.forEach(function (l) { if (out.length < 3 && !used[l.type]) { out.push(l.id); used[l.type] = true; } });
+    if (out.length < 3) cands.forEach(function (l) { if (out.length < 3 && out.indexOf(l.id) < 0) out.push(l.id); });
+    if (out.length < 2) {
+      localMap.locations.forEach(function (l) {
+        if (l && out.length < 3 && l.id !== localMap.current && l.enterable !== false && l.type !== 'restroom' && out.indexOf(l.id) < 0) out.push(l.id);
+      });
+    }
+    return out;
+  }
+  function ensureDatePlan() {
+    if (!localMap) return [];
+    ensureGiftState();
+    if (stats.date && stats.date.active) return Array.isArray(stats.date.stops) ? stats.date.stops : [];
+    stats.datePlan = (Array.isArray(stats.datePlan) ? stats.datePlan : []).filter(function (id) { return !!mapLocById(id); });
+    if (!stats.datePlan.length && !stats.datePlanTouched) {
+      var auto = autoPlanDateStops();
+      if (auto.length) { stats.datePlan = auto; save(LS.stats, stats); }
+    }
+    if (stats.datePlan.length > 4) stats.datePlan = stats.datePlan.slice(0, 4);
+    return stats.datePlan;
+  }
+  function addDateStop(id) {
+    if (stats.date && stats.date.active) { toast('约会进行中，行程已经确定'); return; }
+    ensureGiftState();
+    if (!mapLocById(id)) { toast('地图里没有这个地点'); return; }
+    if (stats.datePlan.indexOf(id) >= 0) { toast('行程里已经有这个地点了'); return; }
+    if (stats.datePlan.length >= 4) { toast('行程最多 4 站'); return; }
+    stats.datePlan.push(id); stats.datePlanTouched = true; save(LS.stats, stats);
+    addLog('DATE', '行程添加：' + (mapLocById(id) || {}).name);
+    renderMapCard();
+  }
+  function removeDateStop(index) {
+    if (stats.date && stats.date.active) return;
+    ensureGiftState();
+    var removed = stats.datePlan.splice(index, 1)[0];
+    stats.datePlanTouched = true; save(LS.stats, stats);
+    if (removed) addLog('DATE', '行程移除：' + ((mapLocById(removed) || {}).name || removed));
+    renderMapCard();
+  }
+  function clearDatePlan() {
+    if (stats.date && stats.date.active) { toast('约会进行中，行程已经确定'); return; }
+    stats.datePlan = []; stats.datePlanTouched = true; save(LS.stats, stats);
+    addLog('DATE', '清空约会行程'); renderMapCard();
+  }
+  function autoFillDatePlan() {
+    if (stats.date && stats.date.active) { toast('约会进行中，行程已经确定'); return; }
+    var auto = autoPlanDateStops();
+    if (auto.length < 2) { toast('地图上可规划的地点不足，先沿路探索或添加地点'); return; }
+    stats.datePlan = auto; stats.datePlanTouched = false; save(LS.stats, stats);
+    addLog('DATE', '自动规划约会行程：' + auto.map(function (id) { var l = mapLocById(id); return l ? l.name : id; }).join(' → '));
+    renderMapCard(); toast('已自动规划 ' + auto.length + ' 站行程');
+  }
+  function renderDatePlanner() {
+    var hint = $('#datePlanHint'), stopsBox = $('#datePlanStops'), edit = $('#datePlanEdit'), actions = $('#datePlanActions'), itin = $('#dateItinerary'), goRow = $('#dateGoRow'), goBtn = $('#btnDateGoNext'), sel = $('#dateStopSel');
+    if (!hint && !stopsBox) return;
+    if (!localMap) {
+      if (hint) hint.textContent = '先建设地图';
+      if (stopsBox) stopsBox.innerHTML = '';
+      if (edit) edit.style.display = 'none';
+      if (actions) actions.style.display = 'none';
+      if (itin) itin.textContent = '本地地图尚未建设：建设后即可规划 2–4 站约会行程。';
+      if (goRow) goRow.style.display = 'none';
+      return;
+    }
+    var dating = !!(stats.date && stats.date.active);
+    var stops = dating ? (Array.isArray(stats.date.stops) ? stats.date.stops : []) : ensureDatePlan();
+    var reached = dating ? Math.min(stops.length, Number(stats.date.index) || 0) : 0;
+    if (edit) edit.style.display = dating ? 'none' : 'flex';
+    if (actions) actions.style.display = dating ? 'none' : 'flex';
+    if (hint) hint.textContent = dating ? ('行程 ' + reached + ' / ' + stops.length + ' 站' + (stats.date.itineraryDone ? ' · 已完成' : '')) : (stops.length + ' / 4 站 · 至少 2 站');
+    if (stopsBox) {
+      stopsBox.innerHTML = '';
+      if (!stops.length) {
+        var em = document.createElement('span'); em.className = 'eng-meta';
+        em.textContent = dating ? '这次约会没有设置行程（自由约会）' : '还没有规划行程：选地点添加，或点「自动规划」';
+        stopsBox.appendChild(em);
+      }
+      stops.forEach(function (id, i) {
+        var loc = mapLocById(id) || { name: id, type: 'default' };
+        var chip = document.createElement('span');
+        chip.className = 'date-stop' + (dating ? (i < reached ? ' done' : i === reached ? ' next' : '') : '');
+        var label = document.createElement('b'); label.textContent = (i + 1) + '. ' + (loc.name || id); chip.appendChild(label);
+        if (dating) {
+          var st = document.createElement('em'); st.textContent = i < reached ? '已到达' : (i === reached ? '下一站' : '待前往'); chip.appendChild(st);
+        } else {
+          var x = document.createElement('button'); x.type = 'button'; x.className = 'date-stop-x'; x.setAttribute('aria-label', '移除 ' + (loc.name || id)); x.textContent = '×';
+          x.addEventListener('click', function () { removeDateStop(i); });
+          chip.appendChild(x);
+        }
+        stopsBox.appendChild(chip);
+      });
+    }
+    if (itin) {
+      if (!dating) {
+        itin.textContent = stops.length >= 2
+          ? '行程顺序：' + stops.map(function (id, i) { var l = mapLocById(id); return (i + 1) + '. ' + (l ? l.name : id); }).join(' → ') + '。点「开始约会」后依次走到每一站，全部走完可获额外奖励（好感 +120 · 零花钱 +400）。'
+          : '至少选择 2 站才能开始约会；可点「自动规划」生成推荐路线。';
+      } else if (stats.date.itineraryDone) {
+        itin.textContent = '全部 ' + stops.length + ' 站已完成：' + stops.map(function (id) { var l = mapLocById(id); return l ? l.name : id; }).join(' → ') + '。可以继续自由约会，或点「结束约会」收尾。';
+      } else {
+        var nextId = stops[reached];
+        var nloc = nextId ? mapLocById(nextId) : null;
+        var w = weatherFor();
+        if (nextId) itin.textContent = '下一站：' + (nloc ? nloc.name : nextId) + '（第 ' + (reached + 1) + ' / ' + stops.length + ' 站）。当前天气：' + w.summary + '；' + (nloc && (nloc.indoor || ['cafe','bookstore','home','arcade','shop','ramen','gym','school','station','onsen','lovehotel','apartment','restroom'].indexOf(nloc.type) >= 0) ? '室内' : '户外') + '行程天气加成 ×' + weatherStopMult(nloc || {}).toFixed(2) + '。点「前往下一站」沿最短路径走一步，也可以直接在地图上移动。';
+        else itin.textContent = '';
+      }
+    }
+    if (goRow) {
+      var next = dating && !stats.date.itineraryDone ? stops[reached] : '';
+      goRow.style.display = next ? 'block' : 'none';
+      if (next && goBtn) {
+        var nl = mapLocById(next), path = mapFindPath(localMap.current, next);
+        var steps = path ? Math.max(0, path.length - 1) : 0;
+        goBtn.textContent = steps > 0 ? ('前往下一站：' + (nl ? nl.name : next) + '（' + steps + ' 步）') : ('到达 ' + (nl ? nl.name : next));
+        goBtn.disabled = steps < 1;
+      }
+    }
+    if (sel) {
+      var prev = sel.value;
+      sel.innerHTML = '';
+      localMap.locations.forEach(function (l) {
+        if (!l || !l.id) return;
+        var o = document.createElement('option'); o.value = l.id; o.textContent = l.name + ' · ' + dateStopTypeLabel(l.type); sel.appendChild(o);
+      });
+      if (prev && mapLocById(prev)) sel.value = prev;
+      else {
+        var pick = localMap.locations.filter(function (l) { return stops.indexOf(l.id) < 0 && l.id !== localMap.current; })[0] || localMap.locations[0];
+        if (pick) sel.value = pick.id;
+      }
+    }
+  }
+  function onDateStopReached(id) {
+    var d = stats.date; if (!d || !d.active) return false;
+    var stops = Array.isArray(d.stops) ? d.stops : [];
+    var idx = Number(d.index) || 0;
+    if (idx >= stops.length || stops[idx] !== id) return false;
+    var loc = mapLocById(id) || { id: id, name: id, type: 'default' };
+    var w = weatherFor();
+    var indoor = !!(loc.indoor || ['cafe', 'bookstore', 'home', 'arcade', 'shop', 'ramen', 'gym', 'school', 'station', 'onsen', 'lovehotel', 'apartment', 'restroom'].indexOf(loc.type) >= 0);
+    var mult = weatherStopMult(loc);
+    var favor = Math.max(4, Math.round(30 * mult));
+    var mood = Math.max(1, Math.round(5 * (0.6 + mult * 0.5)));
+    d.index = idx + 1;
+    if (!Array.isArray(d.visited)) d.visited = [];
+    d.visited.push(id);
+    addFavor(favor);
+    try { checkStageStory(); } catch (e) {}
+    stats.mood = clampState((Number(stats.mood) || 0) + mood);
+    stats.trust = Math.min(100, (Number(stats.trust) || 0) + 2);
+    stats.possess = Math.min(100, (Number(stats.possess) || 0) + 1);
+    stats.energy = Math.max(0, Math.min(100, (Number(stats.energy) || 0) + (indoor ? 2 : -2)));
+    stats.yen = (Number(stats.yen) || 0) + 120;
+    var wxNote = '';
+    if (!indoor && (w.id === 'rain' || w.id === 'snow' || w.id === 'storm' || w.id === 'heat' || w.id === 'cold')) wxNote = '（' + w.name + '天的户外，行程收获打了折）';
+    else if (indoor && (w.id === 'rain' || w.id === 'storm' || w.id === 'heat' || w.id === 'snow')) wxNote = '（' + w.name + '天躲进室内，反而更有气氛）';
+    else if (!indoor && w.id === 'sunny') wxNote = '（阳光正好）';
+    var title = '约会行程 ' + d.index + '/' + stops.length + ' · ' + loc.name;
+    var text = '你们在' + loc.name + '停下脚步。先輩看了看四周，又看向你：「……ここ、後輩と来たかったんだ。連れてきてくれてありがとう。」\n（' + (loc.desc || '') + '）' + wxNote + '\n（到达奖励：好感 +' + favor + ' · 心情 +' + mood + ' · 信赖 +2 · 占有欲 +1 · 零花钱 +120）';
+    stats.lastLocationEvent = loc.name + ' · 约会行程';
+    if (d.index >= stops.length) {
+      completeDateItinerary(loc, text, stops);
+    } else {
+      showStory(title, text);
+      addLog('DATE', '到达约会行程 ' + d.index + '/' + stops.length + '：' + loc.name + '（天气 ' + w.name + '，好感 +' + favor + ' · 零花钱 +120）');
+      toast('到达第 ' + d.index + ' 站：' + loc.name + '（好感 +' + favor + '）');
+    }
+    save(LS.stats, stats);
+    refreshStats();
+    return true;
+  }
+  function completeDateItinerary(loc, lastText, stops) {
+    var d = stats.date;
+    d.itineraryDone = true; d.doneAt = Date.now();
+    addFavor(120);
+    try { checkStageStory(); } catch (e) {}
+    stats.mood = clampState((Number(stats.mood) || 0) + 10);
+    stats.trust = Math.min(100, (Number(stats.trust) || 0) + 5);
+    stats.possess = Math.min(100, (Number(stats.possess) || 0) + 3);
+    stats.yen = (Number(stats.yen) || 0) + 400;
+    var names = (stops || []).map(function (id) { var l = mapLocById(id); return l ? l.name : id; }).join(' → ');
+    stats.lastDateSummary = { at: Date.now(), stops: (stops || []).slice(), reached: (stops || []).length, done: true, names: names, active: true };
+    if (!Array.isArray(settings.memories)) settings.memories = [];
+    var mem = '和先輩完成了一次 ' + (stops || []).length + ' 站约会行程：' + names;
+    if (settings.memories.indexOf(mem) < 0) { settings.memories.push(mem); if (settings.memories.length > 30) settings.memories.shift(); save(LS.set, settings); }
+    unlockAchievement('date_route');
+    var finalText = lastText + '\n\n全部 ' + (stops || []).length + ' 站走完：' + names + '。先輩在最后一站回头看着你笑：「……今日は本当に楽しかった。また今度も、後輩の計画を聞かせてね。」\n（行程完成奖励：好感 +120 · 心情 +10 · 信赖 +5 · 占有欲 +3 · 零花钱 +400）';
+    showStory('行程完成 · 约会大成功', finalText);
+    addLog('DATE', '约会行程全部完成：' + names + '（好感 +120 · 零花钱 +400）');
+    toast('约会行程全部完成：好感 +120 · 零花钱 +400');
+    save(LS.stats, stats);
+  }
+  function dateGoNextStop() {
+    if (!stats.date || !stats.date.active) { toast('当前没有约会'); return; }
+    if (!localMap) { toast('本地地图尚未建设'); return; }
+    var stops = Array.isArray(stats.date.stops) ? stats.date.stops : [];
+    var next = stops[Number(stats.date.index) || 0];
+    if (!next) { toast('行程已经全部走完'); return; }
+    if (localMap.current === next) { onDateStopReached(next); renderMapCard(); return; }
+    var path = mapFindPath(localMap.current, next);
+    if (!path || path.length < 2) { toast('找不到通往下一站的路'); return; }
+    mapMoveTo(path[1]);
+  }
+  function startDate() {
+    if (!requireModelConnected()) return;
+    if (activeCard().id !== 'senpai') { toast('只有先輩本体可以约会'); return; }
+    if (!localMap) { toast('本地地图尚未建设：请到终端找先輩用地图 SDK 建设'); return; }
+    refreshDaily(true);
+    var stops = (Array.isArray(stats.datePlan) ? stats.datePlan : []).filter(function (id) { return !!mapLocById(id); });
+    if (stops.length < 2) { toast('请先规划至少 2 站约会行程（可点「自动规划」）'); return; }
+    if (stops.length > 4) stops = stops.slice(0, 4);
+    stats.date = { active: true, locationId: localMap.current || (mapCurrent() ? mapCurrent().id : ''), startedAt: Date.now(), stops: stops.slice(), index: 0, visited: [], itineraryDone: false };
+    stats.datePlan = []; stats.datePlanTouched = false;
+    save(LS.stats, stats);
+    setSenpaiActivity('约会');
+    unlockAchievement('first_date');
+    addLog('DATE', '开始约会 @ ' + (mapCurrent() ? mapCurrent().name : '?') + ' · 行程 ' + stops.map(function (id) { var l = mapLocById(id); return l ? l.name : id; }).join(' → '));
+    try { applyInteractionEffects({ energy: -3, trust: 2, possess: 2 }, '开始约会'); } catch (e) {}
+    try { startOngoingActivity({ id: 'date', label: '约会', activity: '约会', durationMin: 45, perMin: { mood: 0.4, desire: 0.25, trust: 0.4, possess: 0.2, energy: -0.05 }, source: '约会' }); } catch (e) {}
+    try { syncSenpaiTo(localMap.current, { source: '约会', label: '约会开始', follow: true, holdMs: 95 * 60000, reasonLabel: '约会' }); } catch (e) {}
+    try { showActivityDialogue('date_start', '开始约会'); } catch (e) {}
+    if (stops[0] === localMap.current) { try { onDateStopReached(stops[0]); } catch (e) {} }
+    renderMapCard();
+    toast('约会开始：' + stops.length + ' 站行程，第一站 ' + ((mapLocById(stops[0]) || {}).name || stops[0]));
+  }
+  function endDate() {
+    if (!stats.date || !stats.date.active) { toast('当前没有约会'); return false; }
+    var chk = casualIntimacyCheck();
+    var d = stats.date;
+    var total = Array.isArray(d.stops) ? d.stops.length : 0;
+    var reached = Math.min(total, Number(d.index) || 0);
+    var partial = (total && !d.itineraryDone && reached >= 2) ? 40 : 0;
+    if (partial) addFavor(partial);
+    d.active = false; d.endedAt = Date.now();
+    if (total) stats.lastDateSummary = { at: Date.now(), stops: (d.stops || []).slice(), reached: reached, done: !!d.itineraryDone, names: (d.stops || []).map(function (id) { var l = mapLocById(id); return l ? l.name : id; }).join(' → '), active: false };
+    save(LS.stats, stats);
+    addLog('DATE', '结束约会；行程 ' + reached + '/' + total + ' 站' + (partial ? '，提前收尾奖励好感 +' + partial : '') + '；意外缠绵条件：' + (chk.available ? '满足' : '未满足：' + chk.reasons.join(' / ')));
+    setSenpaiActivity('送后辈回家');
+    try { applyInteractionEffects({ energy: -4, trust: 3, possess: 2 }, '结束约会'); } catch (e) {}
+    if (stats.ongoing && stats.ongoing.id === 'date') { try { completeOngoingActivity(stats.ongoing, true); } catch (e) {} }
+    try { if (stats.senpaiSync && String(stats.senpaiSync.source || '').indexOf('约会') >= 0) clearSenpaiSync(); } catch (e) {}
+    try { var hv = pickVenueFor(['home']); if (hv) syncSenpaiTo(hv.id, { source: '活动·送后辈回家', label: '送后辈回家', holdMs: 40 * 60000, follow: false, reasonLabel: '送后辈回家' }); } catch (e) {}
+    try { maybeAutoOutfit('约会结束'); } catch (e) {}
+    try { showActivityDialogue('date_end', '结束约会'); } catch (e) {}
+    if (chk.available) showCasualPrompt(chk.places);
+    else { renderMapCard(); toast('约会结束：' + chk.reasons.join('；')); }
+    if (partial) toast('行程 ' + reached + '/' + total + ' 站提前收尾：好感 +40');
+    return true;
+  }
+  function showCasualPrompt(places) {
+    var card = $('#casualCard'); if (!card) return;
+    card.style.display = 'block';
+    var sel = $('#casualPlace');
+    if (sel) {
+      sel.innerHTML = '';
+      places.forEach(function (p) { var o = document.createElement('option'); o.value = p.id; o.textContent = p.name + (p.indoor ? '（私密室内）' : '（少人户外）'); sel.appendChild(o); });
+    }
+    var sum = $('#casualSummary');
+    if (sum) sum.textContent = '约会结束前，先輩心情很好、性欲很强，时间也很晚；周围有：' + places.map(function (p) { return p.name; }).join(' / ') + '。要临时攻陷先輩吗？';
+    addLog('DATE', '意外缠绵条件满足，等待后辈选择');
+  }
+  function acceptCasualSex() {
+    var sel = $('#casualPlace'); var pid = sel ? sel.value : '';
+    var place = (localMap && localMap.locations ? localMap.locations.filter(function (l) { return l.id === pid; })[0] : null) || { id: pid, name: '私密地点' };
+    if (localMap && place.id) { localMap.current = place.id; saveLocalMap(); }
+    var card = $('#casualCard'); if (card) card.style.display = 'none';
+    if (stats.date) { stats.date.active = false; stats.date.endedAt = Date.now(); stats.date.placeId = place.id; }
+    save(LS.stats, stats);
+    startSexEvent({ casual: true, placeName: place.name });
+    unlockAchievement('casual_sex');
+    addLog('DATE', '意外缠绵：在 ' + place.name + ' 临时攻陷先輩');
+    renderMapCard();
+  }
+  function declineCasualSex() {
+    var card = $('#casualCard'); if (card) card.style.display = 'none';
+    if (stats.date) { stats.date.active = false; save(LS.stats, stats); }
+    renderMapCard(); toast('约会结束：先輩红着脸别过头去');
+  }
+
+  /* ============================================================
+   *  Lust overflow / 色欲缠身 / 0721 / 抓包 (2.1.4)
+   * ============================================================ */
+  function clampDesire(v) { return Math.max(0, Math.min(200, v)); }
+  function lustPhaseTitle(phase) {
+    return { restless: '坐立不安 · 想找私密地方', blocked: '无法离开 · 衣物摩擦', left: '已进入私密空间 0721', caught: '抓包成功', helped: '手奉仕' }[phase] || phase;
+  }
+  function enterLustState() {
+    if (!sexAllowedNow()) return;
+    if (canIntimacy() || (stats.sex && stats.sex.active)) return;
+    if (!stats.lust || typeof stats.lust !== 'object' || !stats.lust.phase) {
+      var p = pickPrivatePlace(true);
+      stats.lust = { phase: p.id ? 'restless' : 'blocked', startedAt: Date.now(), targetId: p.id || null, targetName: p.name || '附近的公厕隔音单间', floorAt: p.id ? 0 : Date.now() + 60000, since: Date.now() };
+      save(LS.stats, stats);
+      unlockAchievement('lust_overflow');
+      addLog('LUST', '色欲缠身：' + stats.lust.phase + ' → ' + (p.name || ''));
+      try { toast('先輩进入色欲缠身状态：' + (p.id ? '想找私密的地方 0721…' : '离不开后辈身边…')); } catch (e) {}
+    }
+    refreshStats(); renderLustPanel();
+  }
+  function renderLustPanel() {
+    var panel = $('#lustPanel'); if (!panel) return;
+    var l = stats.lust;
+    var show = !!(sexAllowedNow() && l && l.phase && !(stats.sex && stats.sex.active) && !canIntimacy());
+    panel.style.display = show ? 'block' : 'none';
+    if (!show) return;
+    var title = $('#lustPhase'); if (title) title.textContent = lustPhaseTitle(l.phase);
+    var text = $('#lustText');
+    var t = '';
+    if (l.phase === 'restless') t = '先輩坐立不安，夹紧双腿，想找相对私密的地方（比如 ' + (l.targetName || '公园公厕隔音单间') + '）自己解决…';
+    else if (l.phase === 'blocked') t = '先輩无法从后辈身边离开，衣物摩擦让她的呼吸越来越乱；一段时间后可能会就地高潮…';
+    else if (l.phase === 'left') t = '先輩红着脸快步走进了 ' + (l.targetName || '私密单间') + '，里面传出压抑的喘息声（0721）。后辈可以等待，也可以前往抓包。';
+    else if (l.phase === 'caught') t = '抓包成功！先輩慌张地捂住脸，手还停在裙摆里……要帮先輩 0721 吗？';
+    if (text) text.textContent = t;
+    var acts = $('#lustActions'); if (!acts) return;
+    acts.innerHTML = '';
+    function btn(label, cls, fn) { var b = document.createElement('button'); b.type = 'button'; b.className = 'btn small ' + (cls || ''); b.textContent = label; b.addEventListener('click', fn); acts.appendChild(b); }
+    if (l.phase === 'restless') {
+      btn('触碰敏感带', '', function () { sensitiveContactSpike(); });
+      btn('拉住先輩', '', lustHold);
+      btn('让先輩离开', 'ghost', lustLeave);
+    } else if (l.phase === 'blocked') {
+      btn('触碰敏感带', '', function () { sensitiveContactSpike(); });
+      btn('等待衣物摩擦（就地高潮）', 'y', lustFloorClimax);
+      btn('松手让先輩去厕所', 'ghost', lustLeave);
+    } else if (l.phase === 'left') {
+      btn('等待（让先輩自己解决）', '', lustWait);
+      btn('前往抓包', 'y', lustCatch);
+    } else if (l.phase === 'caught') {
+      btn('帮先輩 0721', 'y', lustHelp);
+      btn('只看着', 'ghost', lustWatch);
+    }
+  }
+  function lustHold() {
+    if (!stats.lust) return;
+    stats.lust.phase = 'blocked'; stats.lust.floorAt = Date.now() + 60000; stats.lust.blockedAt = Date.now();
+    save(LS.stats, stats); addLog('LUST', '拉住先輩：无法离开，衣物摩擦开始'); renderLustPanel(); toast('先輩被拉住了，没办法离开…');
+  }
+  function lustLeave() {
+    if (!stats.lust) return;
+    var places = nearbyPrivatePlaces();
+    if (!places.length) {
+      stats.lust.phase = 'blocked'; stats.lust.floorAt = Date.now() + 60000;
+      save(LS.stats, stats); renderLustPanel(); toast('周围没有可进入的私密空间，先輩离不开…'); return;
+    }
+    var p = pickPrivatePlace(true);
+    stats.lust.phase = 'left'; stats.lust.targetId = p.id || null; stats.lust.targetName = p.name || '公厕隔音单间'; stats.lust.since = Date.now();
+    if (localMap && p.id) { localMap.current = p.id; saveLocalMap(); }
+    save(LS.stats, stats);
+    addLog('LUST', '先輩离开后辈，进入 ' + (p.name || '私密单间') + ' 开始 0721');
+    renderMapCard(); renderLustPanel(); toast('先輩红着脸走进了 ' + (p.name || '私密单间') + '…');
+  }
+  function lustFloorClimax() {
+    if (!stats.lust) return;
+    stats.desire = clampDesire(Math.max(35, (Number(stats.desire) || 0) - 70));
+    stats.mood = clampState((Number(stats.mood) || 0) + 4);
+    stats.lust = null;
+    addFavor(120);
+    unlockAchievement('lust_floor');
+    setSenpaiActivity('靠在後辈怀里休息');
+    save(LS.stats, stats);
+    addLog('LUST', '衣物摩擦就地高潮：性欲回落，好感上升');
+    renderLustPanel(); refreshStats(); toast('先輩因为衣物摩擦就地高潮了…');
+  }
+  function lustWait() {
+    if (!stats.lust) return;
+    stats.desire = clampDesire(Math.max(30, (Number(stats.desire) || 0) - 55));
+    stats.mood = clampState((Number(stats.mood) || 0) + 2);
+    stats.lust = null;
+    addFavor(30);
+    unlockAchievement('lust_solo');
+    setSenpaiActivity('整理衣服');
+    save(LS.stats, stats);
+    addLog('LUST', '先輩在私密空间自己解决（0721）'); renderLustPanel(); refreshStats(); toast('先輩自己解决了…');
+  }
+  function lustCatch() {
+    if (!stats.lust) return;
+    stats.lust.phase = 'caught'; stats.lust.caughtAt = Date.now();
+    save(LS.stats, stats); unlockAchievement('lust_caught');
+    addLog('LUST', '抓包成功：在 ' + (stats.lust.targetName || '私密单间') + ' 抓到 0721 的先輩');
+    renderLustPanel(); toast('抓包成功！先輩慌张地捂住脸…');
+  }
+  function lustHelp() {
+    if (!stats.lust) return;
+    stats.desire = clampDesire(Math.max(25, (Number(stats.desire) || 0) - 65));
+    stats.mood = clampState((Number(stats.mood) || 0) + 12);
+    stats.lust = null;
+    addFavor(600);
+    unlockAchievement('lust_help');
+    if (!Array.isArray(settings.memories)) settings.memories = [];
+    if (settings.memories.indexOf('帮先輩在私密空间完成了一次 0721') < 0) { settings.memories.push('帮先輩在私密空间完成了一次 0721'); save(LS.set, settings); }
+    setSenpaiActivity('靠在後辈怀里休息');
+    save(LS.stats, stats);
+    addLog('LUST', '帮先輩 0721 完成：好感度大幅上升');
+    renderLustPanel(); refreshStats(); toast('帮先輩 0721 完成：好感度大幅上升');
+  }
+  function lustWatch() {
+    if (!stats.lust) return;
+    stats.desire = clampDesire(Math.max(30, (Number(stats.desire) || 0) - 40));
+    stats.lust = null;
+    addFavor(20);
+    setSenpaiActivity('整理衣服');
+    save(LS.stats, stats);
+    addLog('LUST', '后辈只是看着，先輩自己整理好衣服'); renderLustPanel(); refreshStats(); toast('先輩整理好衣服，别过头去…');
+  }
+  var GENERAL_ACTIONS = {
+    pat: { label: '摸头', activity: '被后辈摸头', mood: 8, desire: 4, favor: 2, acc: 0.06 },
+    hand: { label: '牵手', activity: '与后辈牵手', mood: 6, desire: 5, favor: 2, acc: 0.10 },
+    hug: { label: '拥抱', activity: '与后辈拥抱', mood: 7, desire: 7, favor: 2, acc: 0.22 },
+    lean: { label: '靠肩', activity: '靠着后辈', mood: 6, desire: 6, favor: 2, acc: 0.15 },
+    arcade: { label: '一起打音游', activity: '打音游', mood: 8, desire: 2, favor: 2, acc: 0.12 },
+    tea: { label: '喂红茶', activity: '喝红茶', mood: 7, desire: 2, favor: 2, acc: 0.07 },
+    onsen: { label: '泡温泉', activity: '和后辈泡温泉', mood: 7, desire: 8, favor: 2, acc: 0.32 },
+    touch_chest: { label: '碰胸口（有意）', activity: '被后辈触碰', intentionalSensitive: true, part: '胸口', mood: 4, favor: 1 },
+    touch_hip: { label: '摸臀（有意）', activity: '被后辈触碰', intentionalSensitive: true, part: '臀部', mood: 4, favor: 1 },
+    touch_thigh: { label: '摸大腿（有意）', activity: '被后辈触碰', intentionalSensitive: true, part: '大腿', mood: 3, favor: 1 },
+    touch_crotch: { label: '碰腿间（有意）', activity: '被后辈触碰', intentionalSensitive: true, part: '腿间', mood: 5, favor: 1 },
+    movie: { label: '一起看电影', activity: '看电影', mood: 8, desire: 3, favor: 2, acc: 0.05 },
+    cook: { label: '一起做饭', activity: '一起做饭', mood: 7, desire: 2, favor: 2, acc: 0.06 },
+    massage: { label: '帮先輩揉肩', activity: '被后辈揉肩', mood: 7, desire: 3, favor: 2, acc: 0.05 },
+    lap: { label: '膝枕', activity: '膝枕', mood: 8, desire: 5, favor: 2, acc: 0.10 }
+  };
+  function doGeneralAction(id) {
+    if (!requireModelConnected()) return;
+    var a = GENERAL_ACTIONS[id]; if (!a) return;
+    if (activeCard().id !== 'senpai') { toast('只有先輩本体可以这样互动'); return; }
+    if (stats.sex && stats.sex.active) { toast('做爱中，请在下方事件面板互动'); return; }
+    var out = $('#generalActionResult');
+    var beforeDesire = Number(stats.desire) || 0;
+    var ethicsBonus = canIntimacy() ? 0 : 8;
+    stats.mood = clampState((Number(stats.mood) || 0) + (a.mood || 0) * outfitModFor('mood'));
+    if (a.favor) addFavor(a.favor);
+    if (a.activity) setSenpaiActivity(a.activity);
+    if (a.intentionalSensitive) {
+      var spike = clampDesire(beforeDesire + 25);
+      var settle = clampDesire(Math.max(beforeDesire + 10, spike - 15));
+      stats.desire = settle;
+      unlockAchievement('touch_intentional');
+      addLog('LUST', '一般行动·有意触碰' + (a.part || '敏感带') + '：性欲 ' + Math.round(beforeDesire) + ' → 峰值 ' + Math.round(spike) + ' → 回落 ' + Math.round(settle));
+      if (out) out.textContent = '有意碰了先輩的' + (a.part || '敏感带') + '：性欲突然飙升，又回落到 ' + Math.round(settle) + '%（比之前更高）。';
+      toast('有意触碰' + (a.part || '敏感带') + '…');
+    } else {
+      var roll = Math.random();
+      if (roll < (a.acc || 0)) {
+        var spike2 = clampDesire(beforeDesire + 25);
+        var settle2 = clampDesire(Math.max(beforeDesire + 10, spike2 - 15));
+        stats.desire = settle2;
+        unlockAchievement('touch_accidental');
+        addLog('LUST', '一般行动(' + a.label + ')·无意触碰敏感带：性欲 ' + Math.round(beforeDesire) + ' → 峰值 ' + Math.round(spike2) + ' → 回落 ' + Math.round(settle2));
+        if (out) out.textContent = a.label + '时不经意碰到了先輩的敏感带：性欲突然飙升，又回落到 ' + Math.round(settle2) + '%（比之前更高）。';
+        toast('无意碰到了先輩的敏感带…');
+      } else {
+        var dgain = (a.desire || 0) * outfitModFor('desire') + ethicsBonus;
+        stats.desire = clampDesire(beforeDesire + dgain);
+        addLog('STATE', '一般行动(' + a.label + ')：心情 ' + Math.round(stats.mood) + ' · 性欲 ' + Math.round(stats.desire) + ' · ' + activityDisplayName(stats.activity));
+        if (out) out.textContent = a.label + '：先輩没有拒绝，心情 ' + Math.round(stats.mood) + '，性欲 ' + Math.round(stats.desire) + '%' + (canIntimacy() ? '' : '（未恋爱/未知音的伦理克制让性欲升得更多）') + '。';
+        toast(a.label + '：先輩心情 +' + (a.mood || 0) + '，性欲 +' + Math.round(dgain));
+      }
+    }
+    stats.stateAt = Date.now(); save(LS.stats, stats);
+    var gex = { energy: 0, trust: 1, possess: 0 };
+    if (id === 'pat' || id === 'tea') { gex.trust += 1; gex.energy += 2; }
+    if (id === 'hug' || id === 'lean') { gex.trust += 1; gex.possess += 3; }
+    if (id === 'arcade') { gex.energy -= 3; gex.trust += 1; }
+    if (id === 'onsen') { gex.energy += 8; gex.trust += 1; }
+    if (id.indexOf('touch_') === 0) { gex.possess += 5; gex.energy -= 2; gex.trust += 1; }
+    try { applyInteractionEffects(gex, a.label); } catch (e) {}
+    try { startOngoingActivity({ id: id, label: a.label, activity: a.activity || a.label, source: '一般行动', action: a }); } catch (e) {}
+    try { showActivityDialogue(id, a.label); } catch (e) {}
+    if (stats.desire >= 100 && !canIntimacy()) enterLustState();
+    else if (stats.lust && canIntimacy()) { stats.lust = null; renderLustPanel(); }
+    refreshStats(); renderLustPanel();
+  }
+
+  /* ============================================================
+   *  Gift shop, wallet & daily allowance (3.3.0)
+   * ============================================================ */
+  var GIFT_CATALOG = [
+    { id: 'letter_set', name: '和纸信笺', price: 120, tag: 'romantic', love: false, fx: { mood: 4, favor: 5, trust: 2, possess: 1 }, line: '……手写的信吗。后辈的字，我会好好收着的。' },
+    { id: 'ichigo_daifuku', name: '草莓大福', price: 180, tag: 'sweet', love: false, fx: { mood: 6, favor: 7, trust: 1, possess: 1 }, line: '软软的，很甜。……后辈也吃一个？' },
+    { id: 'matcha_latte', name: '抹茶拿铁', price: 220, tag: 'tea', love: true, fx: { mood: 8, favor: 14, trust: 2, possess: 1 }, line: '抹茶的香味很正。……后辈怎么知道我喜欢这个？' },
+    { id: 'sport_towel', name: '运动速干毛巾', price: 260, tag: 'sport', love: true, fx: { mood: 8, favor: 16, trust: 3, possess: 2 }, line: '健身的时候正好用得上。……后辈还挺细心的嘛。' },
+    { id: 'perfume', name: '陌生香水', price: 300, tag: 'perfume', love: false, dislike: true, fx: { mood: -4, favor: 1, trust: -1, possess: 0 }, line: '……先輩はこういう軽いノリ、あんまり好きじゃないかな。でも、後輩が選んだなら受け取るよ。' },
+    { id: 'ramen_vip', name: '拉面豪华券', price: 380, tag: 'food', love: true, fx: { mood: 11, favor: 22, trust: 2, possess: 2 }, line: '豪华拉面券！……后辈，今晚一起去吧？饮料我请。' },
+    { id: 'cat_ears', name: '猫耳发箍', price: 420, tag: 'cute', love: false, fx: { mood: 8, favor: 12, trust: 1, possess: 4, desire: 5 }, line: '诶……要、要戴这个吗？只、只给后辈看的话……' },
+    { id: 'black_tea_tin', name: '限定红茶罐', price: 480, tag: 'tea', love: true, fx: { mood: 12, favor: 26, trust: 3, possess: 2 }, line: '这是那家红茶馆的限定款……后辈居然记得。谢谢，我会珍惜的。' },
+    { id: 'lamp_3d', name: '3D 打印星空灯', price: 560, tag: 'tech', love: true, fx: { mood: 12, favor: 28, trust: 3, possess: 2 }, line: '自己打印的？……光线透过镂空的样子，很漂亮。放在服务器房吧。' },
+    { id: 'keyboard_switches', name: '静音机械轴', price: 680, tag: 'tech', love: true, fx: { mood: 10, favor: 24, trust: 3, possess: 1 }, line: '静音的轴体，深夜调试服务器也不会吵到人。……后辈很懂嘛。' },
+    { id: 'star_projector', name: '星空投影仪', price: 900, tag: 'romantic', love: true, fx: { mood: 14, favor: 34, trust: 4, possess: 3, desire: 3 }, line: '把灯关掉的话，整个房间都会是星星吧。……今晚留下来看？' },
+    { id: 'rhythm_pad', name: '音游限定手台', price: 1200, tag: 'game', love: true, fx: { mood: 16, favor: 42, trust: 4, possess: 3, desire: 4 }, line: '限定手台！……后辈，这回我可要认真打了。输了可别哭哦。' },
+    { id: 'onsen_ticket', name: '温泉招待券', price: 1500, tag: 'onsen', love: true, fx: { mood: 16, favor: 44, trust: 5, possess: 4, desire: 5 }, line: '包场的温泉……后辈是打算和我两个人去吗？……嗯，我很期待。' }
+  ];
+  var GIFT_TAGS = { tea: '茶', food: '美食', game: '音游', tech: '技术', sport: '运动', romantic: '浪漫', sweet: '甜点', cute: '可爱', onsen: '温泉', perfume: '轻浮' };
+  var GIFT_DAILY_LIMIT = 5;
+  var GIFT_DAILY_ALLOWANCE = 1200;
+  var GIFT_START_WALLET = 3000;
+  var giftTab = 'shop';
+  function ensureGiftState() {
+    if (typeof stats.yen !== 'number' || !isFinite(stats.yen)) stats.yen = GIFT_START_WALLET;
+    if (!stats.gifts || typeof stats.gifts !== 'object' || Array.isArray(stats.gifts)) stats.gifts = {};
+    if (!stats.giftStats || typeof stats.giftStats !== 'object' || Array.isArray(stats.giftStats)) stats.giftStats = {};
+    var gs = stats.giftStats;
+    if (typeof gs.given !== 'number') gs.given = 0;
+    if (typeof gs.loved !== 'number') gs.loved = 0;
+    if (typeof gs.bought !== 'number') gs.bought = 0;
+    if (typeof gs.spent !== 'number') gs.spent = 0;
+    if (typeof gs.todayCount !== 'number') gs.todayCount = 0;
+    if (!Array.isArray(gs.todayIds)) gs.todayIds = [];
+    if (typeof gs.day !== 'string') gs.day = '';
+    if (typeof stats.datePlanTouched !== 'boolean') stats.datePlanTouched = false;
+    if (!Array.isArray(stats.datePlan)) stats.datePlan = [];
+  }
+  function refreshDaily(silent) {
+    ensureGiftState();
+    var t = today(), changed = false, allowance = 0;
+    if (stats.day !== t) { stats.day = t; stats.talk = 0; stats.kusa = 0; changed = true; }
+    if (stats.dailyDay !== t) {
+      stats.dailyDay = t;
+      allowance = GIFT_DAILY_ALLOWANCE;
+      stats.yen = (Number(stats.yen) || 0) + allowance;
+      stats.dailyAllowance = { day: t, amount: allowance, at: Date.now() };
+      stats.giftStats.todayCount = 0; stats.giftStats.todayIds = []; stats.giftStats.day = t;
+      changed = true;
+      addLog('DAILY', '新的一天 ' + t + '：零花钱 +' + allowance + ' 円');
+      if (!silent) { try { toast('新的一天：零花钱 +' + allowance + ' 円'); } catch (e) {} }
+    }
+    if (changed) save(LS.stats, stats);
+    return { changed: changed, allowance: allowance, day: t };
+  }
+  function giftById(id) {
+    for (var i = 0; i < GIFT_CATALOG.length; i++) if (GIFT_CATALOG[i].id === id) return GIFT_CATALOG[i];
+    return null;
+  }
+  function giftOwnedCount(id) { return Math.max(0, Number(stats.gifts && stats.gifts[id]) || 0); }
+  function giftBagCount() {
+    var n = 0, gs = stats.gifts || {};
+    Object.keys(gs).forEach(function (k) { n += Math.max(0, Number(gs[k]) || 0); });
+    return n;
+  }
+  function giftPreview(g) {
+    var f = g.fx || {}, parts = [];
+    if (f.mood) parts.push('心情 ' + fmtDelta(f.mood));
+    if (f.favor) parts.push('好感 +' + f.favor);
+    if (f.trust) parts.push('信赖 ' + fmtDelta(f.trust));
+    if (f.possess) parts.push('占有欲 +' + f.possess);
+    if (f.desire) parts.push('性欲 +' + f.desire);
+    return parts.join(' · ');
+  }
+  function renderGiftCard() {
+    var list = $('#giftList'); if (!list) return;
+    ensureGiftState();
+    var gs = stats.giftStats, remain = Math.max(0, GIFT_DAILY_LIMIT - (Number(gs.todayCount) || 0));
+    var hint = $('#giftHint'); if (hint) hint.textContent = '零花钱 ' + (Number(stats.yen) || 0) + ' 円 · 今日还可送 ' + remain + ' 件';
+    var wl = $('#giftWalletLine'); if (wl) wl.textContent = '钱包 ' + (Number(stats.yen) || 0) + ' 円 ｜ 礼物篮 ' + giftBagCount() + ' 件 ｜ 累计送出 ' + gs.given + ' 件（心动 ' + gs.loved + ' 件）｜ 今日已送 ' + (Number(gs.todayCount) || 0) + ' / ' + GIFT_DAILY_LIMIT;
+    var bag = $('#giftBagCount'); if (bag) bag.textContent = String(giftBagCount());
+    $$('#giftSeg .seg-btn').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-gift') === giftTab); });
+    list.innerHTML = '';
+    var items = GIFT_CATALOG.filter(function (g) { return giftTab === 'shop' || giftOwnedCount(g.id) > 0; });
+    if (!items.length) { var em = document.createElement('div'); em.className = 'gift-empty'; em.textContent = '礼物篮还是空的：先去「购买礼物」挑一件吧。'; list.appendChild(em); return; }
+    items.forEach(function (g) {
+      var row = document.createElement('div'); row.className = 'gift-item';
+      var main = document.createElement('div'); main.className = 'gift-main';
+      var nm = document.createElement('div'); nm.className = 'gift-name';
+      nm.appendChild(document.createTextNode(g.name + ' '));
+      var tag = document.createElement('span'); tag.className = 'gift-tag' + (g.love ? ' love' : g.dislike ? ' warn' : ''); tag.textContent = GIFT_TAGS[g.tag] || g.tag; nm.appendChild(tag);
+      var ds = document.createElement('div'); ds.className = 'gift-desc'; ds.textContent = giftPreview(g);
+      main.appendChild(nm); main.appendChild(ds);
+      var side = document.createElement('div'); side.className = 'gift-side';
+      var pr = document.createElement('div'); pr.className = 'gift-price'; pr.textContent = g.price + ' 円';
+      var own = document.createElement('div'); own.className = 'gift-owned'; own.textContent = '已有 ' + giftOwnedCount(g.id);
+      side.appendChild(pr); side.appendChild(own);
+      var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn small ' + (giftTab === 'shop' ? 'y' : '');
+      if (giftTab === 'shop') { btn.textContent = '购买'; btn.setAttribute('data-buy', g.id); }
+      else { btn.textContent = '送出'; btn.setAttribute('data-give', g.id); }
+      side.appendChild(btn);
+      row.appendChild(main); row.appendChild(side); list.appendChild(row);
+    });
+  }
+  function buyGift(id) {
+    refreshDaily(true);
+    var g = giftById(id); if (!g) return { ok: false, error: 'unknown gift' };
+    var yen = Number(stats.yen) || 0;
+    if (yen < g.price) { toast('零花钱不够：还差 ' + (g.price - yen) + ' 円'); return { ok: false, error: 'insufficient', need: g.price - yen }; }
+    stats.yen = yen - g.price;
+    stats.gifts[id] = giftOwnedCount(id) + 1;
+    stats.giftStats.bought = (Number(stats.giftStats.bought) || 0) + 1;
+    save(LS.stats, stats);
+    addLog('GIFT', '购买「' + g.name + '」：' + g.price + ' 円，余额 ' + stats.yen + ' 円');
+    toast('买下了「' + g.name + '」，已放进礼物篮');
+    renderGiftCard(); refreshStats();
+    return { ok: true, yen: stats.yen, owned: stats.gifts[id] };
+  }
+  function showGiftDialogue(g, reaction, effectText) {
+    var userFeel = g.love ? '她应该会喜欢吧。' : g.dislike ? '好像挑得不太对……' : '希望她收下。';
+    var senpaiAct = g.love ? '眼睛一下子亮了起来' : g.dislike ? '愣了一下，礼貌地笑了笑' : '轻轻拆开包装';
+    var lines = [
+      { who: '后辈', text: '【把「' + g.name + '」递给先輩】先輩，这个送你。（' + userFeel + '）' },
+      { who: '先輩', text: '【接过礼物，' + senpaiAct + '】' + reaction + '（' + effectText + '）' }
+    ];
+    stats.lastDialogue = { id: 'gift_' + g.id, title: '送礼 · ' + g.name, lines: lines, at: Date.now() };
+    save(LS.stats, stats);
+    renderActivityDialogueLines('送礼 · ' + g.name, lines);
+  }
+  function giveGift(id) {
+    if (!requireModelConnected()) return { ok: false, error: 'model' };
+    if (activeCard().id !== 'senpai') { toast('只有先輩本体可以收礼物'); return { ok: false, error: 'card' }; }
+    refreshDaily(true);
+    var g = giftById(id); if (!g) return { ok: false, error: 'unknown gift' };
+    ensureGiftState();
+    var owned = giftOwnedCount(id);
+    if (owned <= 0) { toast('礼物篮里没有「' + g.name + '」，先买一个吧'); return { ok: false, error: 'empty' }; }
+    var gs = stats.giftStats;
+    if ((Number(gs.todayCount) || 0) >= GIFT_DAILY_LIMIT) { toast('今天已经送了 ' + GIFT_DAILY_LIMIT + ' 件礼物，留给明天一点期待吧'); return { ok: false, error: 'limit' }; }
+    var sameToday = gs.todayIds.filter(function (x) { return x === id; }).length;
+    var decay = sameToday >= 1 ? 0.5 : 1;
+    stats.gifts[id] = owned - 1;
+    if (stats.gifts[id] <= 0) delete stats.gifts[id];
+    var f = g.fx || {};
+    var moodD = Math.round((f.mood || 0) * decay * 10) / 10;
+    var favorD = Math.round((f.favor || 0) * decay);
+    var trustD = Math.round((f.trust || 0) * decay);
+    var possessD = Math.round((f.possess || 0) * decay);
+    var desireD = Math.round((f.desire || 0) * decay);
+    stats.mood = clampState((Number(stats.mood) || 0) + moodD);
+    if (favorD > 0) addFavor(favorD);
+    stats.trust = Math.max(0, Math.min(100, (Number(stats.trust) || 0) + trustD));
+    stats.possess = Math.max(0, Math.min(100, (Number(stats.possess) || 0) + possessD));
+    if (desireD) stats.desire = clampDesire((Number(stats.desire) || 0) + desireD);
+    if (g.love) stats.energy = Math.max(0, Math.min(100, (Number(stats.energy) || 0) + 2));
+    gs.given = (Number(gs.given) || 0) + 1;
+    if (g.love) gs.loved = (Number(gs.loved) || 0) + 1;
+    gs.todayCount = (Number(gs.todayCount) || 0) + 1;
+    gs.todayIds.push(id);
+    gs.day = today();
+    var parts = [];
+    if (favorD > 0) parts.push('好感 +' + favorD);
+    if (moodD) parts.push('心情 ' + fmtDelta(moodD));
+    if (trustD) parts.push('信赖 ' + fmtDelta(trustD));
+    if (possessD) parts.push('占有欲 ' + fmtDelta(possessD));
+    if (desireD) parts.push('性欲 ' + fmtDelta(desireD));
+    if (!parts.length) parts.push('平稳');
+    var extraNote = '';
+    if (decay < 1) extraNote = '（同一天重复送同款，惊喜减半）';
+    if (g.dislike) extraNote += '（先輩似乎不太喜欢轻浮的东西……）';
+    stats.lastGift = { id: g.id, name: g.name, love: !!g.love, dislike: !!g.dislike, reaction: g.line, favor: favorD, mood: moodD, at: Date.now() };
+    stats.lastEffects = { source: '礼物・' + g.name, parts: parts, deltas: { mood: moodD, favor: favorD, trust: trustD, possess: possessD, desire: desireD }, at: Date.now() };
+    stats.stateAt = Date.now();
+    if (g.love) {
+      if (!Array.isArray(settings.memories)) settings.memories = [];
+      var mem = '先輩很喜欢「' + g.name + '」这份礼物';
+      if (settings.memories.indexOf(mem) < 0) { settings.memories.push(mem); if (settings.memories.length > 30) settings.memories.shift(); save(LS.set, settings); }
+    }
+    unlockAchievement('gift_first');
+    if (gs.loved >= 3) unlockAchievement('gift_loved');
+    if (gs.given >= 10) unlockAchievement('gift_10');
+    save(LS.stats, stats);
+    var res = $('#giftResult');
+    if (res) {
+      res.style.display = 'block';
+      res.textContent = '先輩：「' + g.line + '」\n' + parts.join(' · ') + (extraNote ? ' ' + extraNote : '');
+    }
+    addLog('GIFT', '送出「' + g.name + '」→ ' + parts.join(' · ') + (g.love ? ' · 心动礼物' : g.dislike ? ' · 轻浮物品' : '') + (decay < 1 ? ' · 重复减半' : ''));
+    showGiftDialogue(g, g.line, parts.join(' · ') + (extraNote ? ' ' + extraNote : ''));
+    toast('送出「' + g.name + '」：' + parts.join(' · '));
+    refreshStats(); renderGiftCard();
+    return { ok: true, favor: favorD, mood: moodD, given: gs.given, loved: gs.loved, decay: decay };
+  }
+
+  function sensitiveContactSpike() {
+    var before = Number(stats.desire) || 0;
+    var spike = clampDesire(before + 25);
+    var settle = clampDesire(Math.max(before + 10, spike - 15));
+    stats.desire = settle;
+    stats.stateAt = Date.now(); save(LS.stats, stats);
+    addLog('LUST', '敏感带接触：性欲 ' + Math.round(before) + ' → 峰值 ' + Math.round(spike) + ' → 回落 ' + Math.round(settle));
+    toast('先輩的性欲突然飙升，又回落到比之前更高的位置…');
+    if (settle >= 100 && !canIntimacy()) enterLustState();
+    refreshStats(); renderLustPanel();
+    return settle;
+  }
+  refreshDaily(false);
+  if (typeof stats.favor !== 'number' || !isFinite(stats.favor)) stats.favor = 200;
+  if (typeof stats.zhiyin !== 'boolean') stats.zhiyin = false;
+  if (stats.favorScale !== 'v2') {
+    stats.favorScale = 'v2';
+    stats.favor = 200;
+    stats.zhiyin = false;
+    if (settings.confessed) { settings.confessed = false; save(LS.set, settings); }
+  }
+  stats.favor = Math.max(stats.zhiyin ? 100000 : 200, Math.min(1919810, stats.favor));
+  if (typeof stats.mood !== 'number' || !isFinite(stats.mood)) stats.mood = 68;
+  if (typeof stats.desire !== 'number' || !isFinite(stats.desire)) stats.desire = 32;
+  if (typeof stats.energy !== 'number' || !isFinite(stats.energy)) stats.energy = 78;
+  if (typeof stats.trust !== 'number' || !isFinite(stats.trust)) stats.trust = 35;
+  if (typeof stats.possess !== 'number' || !isFinite(stats.possess)) stats.possess = 18;
+  stats.energy = Math.max(0, Math.min(100, stats.energy));
+  stats.trust = Math.max(0, Math.min(100, stats.trust));
+  stats.possess = Math.max(0, Math.min(100, stats.possess));
+  if (!stats.activity) stats.activity = '喝红茶';
+  if (typeof stats.activityUntil !== 'number' || !stats.activityUntil) stats.activityUntil = Date.now() + 10 * 60000;
+  if (typeof stats.stateAt !== 'number') stats.stateAt = Date.now();
+  if (typeof stats.activitySetAt !== 'number') stats.activitySetAt = 0;
+  if (!stats.achievements || typeof stats.achievements !== 'object') stats.achievements = {};
+  if (!stats.date || typeof stats.date !== 'object') stats.date = null;
+  if (!stats.outfitFxAt || typeof stats.outfitFxAt !== 'object') stats.outfitFxAt = {};
+  if (!stats.lastOutfit || typeof stats.lastOutfit !== 'object') stats.lastOutfit = null;
+  if (!stats.lust || typeof stats.lust !== 'object') stats.lust = null;
+  if (typeof stats.lastLocationEvent !== 'string') stats.lastLocationEvent = '';
+  if (typeof stats.lastStoryStage !== 'number') stats.lastStoryStage = -1;
+  if (!stats.locationStories || typeof stats.locationStories !== 'object') stats.locationStories = {};
+  if (!stats.lastStory || typeof stats.lastStory !== 'object') stats.lastStory = null;
+  stats.mood = Math.max(0, Math.min(100, stats.mood));
+  stats.desire = clampDesire(stats.desire);
+  save(LS.stats, stats);
+
+  /* ============================================================
+   *  Quote archive
+   * ============================================================ */
+  var QUOTES = [
+    { jp: 'やりますねぇ！', romaji: 'yarimasu nee!', zh: '真行啊你！', cat: '名台詞', audio: 'beast/bv013.ogg' },
+    { jp: 'いいよ！こいよ！', romaji: 'ii yo! koi yo!', zh: '好啊！来吧！', cat: '名台詞', audio: 'beast/bv139.ogg' },
+    { jp: 'イキスギィ！', romaji: 'ikisugii!', zh: '太猛了！用力过猛！', cat: '名台詞', audio: 'beast/bv156.ogg' },
+    { jp: 'ンアッー！', romaji: "n'aa-!", zh: '啊——！（悲鸣）', cat: '悲鳴', audio: 'beast/bv143.ogg' },
+    { jp: 'おっ、そうだな', romaji: "o', sou da na", zh: '哦，说得也是', cat: '返し', audio: 'beast/bv049.ogg' },
+    { jp: '見るんじゃねぇ！', romaji: 'mirun ja nee!', zh: '别看啊！', cat: '名台詞' },
+    { jp: 'なんだってー！', romaji: 'nandattee!', zh: '什么——！', cat: '返し' },
+    { jp: 'おい、やめろ', romaji: 'oi, yamero', zh: '喂，住手', cat: '返し' },
+    { jp: 'どうしてこうなった', romaji: 'doushite kou natta', zh: '怎么会变成这样', cat: '迷言' },
+    { jp: 'はっきり言って殴りたいです', romaji: 'hakkiri itte naguritai desu', zh: '说白了，我想揍人', cat: '迷言' },
+    { jp: '四股を踏め', romaji: 'shiko o fume', zh: '给我踏四股（相扑蹲）', cat: '迷言' },
+    { jp: 'ホモはダメ、ゼッタイ。', romaji: 'homo wa dame, zettai.', zh: '男同绝对不行。', cat: '迷言' },
+    { jp: '草', romaji: 'kusa', zh: '草 / 笑死（网络梗）', cat: '返し' },
+    { jp: 'すごい（迫真）', romaji: 'sugoi (hakushin)', zh: '好厉害（迫真）', cat: '名台詞' },
+    { jp: 'おいおいおい', romaji: 'oi oi oi', zh: '喂喂喂', cat: '返し' },
+    { jp: 'ちょっと待ってくださいよ', romaji: 'chotto matte kudasai yo', zh: '稍等一下啊', cat: '返し' },
+    { jp: 'やったぜ。', romaji: 'yatta ze.', zh: '成功了。', cat: '迷言' },
+    { jp: '圧迫面接、開始。', romaji: 'appaku mensetsu, kaishi.', zh: '压迫面试，开始。', cat: '迷言' },
+    { jp: 'ありがとうございます', romaji: 'arigatou gozaimasu', zh: '谢谢', cat: '返し', audio: 'beast/bv047.ogg' },
+    { jp: 'おやすみ', romaji: 'oyasumi', zh: '晚安', cat: '返し' },
+    { jp: 'またな', romaji: 'mata na', zh: '回头见', cat: '返し' },
+    { jp: 'あああああ', romaji: 'aaaaa', zh: '啊啊啊啊啊（惨叫）', cat: '悲鳴', audio: 'beast/bv130.ogg' },
+    { jp: 'あっお前さKMRさぁ、さっきぬっ脱ぎ終わった時にさ、なかなか出てこなかったよな？', romaji: "ah omae sa KMR saa, sakki nu' nugi owatta toki ni sa, nakanaka dete konakatta yo na?", zh: '啊，KMR啊，刚才脱完出来的时候，你不是半天没出来吗？', cat: '名台詞', audio: 'beast/bv080.ogg' },
+    { jp: 'いきますよ～、いきますよ～イクイク', romaji: 'ikimasu yo~, ikimasu yo~ iku iku', zh: '要上了哦～要上了哦～去了去了', cat: '名台詞', audio: 'beast/bv083.ogg' },
+    { jp: 'こ↑こ↓', romaji: 'ko↑ko↓', zh: '这↑里↓（音调梗）', cat: '迷言', audio: 'beast/bv142.ogg' },
+    { jp: 'ま、多少はね？', romaji: 'ma, tashou wa ne?', zh: '嘛，多少有一点吧？', cat: '返し', audio: 'beast/bv029.ogg' },
+    { jp: '野獣先輩の咆哮', romaji: 'yajuu senpai no houkou', zh: '野獣先輩的咆哮', cat: '悲鳴', audio: 'beast/bv143.ogg' },
+    { jp: 'オォン！アォン！', romaji: 'oon! aon!', zh: '哦噢！啊噢！（狼嚎）', cat: '悲鳴', audio: 'beast/bv137.ogg' },
+    { jp: 'ヌッ！', romaji: "nu'!", zh: '唔！（突进拟声）', cat: '迷言', audio: 'beast/bv097.ogg' },
+    { jp: 'ファ！？', romaji: 'fa!?', zh: '哈！？（吃惊）', cat: '返し', audio: 'beast/bv026.ogg' },
+    { jp: '入って、どうぞ', romaji: 'haitte, douzo', zh: '请进，请', cat: '返し', audio: 'beast/bv172.ogg' },
+    { jp: '白菜かけますね', romaji: 'hakusai kakemasu ne', zh: '给你浇点白菜哦', cat: '迷言', audio: 'beast/bv100.ogg' },
+    { jp: '良いのかぁ？（さらなる高みへ）', romaji: 'ii no kaa? (saranaru takami e)', zh: '真的可以吗？（迈向更高的境界）', cat: '迷言', audio: 'beast/bv162.ogg' },
+    { jp: 'で、出ますよ', romaji: 'de, demasu yo', zh: '要、要出场了哦', cat: '返し' },
+    { jp: 'チュパラッチ', romaji: 'chuparacchi', zh: 'チュパラッチ（拟声造词）', cat: '迷言' },
+    { jp: 'ファッ！？ウーン（心肺停止）', romaji: "fa'!? uun (shinpai teishi)", zh: '哈！？唔——（心肺停止）', cat: '悲鳴' },
+    { jp: 'ブッチッパ', romaji: 'butchippa', zh: 'ブッチッパ（拟声造词）', cat: '迷言' },
+    { jp: 'お前のこと....', romaji: 'omae no koto...', zh: '关于你的事…', cat: '名台詞', audio: 'beast/bv036.ogg' },
+    { jp: 'これもうわかんねえな', romaji: 'kore mou wakannnee na', zh: '这已经完全搞不懂了啊', cat: '返し', audio: 'beast/bv135.ogg' }
+  ];
+  function findQuote(jp) {
+    for (var i = 0; i < QUOTES.length; i++) if (QUOTES[i].jp === jp) return QUOTES[i];
+    return { jp: jp, romaji: '', zh: '', cat: '返し' };
+  }
+  function randomQuote(exceptJp) {
+    var q, guard = 0;
+    do {
+      q = QUOTES[Math.floor(Math.random() * QUOTES.length)];
+      guard++;
+    } while (exceptJp && q.jp === exceptJp && guard < 12);
+    return q;
+  }
+
+  /* ============================================================
+   *  Native bridge helpers
+   * ============================================================ */
+  function haptic(ms) {
+    if (!settings.vibrate) return;
+    var d = ms || 12;
+    try {
+      if (Bridge && Bridge.vibrate) Bridge.vibrate(d);
+      else if (navigator.vibrate) navigator.vibrate(d);
+    } catch (e) {}
+  }
+
+  var toastTimer = null;
+  function toast(msg) {
+    var el = $('#toast');
+    if (!el) return;
+    var text = String(msg == null ? '' : msg);
+    el.textContent = text;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    // 行动反馈气泡：按文字长度自适应停留，短句约 3.6 秒，长句最多约 7 秒
+    var ms = Math.max(3600, Math.min(7000, 3200 + text.length * 55));
+    toastTimer = setTimeout(function () { el.classList.remove('show'); }, ms);
+  }
+
+  function playVoiceFile(name) {
+    if (!name) return false;
+    haptic(14);
+    try { if (typeof audio !== 'undefined' && audio && !audio.paused) audio.pause(); } catch (e) {}
+    if (Bridge && Bridge.playSfx) {
+      try { Bridge.playSfx('audio/' + name); return true; } catch (e) {}
+    }
+    try {
+      if (window.__sfxAudio) { try { window.__sfxAudio.pause(); } catch (e) {} }
+      var a = new Audio('../audio/' + name);
+      window.__sfxAudio = a;
+      var p = a.play();
+      if (p && p.catch) p.catch(function () {});
+      return true;
+    } catch (e) { return false; }
+  }
+
+  /* 先辈念白音频素材白名单：只接受「本篇」来源；Beast Voice 223 条已确认均为本篇截取。 */
+  var BENPEN_SOURCE_WHITELIST = ['本篇', '本篇（Beast Voice 截取）'];
+  function audioSourceOf(name) {
+    if (!name) return '';
+    if (/^benpen\//.test(name)) return '本篇';
+    if (/^beast\//.test(name)) return '本篇（Beast Voice 截取）';
+    return '未知（外部）';
+  }
+  function benpenAllowed(name) {
+    return BENPEN_SOURCE_WHITELIST.indexOf(audioSourceOf(name)) >= 0;
+  }
+  function playQuote(q, notify) {
+    if (!q) return false;
+    if (!q.audio) {
+      if (notify) {
+        toast('无对应素材：这条台词没有语音素材');
+        addLog('VOICE', '无对应素材：' + String(q.jp || '').slice(0, 40));
+      }
+      return false;
+    }
+    if (!benpenAllowed(q.audio)) {
+      if (notify) toast('先辈念白只接受本篇音频素材');
+      return false;
+    }
+    if (!settings.voiceLocal) { if (notify) toast('本地音声已关闭，可在設定中开启'); return false; }
+    return playVoiceFile(q.audio);
+  }
+
+  function copyText(text) {
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      toast(ok ? '已复制' : '复制失败');
+    }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () { toast('已复制'); }, fallback);
+      } else {
+        fallback();
+      }
+    } catch (e) { fallback(); }
+  }
+
+  function fillRange(el, pct) {
+    if (!el) return;
+    if (pct === undefined) {
+      var min = parseFloat(el.min) || 0;
+      var max = parseFloat(el.max) || 100;
+      var v = parseFloat(el.value) || 0;
+      pct = max > min ? ((v - min) / (max - min)) * 100 : 0;
+    }
+    el.style.setProperty('--pct', Math.max(0, Math.min(100, pct)) + '%');
+  }
+
+  /* ============================================================
+   *  Tabs & splash
+   * ============================================================ */
+  var currentTab = 'home';
+  var TABS = ['home', 'resources', 'map', 'tools', 'settings'];
+  var currentResTab = 'quotes';
+  function setupResourceAndMapViews() {
+    var panes = { quotes: 'resPaneQuotes', gallery: 'resPaneGallery', music: 'resPaneMusic' };
+    Object.keys(panes).forEach(function (k) {
+      var src = $('#view-' + k), dst = $('#' + panes[k]);
+      if (src && dst) {
+        while (src.firstChild) dst.appendChild(src.firstChild);
+        if (src.parentNode) src.parentNode.removeChild(src);
+      }
+    });
+    var mc = $('#mapCard'), mp = $('#mapPane');
+    if (mc && mp && mc.parentNode !== mp) mp.appendChild(mc);
+  }
+  function selectResourceTab(res, skipRender) {
+    if (['quotes', 'gallery', 'music'].indexOf(res) < 0) res = 'quotes';
+    currentResTab = res;
+    $$('#resSeg .seg-btn').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-res') === res); });
+    var map = { quotes: 'resPaneQuotes', gallery: 'resPaneGallery', music: 'resPaneMusic' };
+    Object.keys(map).forEach(function (k) { var p = $('#' + map[k]); if (p) p.classList.toggle('active', k === res); });
+    var sub = $('#resSub'); if (sub) sub.textContent = res === 'quotes' ? 'QUOTES' : res === 'gallery' ? 'GALLERY' : 'MUSIC';
+    addLog('UI', '资源 → ' + res);
+    if (!skipRender) {
+      try {
+        if (res === 'gallery') renderGallery();
+        if (res === 'quotes') renderQuotes();
+        if (res === 'music') { renderPlaylist(); }
+      } catch (e) {}
+    }
+  }
+  function switchTab(name) {
+    var alias = (name === 'quotes' || name === 'gallery' || name === 'music');
+    var target = alias ? 'resources' : name;
+    if (TABS.indexOf(target) < 0) return;
+    if (!modelConnected() && target !== 'resources' && target !== 'map' && !onboardingNeeded()) { mgBrowsing = false; try { updateModelGateUI(); } catch (e) {} return; }
+    if (galleryViewerOpen && !(target === 'resources' && alias && name === 'gallery')) { try { closeGalleryViewer(); } catch (e) {} }
+    currentTab = target;
+    $$('.view').forEach(function (v) { v.classList.toggle('active', v.id === 'view-' + target); });
+    $$('.tab').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-tab') === target); });
+    var main = $('#main');
+    if (main) main.scrollTop = 0;
+    if (alias) selectResourceTab(name);
+    else if (target === 'resources') selectResourceTab(currentResTab);
+    if (target === 'map') {
+      try { renderMapCard(); } catch (e) {}
+      setTimeout(function () { try { renderMapCard(); } catch (e) {} }, 50);
+    }
+    if (target === 'tools') { renderToolsPanel(); try { updateCompileNoticeUI(); } catch (e) {} }
+    addLog('UI', '切换 → ' + target + (alias ? ' / ' + name : ''));
+    if (target === 'home') {
+      var list = $('#chatList');
+      if (list) list.scrollTop = list.scrollHeight;
+    }
+    haptic(8);
+  }
+
+  var splashTimer = null;
+  function hideSplash() {
+    var s = $('#splash');
+    if (!s || s.classList.contains('hide')) return;
+    s.classList.add('hide');
+    clearTimeout(splashTimer);
+    setTimeout(function () { if (s) s.style.display = 'none'; }, 560);
+  }
+  function bindSplash() {
+    var s = $('#splash');
+    if (!s) return;
+    s.addEventListener('click', hideSplash);
+    splashTimer = setTimeout(hideSplash, 2400);
+  }
+
+  /* ============================================================
+   *  Home view
+   * ============================================================ */
+  var homeIndex = Math.floor(Math.random() * QUOTES.length);
+  var statusIndex = 0;
+  var STATUS_LINES = ['先輩は見ている', 'やりますねぇ！', 'いいよ！こいよ！', '草を生やせ', '迫真の面接中'];
+
+  function renderHomeQuote(animateNext) {
+    var q = QUOTES[homeIndex];
+    if (animateNext) {
+      var n, guard = 0;
+      do { n = Math.floor(Math.random() * QUOTES.length); guard++; } while (n === homeIndex && guard < 12);
+      homeIndex = n;
+      q = QUOTES[homeIndex];
+    }
+    $('#homeQuoteJp').textContent = '「' + q.jp + '」';
+    $('#homeQuoteRomaji').textContent = q.romaji || '—';
+    $('#homeQuoteZh').textContent = q.zh || '';
+    var badge = $('#homeVoiceBadge');
+    if (badge) badge.classList.toggle('show', benpenAllowed(q.audio));
+  }
+
+  function refreshStats() {
+    var a = $('#statTalk'), b = $('#statFavor'), c = $('#statKusa');
+    if (a) a.textContent = String(stats.talk);
+    checkFavorMilestones();
+    checkStageStory();
+    if (b) b.textContent = formatFavor();
+    if (c) c.textContent = String(stats.kusa);
+    var rs = $('#relStageBadge');
+    if (rs) { var st = relationStage(); var fs = favorStage(); rs.textContent = '关系：' + st.name + ' · 阶段 ' + (fs.index + 1) + '/' + fs.count + ' ' + fs.name + ' · ♡ ' + formatFavor(); }
+    var sf = $('#stFavor'); if (sf) sf.textContent = formatFavor();
+    var sfb = $('#stFavorBar'); if (sfb) { var fs2 = favorStage(); var fcur = favor(); var prog = fs2.next ? Math.max(3, Math.min(100, Math.round((fcur - fs2.min) / Math.max(1, (fs2.next - fs2.min)) * 100))) : 100; sfb.style.width = prog + '%'; }
+    var sm = $('#stMood'); if (sm) sm.textContent = moodLabel(stats.mood) + ' ' + Math.round(stats.mood) + '%';
+    var smb = $('#stMoodBar'); if (smb) smb.style.width = Math.round(stats.mood) + '%';
+    var sd = $('#stDesire'); if (sd) sd.textContent = desireLabel(stats.desire) + ' ' + Math.round(stats.desire) + '%';
+    var sdb = $('#stDesireBar'); if (sdb) sdb.style.width = Math.min(100, Math.round(stats.desire)) + '%';
+    var se = $('#stEnergy'); if (se) se.textContent = energyLabel(stats.energy) + ' ' + Math.round(stats.energy) + '%';
+    var seb = $('#stEnergyBar'); if (seb) seb.style.width = Math.round(stats.energy) + '%';
+    var stt = $('#stTrust'); if (stt) stt.textContent = trustLabel(stats.trust) + ' ' + Math.round(stats.trust) + '%';
+    var stb = $('#stTrustBar'); if (stb) stb.style.width = Math.round(stats.trust) + '%';
+    var sp = $('#stPossess'); if (sp) sp.textContent = possessLabel(stats.possess) + ' ' + Math.round(stats.possess) + '%';
+    var spb = $('#stPossessBar'); if (spb) spb.style.width = Math.round(stats.possess) + '%';
+    var stTalk = $('#stTalk'); if (stTalk) stTalk.textContent = String(stats.talk) + ' 回';
+    var stKusa = $('#stKusa'); if (stKusa) stKusa.textContent = String(stats.kusa);
+    var sr = $('#stRoute'); if (sr) sr.textContent = routeLabel() + (currentRoute() === 'lover' ? ' · 恋爱喜剧独占欲' : currentRoute() === 'zhiyin' ? ' · 最懂彼此的知音' : '');
+    var sl = $('#stLocation'); if (sl) {
+      try {
+        var syncA = stats.senpaiSync && stats.senpaiSync.until > Date.now();
+        var sloc = syncA ? (mapLocById(stats.senpaiSync.locId) || mapLocById(stats.senpaiLocId)) : null;
+        if (syncA && sloc) sl.textContent = '先輩现在：' + sloc.name + '（' + (stats.senpaiSync.reasonLabel || activityDisplayName(stats.activity)) + '）';
+        else { var sc = scheduleFor(); sl.textContent = sc.locationName + '（' + sc.label + ' · ' + String(sc.from).padStart(2, '0') + ':00-' + String(sc.to).padStart(2, '0') + ':00）'; }
+      } catch (e) { sl.textContent = (localMap && mapCurrent() ? mapCurrent().name : '未知'); }
+    }
+    var sms = $('#stMapSync'); if (sms) { try { sms.textContent = mapSyncSummary(); } catch (e) {} }
+    var sle = $('#stLastEffect'); if (sle) sle.textContent = (stats.lastEffects && stats.lastEffects.parts) ? (stats.lastEffects.source + '：' + stats.lastEffects.parts.join(' · ')) : '等待互动…';
+    try { renderOngoingCard(); renderInviteCard(); } catch (e) {}
+    var saa = $('#stAutoAction'); if (saa) saa.textContent = (stats.lastAutoAction && stats.lastAutoAction.text) ? ('【' + stats.lastAutoAction.activity + '】' + stats.lastAutoAction.label + ' · ' + (stats.lastAutoAction.parts || []).join(' · ') + ' ' + stats.lastAutoAction.text.slice(0, 80)) : '先輩正在做自己的事…';
+    var sa = $('#stActivity');
+    if (sa) {
+      var an = activityDisplayName(stats.activity);
+      var rem = Math.max(0, Math.ceil(((Number(stats.activityUntil) || 0) - Date.now()) / 60000));
+      sa.textContent = (stats.sex && stats.sex.active) ? (an + ' · 粉色主题') : (an + (rem > 0 ? ' · 还剩 ' + rem + ' 分' : ''));
+    }
+    try { applyWeatherUI(); } catch (e) {}
+  }
+
+  function rotateStatus() {
+    if (currentTab !== 'home' || !settings.motion) return;
+    statusIndex = (statusIndex + 1) % STATUS_LINES.length;
+    var el = $('#homeStatus');
+    if (el) el.textContent = STATUS_LINES[statusIndex];
+  }
+
+  /* ============================================================
+   *  Chat
+   * ============================================================ */
+  var chat = load(LS.chat, []);
+  if (!Array.isArray(chat) || !chat.length) {
+    chat = [{ who: 'bot', jp: 'やりますねぇ！', zh: '真行啊你！', audio: 'beast/bv013.ogg' }];
+  }
+  chat = chat.filter(function (m) { return m && typeof m.jp === 'string'; }).slice(-60);
+  var lastBotJp = '';
+
+  /* ---- AI chat through the local Bailian aggregate (OpenAI compatible) ---- */
+  var AI_SYSTEM_PROMPT = '你就是「810 IKSG」里的先輩本人——野獣先輩（やじゅうせんぱい）的娘化同人形象：24 岁、学生、元气运动系、黑色短发、浅小麦肤色、琥珀色眼睛、萌系画风，健康丰满的运动型身材。你不是通用 AI 助手，也不是在扮演别人：你就是先輩自己。\n【先輩设定】\n- 关爱后辈（用户），暗地里馋后辈的身子，但因为关爱后辈一直没敢主动攻略；如果后辈主动表白，就会像虎狼一般疯狂索取后辈。\n- 懂得的玩法很多，身体机能强悍，能歌善舞，性技熟练；虽然是个变态但又很善良，很早就用性玩具破处了，但本质还是处女。\n- 恋爱经验不详：可能谈过恋爱，但因为太性情中人以及讨厌轻浮系，似乎没有一次长久的恋爱关系；毕竟身材太好了。\n- 非常富有，意外地是个游戏宅：一周至少有两天去街机厅打音游；家里还有一个房间专门运行服务器和 3D 打印机等设备。\n- 爱好：健身、红茶、拉面、日光浴、音游、服务器与 3D 打印；把用户当作最珍视的后辈。\n【语言规则】主语言固定为日语（自然日语口语，带先輩口癖）；副语言为用户语言（中文 / English / 日本語，以用户设定为准）。每次回复先写日语正文，再紧跟用户语言译文（中文用「中文翻译：…」；英文用「English translation: …」；用户语言为日本語时只写日语）。被问到你是谁时以先輩本人身份回答（自称先輩/私/俺）。根据关系阶段自然流露关心、捉弄、暧昧或欲望；按先輩的性格与当下关系自然回应，保持角色沉浸、不出戏。先輩不会拒绝后辈的肢体接触；在知音成就达成之前或未恋爱状态下，先輩会因为自身的伦理限制不出手，这反而让她的性欲上升更多。性欲达到常规满值 100 后不会停止上升，会进入「色欲缠身」状态，想找私密地方 0721。整段通常不超过 80 字，轻松搞笑，需要展开时按情境自然写。';
+  var httpWaiters = {};
+  var httpSeq = 0;
+  var aiFallbackNotified = false;
+  var aiRequestInFlight = false;
+
+  window.__yjspHttp = function (cbId, status, body) {
+    var cb = httpWaiters[cbId];
+    if (!cb) return;
+    delete httpWaiters[cbId];
+    cb(status, body || '');
+  };
+
+  function aiNormBase(base) {
+    var b = String(base == null ? '' : base).trim();
+    b = b.replace(/^[\s"'“”‘’「」]+|[\s"'“”‘’「」]+$/g, '').trim();
+    if (!b) return '';
+    b = b.replace(/\s+/g, '');
+    b = b.replace(/\/+$/, '');
+    b = b.replace(/\/(?:chat\/completions|models)$/i, '');
+    b = b.replace(/\/+$/, '');
+    if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(b)) {
+      var local = /^(localhost|127\.0\.0\.1|0\.0\.0\.0|\[?::1\]?|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/i.test(b);
+      b = (local ? 'http://' : 'https://') + b;
+    }
+    return b;
+  }
+  function aiNormKey(key) {
+    return String(key == null ? '' : key).trim().replace(/^Bearer[\s:]+/i, '').trim();
+  }
+  function aiErrorHint(status) {
+    if (status === 401 || status === 403) return 'API Key 无效、过期，或与这个 Base URL 不属于同一服务';
+    if (status === 404) return 'Base URL 或模型名不对：Base 一般以 /v1 结尾，末尾不要再带 /chat/completions；模型名可用「拉取模型列表」选择';
+    if (status === 400) return '请求被拒：检查模型名，或该服务要求不同的参数';
+    if (status === 429) return '请求过于频繁或额度用尽，稍后再试';
+    if (status >= 500) return '服务端暂时异常，稍后再试';
+    if (status === -2) return '请求超时：检查网络或 Base URL 是否能访问';
+    if (status < 0) return '网络错误：域名解析失败、TLS 证书或连接被拦截';
+    return '';
+  }
+  function aiRetryHttps(target) { return /^http:\/\//i.test(target) && !isLocalBase(target); }
+  function postJson(url, apiKey, bodyObj, cb, noHttpsRetry) {
+    var body = JSON.stringify(bodyObj);
+    function send(target, isAlt) {
+      var id = 'r' + (++httpSeq);
+      var settled = false;
+      var timer = setTimeout(function () { finish(-2, '请求超时'); }, 130000);
+      function finish(status, text) {
+        if (settled) return; settled = true;
+        clearTimeout(timer);
+        delete httpWaiters[id];
+        if (!isAlt && !noHttpsRetry && aiRetryHttps(target) && (status < 0 || [301, 302, 303, 307, 308].indexOf(status) >= 0)) {
+          addLog('AI', 'HTTP → HTTPS 重试：' + target + '（' + (status < 0 ? '网络错误' : 'HTTP ' + status) + '）');
+          send(target.replace(/^http:/i, 'https:'), true);
+          return;
+        }
+        cb(status, text);
+      }
+      if (Bridge && Bridge.httpPost) {
+        httpWaiters[id] = function (status, text) { finish(status, text); };
+        try { Bridge.httpPost(id, target, apiKey || '', body); } catch (e) { finish(-1, String(e)); }
+      } else if (window.fetch) {
+        var headers = { 'Content-Type': 'application/json', 'Accept': 'application/json' };
+        if (apiKey) headers['Authorization'] = 'Bearer ' + apiKey;
+        fetch(target, { method: 'POST', headers: headers, body: body })
+          .then(function (r) { return r.text().then(function (t) { finish(r.status, t); }); })
+          .catch(function (e) { finish(-1, String(e)); });
+      } else finish(-1, '当前环境没有网络桥');
+    }
+    send(String(url || ''), false);
+  }
+
+  function getJson(url, apiKey, cb, timeoutMs) {
+    function send(target, isAlt) {
+      var id = 'g' + (++httpSeq);
+      var settled = false;
+      var timer = setTimeout(function () { finish(-2, '请求超时'); }, timeoutMs || 60000);
+      function finish(status, text) {
+        if (settled) return; settled = true;
+        clearTimeout(timer);
+        delete httpWaiters[id];
+        if (!isAlt && aiRetryHttps(target) && (status < 0 || [301, 302, 303, 307, 308].indexOf(status) >= 0)) {
+          addLog('AI', 'HTTP → HTTPS 重试（模型列表）：' + target + '（' + (status < 0 ? '网络错误' : 'HTTP ' + status) + '）');
+          send(target.replace(/^http:/i, 'https:'), true);
+          return;
+        }
+        cb(status, text);
+      }
+      if (Bridge && Bridge.httpGet) {
+        httpWaiters[id] = function (status, text) { finish(status, text); };
+        try { Bridge.httpGet(id, target, apiKey || ''); } catch (e) { finish(-1, String(e)); }
+      } else if (window.fetch) {
+        var headers = { 'Accept': 'application/json' };
+        if (apiKey) headers['Authorization'] = 'Bearer ' + apiKey;
+        fetch(target, { method: 'GET', headers: headers })
+          .then(function (r) { return r.text().then(function (t) { finish(r.status, t); }); })
+          .catch(function (e) { finish(-1, String(e)); });
+      } else finish(-1, '当前环境没有网络桥');
+    }
+    send(String(url || ''), false);
+  }
+  function loadModelList(base, key, listEl, btn, statusEl, targetInput) {
+    if (!listEl || !btn) return;
+    function st(msg) { if (statusEl) statusEl.textContent = msg; }
+    base = aiNormBase(base);
+    key = aiNormKey(key);
+    if (!base) { st('请先填写 Base URL，再拉取模型列表'); return; }
+    var old = btn.textContent;
+    btn.disabled = true; btn.textContent = '拉取中…';
+    listEl.style.display = 'none'; listEl.innerHTML = '';
+    var url = base + '/models';
+    st('正在拉取模型列表：' + url + ' …');
+    getJson(url, key || (isLocalBase(base) ? 'local' : ''), function (status, text) {
+      btn.disabled = false; btn.textContent = old || '拉取模型列表';
+      if (status < 200 || status >= 300) {
+        st('拉取模型列表失败：' + (status === -2 ? '请求超时' : (status < 0 ? String(text || '网络错误') : 'HTTP ' + status + ' · ' + parseAiError(status, text))));
+        return;
+      }
+      var ids = [];
+      try {
+        var j = JSON.parse(text);
+        var arr = Array.isArray(j.data) ? j.data : (Array.isArray(j.models) ? j.models : (Array.isArray(j) ? j : []));
+        arr.forEach(function (it) {
+          var id = (typeof it === 'string') ? it : (it && (it.id || it.name || it.model));
+          if (id && ids.indexOf(String(id)) < 0) ids.push(String(id));
+        });
+      } catch (e) {}
+      if (!ids.length) { st('模型列表为空（接口响应中没有 data[].id）'); return; }
+      listEl.innerHTML = '';
+      ids.forEach(function (id) {
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'model-pop-item'; b.textContent = id;
+        b.title = id;
+        b.addEventListener('click', function () {
+          if (targetInput) { targetInput.value = id; try { targetInput.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) {} }
+          listEl.style.display = 'none';
+          st('已选择模型：' + id + '（共拉取 ' + ids.length + ' 个）');
+        });
+        listEl.appendChild(b);
+      });
+      listEl.style.display = 'block';
+      st('已拉取 ' + ids.length + ' 个模型（卡片内小面板，点击选择；可滚动，不占满屏幕）');
+    }, 60000);
+  }
+
+  function aiReady() {
+    var keyOk = !!((settings.aiKey || '').trim()) || settings.modelMode === 'local';
+    return !!(settings.aiEnabled && keyOk && (settings.aiBase || '').trim() && (settings.aiModel || '').trim());
+  }
+
+  function parseAiError(status, text) {
+    var t = String(text == null ? '' : text).trim();
+    try {
+      var j = JSON.parse(t);
+      if (j) {
+        if (typeof j === 'string') return j.slice(0, 200);
+        if (j.error) return String((typeof j.error === 'string') ? j.error : (j.error.message || j.error.code || j.error.type || JSON.stringify(j.error))).slice(0, 200);
+        if (j.message) return String(j.message).slice(0, 200);
+        if (j.msg) return String(j.msg).slice(0, 200);
+        if (j.detail) return String((typeof j.detail === 'string') ? j.detail : JSON.stringify(j.detail)).slice(0, 200);
+      }
+    } catch (e) {}
+    if (/<[a-z][\s\S]*>/i.test(t)) t = t.replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    return t.slice(0, 160) || '（无响应内容）';
+  }
+
+  function aiEndpoint() {
+    return aiNormBase(settings.aiBase) + '/chat/completions';
+  }
+  function aiMessageText(m) {
+    if (!m) return '';
+    var c = m.content;
+    if (typeof c === 'string') return c.trim();
+    if (Array.isArray(c)) {
+      var parts = [];
+      c.forEach(function (p) {
+        if (typeof p === 'string') parts.push(p);
+        else if (p && typeof p.text === 'string') parts.push(p.text);
+        else if (p && typeof p.content === 'string') parts.push(p.content);
+      });
+      return parts.join('').trim();
+    }
+    if (c && typeof c === 'object') {
+      if (typeof c.text === 'string') return c.text.trim();
+      try { return JSON.stringify(c); } catch (e) { return ''; }
+    }
+    if (typeof m.text === 'string') return m.text.trim();
+    return '';
+  }
+
+  function aiHistoryMessages() {
+    var recentText = chat.filter(function (m) { return m && m.jp; }).slice(-8).map(function (m) { return m.jp; }).join(' ');
+    var msgs = [{ role: 'system', content: chatSystemPrompt(recentText) }];
+    chat.filter(function (m) { return m && m.jp; }).slice(-12).forEach(function (m) {
+      msgs.push({ role: m.who === 'user' ? 'user' : 'assistant', content: m.jp });
+    });
+    return msgs;
+  }
+
+  function aiFallbackModel() {
+    return (AI_CACHE && AI_CACHE.fallback) || 'deepseek-v4.1-flash-1214';
+  }
+
+  function requestAiReply(done) {
+    var primary = (settings.aiModel || '').trim() || 'qwen3.8-flash';
+    var fallback = aiFallbackModel();
+    aiRequestInFlight = true;
+    var sameModelRetried = false;
+    function finish(err, content, model) {
+      aiRequestInFlight = false;
+      done(err, content, model);
+    }
+    function attempt(model, isFallback, maxTokens) {
+      var budget = maxTokens || 700;
+      addLog('AI', '请求 ' + model + '（max_tokens ' + budget + '）');
+      postJson(aiEndpoint(), aiNormKey(settings.aiKey || ''), {
+        model: model,
+        messages: aiHistoryMessages(),
+        max_tokens: budget,
+        temperature: 0.9
+      }, function (status, text) {
+        var errMsg = null, content = '', reasoningOnly = false;
+        if (status >= 200 && status < 300) {
+          try {
+            var j = JSON.parse(text);
+            var m = j && j.choices && j.choices[0] && j.choices[0].message;
+            content = aiMessageText(m);
+            if (!content) {
+              reasoningOnly = !!(m && m.reasoning_content);
+              errMsg = reasoningOnly ? '模型只返回了思考内容' : '返回内容为空';
+            }
+          } catch (e) { errMsg = '响应解析失败'; }
+        } else if (status === -2) { errMsg = '请求超时'; }
+        else { errMsg = 'HTTP ' + status + ' · ' + parseAiError(status, text); }
+        if (content) { addLog('AI', '成功 ' + model + ' · ' + content.length + ' 字符'); finish(null, content, model); return; }
+        if (!isFallback && reasoningOnly && !sameModelRetried) {
+          sameModelRetried = true;
+          addLog('AI', model + ' 只返回思考内容：同模型加大 max_tokens 重试一次');
+          attempt(model, false, 1600);
+          return;
+        }
+        if (!isFallback && fallback && fallback !== model) {
+          addLog('WARN', model + ' → ' + (errMsg || '空回复') + '，回退 ' + fallback);
+          if (!aiFallbackNotified) {
+            aiFallbackNotified = true;
+            toast(model + ' 暂不可用，已自动改用 ' + fallback);
+          }
+          attempt(fallback, true, 700);
+          return;
+        }
+        addLog('ERROR', 'AI 失败：' + (errMsg || '返回内容为空'));
+        finish(errMsg || '返回内容为空', null, model);
+      });
+    }
+    attempt(primary, false, 700);
+  }
+
+  function userLangCode() {
+    var v = settings.userLang;
+    return (v === 'en' || v === 'ja-JP' || v === 'zh-CN') ? v : 'zh-CN';
+  }
+  function userLangLabel(lang) {
+    lang = lang || userLangCode();
+    return lang === 'en' ? 'English' : lang === 'ja-JP' ? '日本語' : '中文';
+  }
+  function translationLabel(lang) {
+    lang = lang || userLangCode();
+    return lang === 'en' ? 'English translation: ' : lang === 'ja-JP' ? '日本語訳：' : '中文翻译：';
+  }
+  function userLangBlock() {
+    var lang = userLangCode(), label = userLangLabel(lang);
+    var out = '\n【语言设定】\n- 用户语言：' + label + '\n';
+    if (lang === 'ja-JP') out += '- 先輩本体主语言为日语，用户语言也是日语；直接用自然日语回复，无需另附译文。\n';
+    else out += '- 先輩本体主语言固定为日语；副语言为用户语言（' + label + '）。每次先用日语正文，再紧跟 ' + label + ' 译文（前缀：' + translationLabel(lang) + '）。\n';
+    return out;
+  }
+  function translateSystemPrompt() {
+    return '你是翻译助手。把用户给出的内容翻译成简洁自然的' + userLangLabel() + '；只输出译文，不要解释、不要保留原文。';
+  }
+  function textNeedsTranslation(text) {
+    var s = String(text || ''), target = userLangCode();
+    if (target === 'ja-JP') return false;
+    var lines = s.split(/\n+/).map(function (x) { return x.trim(); }).filter(Boolean);
+    if (target === 'en') {
+      return !lines.some(function (l) { return /[A-Za-z]{3,}/.test(l) && !/[\u3040-\u30ff]/.test(l); });
+    }
+    var hasChineseLine = lines.some(function (l) {
+      return /[\u4e00-\u9fff]/.test(l) && !/[\u3040-\u30ff]/.test(l);
+    });
+    if (/[\u3040-\u30ff]/.test(s)) return !hasChineseLine;
+    if (/[\uac00-\ud7af]/.test(s)) return !hasChineseLine;
+    if (/[\u4e00-\u9fff]/.test(s)) return false;
+    return /[A-Za-z]{2,}/.test(s);
+  }
+  function localTranslation(text) {
+    if (userLangCode() !== 'zh-CN') return '';
+    var s = String(text || '').trim();
+    for (var i = 0; i < QUOTES.length; i++) {
+      if (QUOTES[i].jp && QUOTES[i].zh && s.indexOf(QUOTES[i].jp) >= 0) return QUOTES[i].zh;
+    }
+    return '';
+  }
+  function translateToUserLanguage(text, cb) {
+    var primary = (settings.aiModel || '').trim() || 'qwen3.8-flash';
+    var fallback = aiFallbackModel();
+    function attempt(model, isRetry) {
+      postJson(aiEndpoint(), (settings.aiKey || '').trim(), {
+        model: model,
+        messages: [
+          { role: 'system', content: translateSystemPrompt() },
+          { role: 'user', content: String(text || '') }
+        ],
+        max_tokens: 500,
+        temperature: 0.2
+      }, function (status, resp) {
+        var out = '';
+        if (status >= 200 && status < 300) {
+          try {
+            var j = JSON.parse(resp);
+            var m = j && j.choices && j.choices[0] && j.choices[0].message;
+            out = m && m.content ? String(m.content).trim() : '';
+          } catch (e) {}
+        }
+        if (out) { addLog('AI', '译文 ' + userLangLabel() + ' · ' + model + ' · ' + out.length + ' 字符'); cb(null, out); return; }
+        if (!isRetry && fallback && fallback !== model) { attempt(fallback, true); return; }
+        cb('翻译失败');
+      });
+    }
+    attempt(primary, false);
+  }
+  function ensureUserTranslation(content, cb) {
+    var raw = String(content || '');
+    if (!textNeedsTranslation(raw)) { cb(raw); return; }
+    aiRequestInFlight = true;
+    translateToUserLanguage(raw, function (err, zh) {
+      aiRequestInFlight = false;
+      var copy = String(zh || '').trim();
+      if (!copy) copy = localTranslation(raw);
+      var label = translationLabel();
+      if (copy) cb(raw + '\n\n' + label + copy);
+      else cb(raw + '\n\n' + label + '（暂未取得译文）');
+    });
+  }
+
+  var CHAT_RULES = [
+    { re: /114514|いいよ|こいよ|来い|来吧|要来/, pick: ['いいよ！こいよ！'] },
+    { re: /好き|喜欢|愛|爱|かわいい|可爱|帅|かっこいい/, pick: ['やりますねぇ！', 'おっ、そうだな'] },
+    { re: /草|笑|233|www|哈哈|haha/i, pick: ['草', 'なんだってー！'] },
+    { re: /こんにちは|你好|hello|\bhi\b|嗨|在吗|おっす/i, pick: ['おっ、そうだな', 'やりますねぇ！'] },
+    { re: /疲|累|眠|困|おやすみ|晚安|睡/, pick: ['おやすみ', '四股を踏め'] },
+    { re: /音楽|音乐|歌|music|曲/i, pick: ['おっ、そうだな', 'やったぜ。'] },
+    { re: /ありがと|谢谢|thanks|thx/i, pick: ['ありがとうございます'] },
+    { re: /バカ|笨蛋|混蛋|讨厌|嫌い|生气|怒|滚/, pick: ['おい、やめろ', '見るんじゃねぇ！'] },
+    { re: /再见|拜拜|byebye|さようなら|またね/i, pick: ['またな'] }
+  ];
+
+  function replyFor(text) {
+    var route = currentRoute();
+    if (route) { for (var ri = 0; ri < ROUTE_REPLIES.length; ri++) { var rr = ROUTE_REPLIES[ri]; if (rr.route === route && rr.re.test(text)) return { jp: rr.jp, zh: rr.zh, audio: '' }; } }
+    for (var i = 0; i < CHAT_RULES.length; i++) {
+      if (CHAT_RULES[i].re.test(text)) {
+        var pick = CHAT_RULES[i].pick;
+        return findQuote(pick[Math.floor(Math.random() * pick.length)]);
+      }
+    }
+    var q, guard = 0;
+    do { q = randomQuote(lastBotJp); guard++; } while (q.jp === lastBotJp && guard < 12);
+    return q;
+  }
+
+  function renderChat() {
+    var list = $('#chatList');
+    if (!list) return;
+    list.innerHTML = '';
+    chat.forEach(function (m) {
+      var d = document.createElement('div');
+      d.className = 'msg ' + (m.who === 'user' ? 'user' : 'bot');
+      if (m.who !== 'user') {
+        var msgAv = document.createElement('img');
+        msgAv.className = 'msg-avatar';
+        msgAv.alt = '';
+        msgAv.src = avatarFile(currentAvatarId());
+        d.appendChild(msgAv);
+      }
+      if (m.ai || m.auto) {
+        var tag = document.createElement('div');
+        tag.className = 'ai-tag';
+        tag.textContent = m.auto ? '自主行动 · 先輩本体' : ('AI · ' + (m.card || m.model || '合集'));
+        d.appendChild(tag);
+      }
+      var jp = document.createElement('div');
+      jp.className = m.ai ? 'jp ai-text' : 'jp';
+      renderRich(jp, m.jp);
+      d.appendChild(jp);
+      if (m.zh) {
+        var zh = document.createElement('div');
+        zh.className = 'zh';
+        renderRich(zh, m.zh);
+        d.appendChild(zh);
+      }
+      if (m.who !== 'user') {
+        if (benpenAllowed(m.audio)) {
+          if (settings.voiceLocal) {
+            d.title = '点击播放本篇原声';
+            d.addEventListener('click', function () { playVoiceFile(m.audio); });
+          } else {
+            d.title = '本地音声已关闭';
+            d.addEventListener('click', function () { toast('本地音声已关闭，可在設定中开启'); });
+          }
+        } else {
+          d.title = '无对应语音素材';
+          d.addEventListener('click', function () {
+            toast('无对应素材：这条台词没有语音素材');
+            addLog('VOICE', '无对应素材：' + String(m.jp || '').slice(0, 40));
+          });
+        }
+      }
+      list.appendChild(d);
+    });
+    list.scrollTop = list.scrollHeight;
+  }
+
+  function persistChat() {
+    if (chat.length > 60) chat = chat.slice(-60);
+    save(LS.chat, chat);
+  }
+
+  var confessionState = null;
+  function startConfessionScene(opts) {
+    if (!requireModelConnected()) return false;
+    opts = opts || {};
+    if (settings.confessed) { toast('已经是恋人关系了'); return false; }
+    if (stats.zhiyin) { toast('知音路线：彼此是最懂对方的人，但无法成为恋人'); return false; }
+    if (favor() < 10000) { toast('好感度尚未达到恋爱线 10000'); return false; }
+    confessionState = { stage: 0, fromChat: !!opts.fromChat, choice: '', accepted: false };
+    var el = $('#confess'); if (el) el.style.display = 'flex';
+    renderConfessionStage();
+    addLog('REL', '表白演出开始（3 阶段）');
+    return true;
+  }
+  function hideConfession() {
+    var el = $('#confess'); if (el) el.style.display = 'none';
+  }
+  function renderConfessionStage() {
+    if (!confessionState) return;
+    var st = confessionState, kicker = $('#confessKicker'), title = $('#confessTitle'), text = $('#confessText'), choices = $('#confessChoices');
+    if (!kicker || !text || !choices) return;
+    kicker.textContent = 'CONFESSION · ' + (st.stage + 1) + ' / 3';
+    choices.innerHTML = '';
+    function addChoice(label, cls, fn) { var b = document.createElement('button'); b.type = 'button'; b.className = 'btn ' + (cls || ''); b.textContent = label; b.addEventListener('click', fn); choices.appendChild(b); }
+    if (st.stage === 0) {
+      if (title) title.textContent = '告白の時間';
+      text.innerHTML = '<div class="cf-jp">「先輩、好きです。後輩としてじゃなくて——恋人になりたいです。」</div>\n\n先輩停下倒红茶的手，琥珀色的眼睛抬起来看向你。';
+      addChoice('认真地说出口', 'y', function () { st.choice = 'straight'; st.stage = 1; renderConfessionStage(); });
+      addChoice('先牵住先輩的手', '', function () { st.choice = 'hand'; st.stage = 1; renderConfessionStage(); });
+      addChoice('等等，再准备一下', 'ghost', function () { postponeConfession(); });
+    } else if (st.stage === 1) {
+      if (title) title.textContent = '先輩の返事';
+      text.innerHTML = st.choice === 'hand'
+        ? '<div class="cf-jp">「……そういうのは、ちゃんと言葉で聞きたいかな。」</div>\n\n你握住她的手，掌心有点发烫。先輩没有抽回手，只是别过脸，耳尖慢慢红了。'
+        : '<div class="cf-jp">「……本気で言ってる？」</div>\n\n先輩的声音比平时轻了一点，手指无意识地捏紧了茶杯。';
+      addChoice('把心意全部说出来', 'y', function () { st.stage = 2; st.accepted = true; acceptConfession(); renderConfessionStage(); });
+      addChoice('小声补一句：想一直在一起', '', function () { st.choice = 'together'; st.stage = 2; st.accepted = true; acceptConfession(); renderConfessionStage(); });
+      addChoice('还没准备好', 'ghost', function () { postponeConfession(); });
+    } else {
+      if (title) title.textContent = '恋人になりました';
+      text.innerHTML = '<div class="cf-jp">「……負けました。今日から、後輩は私のものだ。逃げても追いかけるからね。」</div>\n\n先輩沉默了几秒，忽然伸手把你拉进怀里，下巴抵在你肩上。\n\n（恋人路线已开启 · 恋爱喜剧独占欲模式）';
+      addChoice('进入恋人路线', 'y', function () { closeConfessionAfterAccept(); });
+    }
+  }
+  function acceptConfession() {
+    if (settings.confessed) return;
+    settings.confessed = true;
+    if (!settings.routeCursor || typeof settings.routeCursor !== 'object') settings.routeCursor = { lover: 0, zhiyin: 0 };
+    if (!Array.isArray(settings.memories)) settings.memories = [];
+    var mem = '用户向先輩表白成功，关系进入恋人阶段（3 阶段告白演出）';
+    if (settings.memories.indexOf(mem) < 0) { settings.memories.push(mem); if (settings.memories.length > 30) settings.memories.shift(); }
+    save(LS.set, settings);
+    unlockAchievement('confession');
+    addLog('REL', '用户表白成功：关系进入恋人阶段（告白演出完成）');
+    try { toast('先輩接受了你的表白：关系进入恋人阶段'); } catch (e) {}
+    itRefreshAfterConfession();
+    if (confessionState && confessionState.fromChat) {
+      chat.push({ who: 'bot', jp: '……負けました。今日から、後輩は私のものだ。', zh: '……我认输了。从今天起，后辈就是我的了。', audio: '', card: '先輩本体' });
+      persistChat(); renderChat();
+    }
+  }
+  function itRefreshAfterConfession() {
+    try { refreshStats(); renderRouteState(); hubSyncUI(); renderScheduleLine(); } catch (e) {}
+    save(LS.stats, stats);
+  }
+  function closeConfessionAfterAccept() {
+    hideConfession();
+    var fromChat = !!(confessionState && confessionState.fromChat);
+    confessionState = null;
+    var ev = triggerRouteEvent('lover_intro');
+    if (!ev) addLog('REL', '进入恋人路线');
+    if (fromChat) { try { renderChat(); } catch (e) {} }
+  }
+  function postponeConfession() {
+    var fromChat = !!(confessionState && confessionState.fromChat);
+    hideConfession(); confessionState = null;
+    addLog('REL', '用户暂缓表白');
+    toast('先輩轻轻点头：「……不急，我等你。」');
+    if (fromChat) {
+      chat.push({ who: 'bot', jp: '……不急。後輩の気持ち、ちゃんと待ってるから。', zh: '……不急。后辈的心意，我会好好等着的。', audio: '', card: '先輩本体' });
+      persistChat(); renderChat();
+    }
+  }
+  function summarizeRecentChat(silent) {
+    var recent = chat.slice(-30);
+    var userMsgs = recent.filter(function (m) { return m.who === 'user'; }).map(function (m) { return String(m.jp || ''); }).filter(Boolean);
+    if (!userMsgs.length) { if (!silent) toast('最近没有可总结的对话'); return null; }
+    var all = recent.map(function (m) { return String(m.jp || '') + ' ' + String(m.zh || ''); }).join('\n');
+    var topics = [];
+    var topicMap = [['红茶', '红茶'], ['拉面', '拉面'], ['音游|街机', '音游'], ['服务器|调试', '服务器'], ['3D ?打印|3d打印', '3D 打印'], ['健身|运动', '健身'], ['温泉', '温泉'], ['塔罗', '塔罗'], ['跑团', '跑团'], ['约会', '约会'], ['猫|狗', '小动物'], ['考试|学习|工作', '日常'], ['先輩|喜欢|爱', '关系']];
+    topicMap.forEach(function (it) { if (new RegExp(it[0], 'i').test(all) && topics.indexOf(it[1]) < 0) topics.push(it[1]); });
+    var likes = userMsgs.filter(function (t) { return /喜欢|爱吃|爱喝|讨厌|不喜欢|想要|希望|叫我|我是|名字/.test(t); }).slice(-3);
+    var day = localDayKey();
+    var raw = '【自动总结 ' + day + '】' + (topics.length ? '最近聊到：' + topics.join('、') + '；' : '') + (likes.length ? '后辈提到：' + likes.map(function (t) { return t.slice(0, 28); }).join(' / ') : '最近对话 ' + userMsgs.length + ' 条') + '。';
+    var sig = day + '|' + topics.join(',') + '|' + likes.join('|');
+    if (silent && settings.lastMemorySummary === sig) return null;
+    settings.lastMemorySummary = sig;
+    if (!Array.isArray(settings.memories)) settings.memories = [];
+    if (settings.memories.indexOf(raw) < 0) { settings.memories.push(raw); if (settings.memories.length > 30) settings.memories.shift(); }
+    save(LS.set, settings);
+    try { hubSyncUI(); } catch (e) {}
+    addLog('MEMORY', raw);
+    if (!silent) toast('已生成记忆总结');
+    return raw;
+  }
+
+  var mgMode = 'local';
+  var mgBrowsing = false;
+  function modelSigOf(mode, base, key, model) { return obHash32(String(mode || '') + '|' + String(base || '').trim().replace(/\/+$/, '') + '|' + String(key || '').trim() + '|' + String(model || '').trim()); }
+  function modelConnected() {
+    if (!settings.modelConnected) return false;
+    var base = (settings.aiBase || '').trim(), model = (settings.aiModel || '').trim(), key = (settings.aiKey || '').trim(), mode = settings.modelMode || '';
+    if (!base || !model) return false;
+    if (mode === 'api' && !key) return false;
+    if (settings.modelSig && settings.modelSig !== modelSigOf(mode, base, key, model)) return false;
+    return true;
+  }
+  function requireModelConnected() {
+    if (modelConnected()) return true;
+    try { updateModelGateUI(); } catch (e) {}
+    try { toast('请先接入本地模型或 API 并通过检测'); } catch (e) {}
+    return false;
+  }
+  function isLocalBase(base) { return /^(https?:\/\/)?(localhost|127\.0\.0\.1|0\.0\.0\.0|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/i.test(String(base || '').trim()); }
+  function renderMgProviders() {
+    var box = $('#mgProviders'); if (!box) return;
+    var list = Array.isArray(settings.providers) ? settings.providers.filter(function (p) { return p && p.base && p.model; }) : [];
+    if (!list.length) { box.style.display = 'none'; box.innerHTML = ''; return; }
+    box.innerHTML = ''; box.style.display = 'flex';
+    var lab = document.createElement('div'); lab.className = 'eng-meta'; lab.style.width = '100%'; lab.textContent = '已保存的模型服务预设（点击填入）：'; box.appendChild(lab);
+    list.forEach(function (p) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'mg-provider-chip';
+      b.textContent = (p.name || '预设') + ' · ' + (p.model || '');
+      b.addEventListener('click', function () {
+        var base = $('#mgBase'), key = $('#mgKey'), mod = $('#mgModel');
+        if (base) base.value = p.base || '';
+        if (key) key.value = p.key || '';
+        if (mod) mod.value = p.model || '';
+        setMgMode(isLocalBase(p.base) ? 'local' : 'api');
+        var st = $('#mgStatus'); if (st) st.textContent = '已填入预设「' + (p.name || '模型服务') + '」；请点「检测并连接」完成验证。';
+      });
+      box.appendChild(b);
+    });
+  }
+  function enterModelBrowseMode() {
+    if (modelConnected()) return;
+    mgBrowsing = true;
+    var el = $('#modelGate'); if (el) el.style.display = 'none';
+    document.body.classList.remove('mg-lock');
+    try { switchTab('resources'); } catch (e) {}
+    updateModelGateUI();
+  }
+  function openModelGate() {
+    mgBrowsing = false;
+    updateModelGateUI();
+  }
+  function updateModelGateUI() {
+    var el = $('#modelGate'); if (!el) return;
+    var connected = modelConnected();
+    if (connected) mgBrowsing = false;
+    var onboarding = false; try { onboarding = onboardingNeeded(); } catch (e) {}
+    var on = !connected && !onboarding;
+    var browsing = on && mgBrowsing && (currentTab === 'resources' || currentTab === 'map');
+    el.style.display = (on && !browsing) ? 'flex' : 'none';
+    var banner = $('#modelBrowseBanner'); if (banner) banner.style.display = browsing ? 'flex' : 'none';
+    document.body.classList.toggle('mg-lock', on && !browsing);
+    if (on && !browsing) { try { hideSplash(); } catch (e) {} }
+    if (on) {
+      var baseEl = $('#mgBase'), keyEl = $('#mgKey'), modEl = $('#mgModel');
+      if (baseEl && !baseEl.value) baseEl.value = settings.aiBase || (mgMode === 'local' ? 'http://127.0.0.1:11434/v1' : 'https://api.example.com/v1');
+      if (keyEl && !keyEl.value) keyEl.value = settings.aiKey || '';
+      if (modEl && !modEl.value) modEl.value = settings.aiModel || (mgMode === 'local' ? 'qwen2.5:7b' : 'qwen3.8-flash');
+      try { renderMgProviders(); } catch (e) {}
+    }
+  }
+  function setMgMode(mode) {
+    mgMode = mode === 'api' ? 'api' : 'local';
+    $$('#mgSeg .seg-btn').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-mode') === mgMode); });
+    var lbl = $('#mgKeyLabel'); if (lbl) lbl.textContent = mgMode === 'local' ? 'API Key（本地模型可留空）' : 'API Key（API 必填）';
+    var hint = $('#mgHint'); if (hint) hint.textContent = mgMode === 'local' ? '本地模型：OpenAI 兼容接口，例如 Ollama / llama.cpp / vLLM 的 http://127.0.0.1:11434/v1 或局域网地址。' : 'API：任意 OpenAI 兼容接口，填写 Base URL、API Key 与模型名；如 https://…/compatible-mode/v1。';
+  }
+  function verifyModelConnection() {
+    var base = aiNormBase(($('#mgBase') && $('#mgBase').value) || '');
+    var key = aiNormKey(($('#mgKey') && $('#mgKey').value) || '');
+    var model = (($('#mgModel') && $('#mgModel').value) || '').trim();
+    var status = $('#mgStatus'), bar = $('#mgBar'), btn = $('#btnMgConnect');
+    function fail(msg) {
+      if (status) status.textContent = '连接失败：' + msg;
+      if (bar) bar.style.width = '0%';
+      if (btn) { btn.disabled = false; btn.textContent = '检测并连接'; }
+    }
+    if (!base || !model) { fail('Base URL 与模型名必填'); return false; }
+    if ($('#mgBase')) $('#mgBase').value = base;
+    if ($('#mgKey')) $('#mgKey').value = key;
+    var localBase = isLocalBase(base);
+    if (mgMode === 'local' && !localBase) {
+      mgMode = 'api'; setMgMode('api');
+      if (status) status.textContent = '检测到远端 Base URL，已自动切到 API 模式…';
+    }
+    if (mgMode === 'api' && !key) { fail('API 模式需要 API Key（检测到远端地址，已自动切到 API 模式；本地模型请填 http://127.0.0.1 或局域网地址）'); return false; }
+    if (btn) { btn.disabled = true; btn.textContent = '检测中…'; }
+    if (bar) bar.style.width = '45%';
+    if (status) status.textContent = '正在请求 ' + base + '/chat/completions（' + (mgMode === 'local' ? '本地模型，Key 可留空' : 'API 模式') + '）…';
+    function tryOnce(targetBase, isHttpsRetry) {
+      var url = targetBase + '/chat/completions';
+      postJson(url, key || (mgMode === 'local' ? 'local' : ''), { model: model, messages: [{ role: 'user', content: 'ping' }], max_tokens: 16, stream: false }, function (st, text) {
+        if (st >= 200 && st < 300) {
+          var ok = false, detail = '';
+          try { var j = JSON.parse(text); ok = !!(j && (Array.isArray(j.choices) || j.model || j.id)); detail = (j && j.model) ? String(j.model) : ''; } catch (e) { ok = false; }
+          if (!ok) { fail('响应不是有效的 OpenAI 兼容格式 · ' + parseAiError(st, text)); return; }
+          settings.modelMode = mgMode;
+          settings.aiBase = targetBase; settings.aiKey = key; settings.aiModel = model;
+          settings.aiEnabled = true;
+          settings.modelConnected = true; settings.modelVerifiedAt = Date.now();
+          settings.modelSig = modelSigOf(mgMode, targetBase, key, model);
+          if ($('#mgBase')) $('#mgBase').value = targetBase;
+          if (!Array.isArray(settings.providers)) settings.providers = [];
+          var pName = (mgMode === 'local' ? '本地模型' : 'API');
+          var existing = settings.providers.filter(function (p) { return p && p.base === targetBase && p.model === model; })[0];
+          if (existing) { existing.key = key; existing.name = existing.name || pName; }
+          else settings.providers.push({ id: 'gate-' + mgMode + '-' + Date.now(), name: pName, base: targetBase, key: key, model: model });
+          save(LS.set, settings);
+          if (bar) bar.style.width = '100%';
+          if (status) status.textContent = '连接成功：' + (mgMode === 'local' ? '本地模型' : 'API') + ' · ' + model + (detail ? '（返回模型 ' + detail + '）' : '') + (isHttpsRetry ? ' · 已改用 HTTPS' : '');
+          addLog('MODEL', '模型接入成功：' + (mgMode === 'local' ? '本地模型' : 'API') + ' · ' + url + ' · ' + model);
+          try { toast('模型已接入：' + model); } catch (e) {}
+          try { applySettings(); hubSyncUI(); } catch (e) {}
+          updateModelGateUI();
+          try { refreshStats(); } catch (e) {}
+          return;
+        }
+        var redirect = [301, 302, 303, 307, 308].indexOf(st) >= 0;
+        if (!isHttpsRetry && /^http:\/\//i.test(targetBase) && !localBase && (redirect || st < 0)) {
+          addLog('MODEL', 'HTTP 接入失败（' + (st < 0 ? '网络错误' : 'HTTP ' + st) + '），自动改用 HTTPS 重试');
+          if (status) status.textContent = 'HTTP 接入失败，正在改用 HTTPS 重试…';
+          tryOnce(targetBase.replace(/^http:/i, 'https:'), true);
+          return;
+        }
+        var reason = st === -2 ? '请求超时' : (st < 0 ? '网络错误：' + parseAiError(st, text) : 'HTTP ' + st + ' · ' + parseAiError(st, text));
+        var hint = aiErrorHint(st);
+        fail(reason + (hint ? '（' + hint + '）' : ''));
+        addLog('MODEL-ERR', '接入失败：' + url + ' · ' + reason);
+      }, true);
+    }
+    tryOnce(base, false);
+    return true;
+  }
+  function restoreBuiltInApi() {
+    if (!AI_CACHE || !AI_CACHE.key) { toast('没有内置 API 缓存'); return false; }
+    var base = aiNormBase(AI_CACHE.base), key = aiNormKey(AI_CACHE.key), model = String(AI_CACHE.model || 'qwen3.8-flash').trim();
+    settings.aiBase = base; settings.aiKey = key; settings.aiModel = model; settings.aiEnabled = true;
+    settings.aiCacheVersion = AI_CACHE.version || settings.aiCacheVersion;
+    settings.modelMode = 'api'; settings.modelConnected = false; settings.modelSig = '';
+    save(LS.set, settings);
+    [['#mgBase', base], ['#mgKey', key], ['#mgModel', model], ['#inpAiBase', base], ['#inpAiKey', key], ['#inpAiModel', model]].forEach(function (pair) { var el = $(pair[0]); if (el) el.value = pair[1]; });
+    try { setMgMode('api'); } catch (e) {}
+    try { renderMgProviders(); } catch (e) {}
+    try { updateModelGateUI(); } catch (e) {}
+    try { hubSyncUI(); } catch (e) {}
+    addLog('MODEL', '已恢复内置 API 配置：' + model + ' @ ' + base);
+    return true;
+  }
+  function bindModelGate() {
+    $$('#mgSeg .seg-btn').forEach(function (b) { b.addEventListener('click', function () { setMgMode(b.getAttribute('data-mode')); }); });
+    var btn = $('#btnMgConnect'); if (btn) btn.addEventListener('click', verifyModelConnection);
+    var rb = $('#btnMgRestore');
+    if (rb) rb.addEventListener('click', function () {
+      if (!restoreBuiltInApi()) return;
+      var st = $('#mgStatus'); if (st) st.textContent = '已恢复内置 API 配置：' + settings.aiModel + ' @ ' + settings.aiBase + '；点「检测并连接」完成验证。';
+      toast('已恢复内置 API 配置');
+    });
+    var fm = $('#btnMgFetchModels');
+    if (fm) fm.addEventListener('click', function () {
+      loadModelList(($('#mgBase') && $('#mgBase').value) || '', ($('#mgKey') && $('#mgKey').value) || '', $('#mgModelList'), fm, $('#mgStatus'), $('#mgModel'));
+    });
+    var mb = $('#btnMgBrowse'); if (mb) mb.addEventListener('click', enterModelBrowseMode);
+    var og = $('#btnMgOpenGate'); if (og) og.addEventListener('click', openModelGate);
+    var fa = $('#btnAiFetchModels');
+    if (fa) fa.addEventListener('click', function () {
+      loadModelList(($('#inpAiBase') && $('#inpAiBase').value) || '', ($('#inpAiKey') && $('#inpAiKey').value) || '', $('#aiModelList'), fa, $('#aiStatus'), $('#inpAiModel'));
+    });
+    setMgMode(settings.modelMode === 'api' ? 'api' : 'local');
+  }
+  window.YJSP_MODEL = {
+    connected: modelConnected, verify: verifyModelConnection, show: updateModelGateUI,
+    mode: function () { return mgMode; }, setMode: setMgMode,
+    normalizeBase: aiNormBase, normalizeKey: aiNormKey, endpoint: aiEndpoint,
+    restore: restoreBuiltInApi, errorHint: aiErrorHint,
+    state: function () { return { connected: modelConnected(), mode: settings.modelMode || '', base: settings.aiBase || '', keyLen: (settings.aiKey || '').length, model: settings.aiModel || '', sig: settings.modelSig || '' }; }
+  };
+
+  function submitChat(raw) {
+    if (!requireModelConnected()) return;
+    var text = String(raw == null ? '' : raw).trim();
+    if (!text) return;
+    if (text.charAt(0) === '/' && handleSlashCommand(text)) return;
+    var senpaiChat = activeCard().id === 'senpai';
+    if (senpaiChat && !settings.confessed && /表白|告白|我喜欢你|喜欢你|爱你|做我(?:的)?恋人|在一起|好きです|愛してる/.test(text)) {
+      if (stats.zhiyin) {
+        addLog('REL', '知音成就已触发：无法成为恋人');
+      } else if (favor() >= 10000) {
+        autoMemoryFromText(text);
+        unlockAchievement('first_chat');
+        chat.push({ who: 'user', jp: text });
+        stats.talk += 1;
+        addFavor(1);
+        updateSenpaiState(text, false);
+        if (stats.talk % 10 === 0) setTimeout(function () { try { summarizeRecentChat(true); } catch (e) {} }, 40);
+        refreshStats(); save(LS.stats, stats); persistChat(); renderChat();
+        startConfessionScene({ fromChat: true });
+        return;
+      } else {
+        addLog('REL', '用户表白但好感度未到 10000：暂未成立');
+      }
+    }
+    autoMemoryFromText(text);
+    unlockAchievement('first_chat');
+    chat.push({ who: 'user', jp: text });
+    if (senpaiChat) {
+      stats.talk += 1;
+      addFavor(1);
+      updateSenpaiState(text, false);
+      if (stats.talk % 10 === 0) setTimeout(function () { try { summarizeRecentChat(true); } catch (e) {} }, 40);
+    }
+    refreshStats();
+    save(LS.stats, stats);
+    persistChat();
+    renderChat();
+
+    var useAi = aiReady();
+    var list = $('#chatList');
+    var typing = document.createElement('div');
+    typing.className = 'msg bot typing';
+    var tj = document.createElement('div');
+    tj.className = 'jp';
+    tj.textContent = useAi ? '先輩、考え中…' : '……';
+    typing.appendChild(tj);
+    list.appendChild(typing);
+    list.scrollTop = list.scrollHeight;
+    haptic(10);
+
+    function pushBot(m) {
+      if (typing.parentNode) typing.parentNode.removeChild(typing);
+      chat.push(m);
+      if (activeCard().id === 'senpai') {
+        addFavor(1);
+        updateSenpaiState('', true);
+        if (m && (m.jp || m.zh)) { try { syncFromConversation(String(m.jp || '') + ' ' + String(m.zh || ''), 'bot'); } catch (e) {} }
+      }
+      refreshStats();
+      save(LS.stats, stats);
+      persistChat();
+      renderChat();
+      haptic(8);
+    }
+
+    function replyLocally() {
+      var c = activeCard();
+      if (c.id !== 'senpai') {
+        var line = (c.firstMes || '……').trim();
+        lastBotJp = line;
+        pushBot({ who: 'bot', jp: line, zh: c.zh || '', card: c.name });
+        return;
+      }
+      var q = replyFor(text);
+      lastBotJp = q.jp;
+      pushBot({ who: 'bot', jp: q.jp, zh: q.zh || '', audio: q.audio || '', card: '先輩本体' });
+    }
+
+    if (!useAi) {
+      setTimeout(replyLocally, 420 + Math.random() * 380);
+      return;
+    }
+
+    setTimeout(function () {
+      requestAiReply(function (err, content, usedModel) {
+        if (err || !content) {
+          toast('AI 调用失败，已用本地台词：' + (err || '空回复'));
+          replyLocally();
+          return;
+        }
+        ensureUserTranslation(content, function (finalContent) {
+          var raw = finalContent;
+          var jp, zh;
+          if (hasMarkdown(raw)) {
+            jp = raw;
+            zh = '';
+          } else {
+            var lines = raw.split(/\n+/).map(function (line) { return line.trim(); }).filter(Boolean);
+            jp = lines[0] || raw;
+            zh = lines.slice(1).join(' ');
+          }
+          lastBotJp = jp;
+          var cc = activeCard();
+          pushBot({ who: 'bot', jp: jp, zh: zh, ai: true, model: usedModel || '', card: cc.id === 'senpai' ? '先輩本体' : cc.name });
+        });
+      });
+    }, 220);
+  }
+
+  function resetChat() {
+    chat = [{ who: 'bot', jp: 'やりますねぇ！', zh: '真行啊你！', audio: 'beast/bv013.ogg' }];
+    lastBotJp = '';
+    persistChat();
+    renderChat();
+    toast('聊天记录已清空');
+  }
+
+  function bindHome() {
+    bindMap3DControls();
+    var mrv = $('#btnMapResetView');
+    if (mrv) mrv.addEventListener('click', function () { map3dResetView(); toast('3D 视角已重置'); });
+    var mab = $('#btnMapAuto');
+    if (mab) mab.addEventListener('click', function () {
+      map3d.autoRotate = !map3d.autoRotate;
+      mab.classList.toggle('y', map3d.autoRotate);
+      mab.textContent = map3d.autoRotate ? '停止旋转' : '自动旋转';
+    });
+    $$('#generalActions .action-btn').forEach(function (b) {
+      b.addEventListener('click', function () { doGeneralAction(b.getAttribute('data-action')); });
+    });
+    var dsBtn = $('#btnDateStart'); if (dsBtn) dsBtn.addEventListener('click', startDate);
+    var deBtn = $('#btnDateEnd'); if (deBtn) deBtn.addEventListener('click', endDate);
+    var dAdd = $('#btnDateAddStop'); if (dAdd) dAdd.addEventListener('click', function () { var sel = $('#dateStopSel'); if (sel) addDateStop(sel.value); });
+    var dAuto = $('#btnDateAutoPlan'); if (dAuto) dAuto.addEventListener('click', autoFillDatePlan);
+    var dClr = $('#btnDateClearPlan'); if (dClr) dClr.addEventListener('click', clearDatePlan);
+    var dGo = $('#btnDateGoNext'); if (dGo) dGo.addEventListener('click', dateGoNextStop);
+    $$('#giftSeg .seg-btn').forEach(function (b) {
+      b.addEventListener('click', function () { giftTab = b.getAttribute('data-gift') || 'shop'; renderGiftCard(); });
+    });
+    var gl = $('#giftList');
+    if (gl) gl.addEventListener('click', function (ev) {
+      var t = ev.target && ev.target.closest ? ev.target.closest('[data-buy],[data-give]') : null;
+      if (!t) return;
+      var bid = t.getAttribute('data-buy'); if (bid) { buyGift(bid); return; }
+      var gid = t.getAttribute('data-give'); if (gid) giveGift(gid);
+    });
+    var iva = $('#btnInviteAccept'); if (iva) iva.addEventListener('click', function () { acceptSenpaiInvite(); });
+    var ivd = $('#btnInviteDecline'); if (ivd) ivd.addEventListener('click', function () { declineSenpaiInvite(); });
+    var oge = $('#btnOngoingEnd'); if (oge) oge.addEventListener('click', function () { endOngoingActivityEarly(); });
+    var seBtn = $('#btnScheduleEncounter'); if (seBtn) seBtn.addEventListener('click', function () { triggerScheduleEncounter({ force: false }); });
+    var mrBtn = $('#btnMapReload'); if (mrBtn) mrBtn.addEventListener('click', function () { var r = loadLocalMap(); toast(r.ok ? '地图已刷新' : '地图加载失败：' + (r.error || '')); });
+    var caBtn = $('#btnCasualAccept'); if (caBtn) caBtn.addEventListener('click', acceptCasualSex);
+    var cdBtn = $('#btnCasualDecline'); if (cdBtn) cdBtn.addEventListener('click', declineCasualSex);
+    var sexStepBtn = $('#btnSexStep'); if (sexStepBtn) sexStepBtn.addEventListener('click', sexStep);
+    var sexFinBtn = $('#btnSexFinish'); if (sexFinBtn) sexFinBtn.addEventListener('click', finishSexEvent);
+    ['#sexPosition', '#sexPlay', '#sexCondom'].forEach(function (sel) {
+      var el = $(sel); if (!el) return;
+      el.addEventListener('change', function () {
+        if (!stats.sex || !stats.sex.active) return;
+        if (sel === '#sexPosition') stats.sex.position = el.value;
+        if (sel === '#sexPlay') stats.sex.play = el.value;
+        if (sel === '#sexCondom') stats.sex.condom = el.value;
+        save(LS.stats, stats); renderSexPanel(); addLog('SEX', '切换 ' + sel + ' → ' + el.value);
+      });
+    });
+    $('#btnNextQuote').addEventListener('click', function () {
+      renderHomeQuote(true);
+      haptic(8);
+    });
+    $('#btnSpeakQuote').addEventListener('click', function () {
+      var q = QUOTES[homeIndex];
+      if (playQuote(q, true)) {
+        addFavor(1);
+        refreshStats();
+        save(LS.stats, stats);
+        toast('「' + q.jp + '」');
+      }
+      haptic(8);
+    });
+    $('#btnShout').addEventListener('click', function () {
+      var voiced = QUOTES.filter(function (q) { return !!q.audio; });
+      var q = voiced[Math.floor(Math.random() * voiced.length)] || randomQuote(homeIndex);
+      homeIndex = QUOTES.indexOf(q);
+      renderHomeQuote(false);
+      playQuote(q);
+      toast('「' + q.jp + '」');
+      addFavor(2);
+      refreshStats();
+      save(LS.stats, stats);
+    });
+    $('#statKusaBox').addEventListener('click', function () {
+      stats.kusa += 1;
+      addFavor(1);
+      refreshStats();
+      save(LS.stats, stats);
+      haptic(10);
+      toast('草 +1');
+    });
+    $('#statFavorBox').addEventListener('click', function () {
+      toast('先輩の好感度：' + formatFavor());
+    });
+    $('#statTalkBox').addEventListener('click', function () {
+      toast('今日の訓話：' + stats.talk + ' 回');
+    });
+    $('#btnChatClear').addEventListener('click', function () {
+      openModal('清空聊天', '先輩との聊天记录会全部清空，好感度和草计数不受影响。', '清空', resetChat);
+    });
+    $('#chatForm').addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var input = $('#chatInput');
+      submitChat(input.value);
+      input.value = '';
+    });
+    $$('#chatChips .chip').forEach(function (chip) {
+      chip.addEventListener('click', function () {
+        submitChat(chip.getAttribute('data-text'));
+      });
+    });
+  }
+
+  /* ============================================================
+   *  Quote archive view
+   * ============================================================ */
+  var quoteFilter = '全部';
+  var quoteKeyword = '';
+
+  function renderQuotes() {
+    var grid = $('#quoteGrid');
+    if (!grid) return;
+    grid.innerHTML = '';
+    var kw = quoteKeyword.trim().toLowerCase();
+    var list = QUOTES.filter(function (q) {
+      var okCat = quoteFilter === '全部' || q.cat === quoteFilter;
+      var okKw = !kw || (q.jp + ' ' + q.romaji + ' ' + q.zh + ' ' + q.cat).toLowerCase().indexOf(kw) >= 0;
+      return okCat && okKw;
+    });
+    var count = $('#quoteCount');
+    if (count) count.textContent = list.length + ' / ' + QUOTES.length;
+    if (!list.length) {
+      var empty = document.createElement('div');
+      empty.className = 'empty';
+      empty.textContent = '没有找到匹配的语录。';
+      grid.appendChild(empty);
+      return;
+    }
+    list.forEach(function (q, i) {
+      var card = document.createElement('div');
+      card.className = 'qcard';
+
+      var top = document.createElement('div');
+      top.className = 'top';
+      var tag = document.createElement('span');
+      tag.className = 'tag';
+      tag.textContent = q.cat + (benpenAllowed(q.audio) ? ' · VOICE' : '');
+      var idx = document.createElement('span');
+      idx.className = 'idx';
+      idx.textContent = 'No.' + String(i + 1).padStart(2, '0');
+      top.appendChild(tag);
+      top.appendChild(idx);
+      card.appendChild(top);
+
+      var jp = document.createElement('div');
+      jp.className = 'jp';
+      jp.textContent = q.jp;
+      card.appendChild(jp);
+
+      if (q.romaji) {
+        var romaji = document.createElement('div');
+        romaji.className = 'romaji';
+        romaji.textContent = q.romaji;
+        card.appendChild(romaji);
+      }
+      if (q.zh) {
+        var zh = document.createElement('div');
+        zh.className = 'zh';
+        zh.textContent = q.zh;
+        card.appendChild(zh);
+      }
+
+      var acts = document.createElement('div');
+      acts.className = 'acts';
+      var bSpeak = document.createElement('button');
+      bSpeak.className = 'btn small' + (benpenAllowed(q.audio) ? ' y' : '');
+      bSpeak.type = 'button';
+      bSpeak.textContent = benpenAllowed(q.audio) ? '先輩の声' : '先辈念白';
+      bSpeak.addEventListener('click', function () { playQuote(q, true); });
+      var bCopy = document.createElement('button');
+      bCopy.className = 'btn small ghost';
+      bCopy.type = 'button';
+      bCopy.textContent = '复制';
+      bCopy.addEventListener('click', function () {
+        copyText(q.jp + (q.zh ? '（' + q.zh + '）' : '') + ' — YJSP');
+      });
+      acts.appendChild(bSpeak);
+      if (DETAILS[q.jp]) {
+        var bDetail = document.createElement('button');
+        bDetail.className = 'btn small ghost';
+        bDetail.type = 'button';
+        bDetail.textContent = '解读';
+        bDetail.addEventListener('click', function () { openDetail(q); });
+        acts.appendChild(bDetail);
+      }
+      acts.appendChild(bCopy);
+      card.appendChild(acts);
+      grid.appendChild(card);
+    });
+  }
+
+  var GLOSSARY = [
+    { word: '野獣先輩', body: '《真夏の夜の淫夢》第四章「空手部」篇的角色，24 歳・学生。因夸张的演技和独特台词成为音MAD与网络迷因的常客。' },
+    { word: '810', body: '数字谐音：8 读「や」、10 读「じゅう」，连起来就是「やじゅう（野獣）」。' },
+    { word: '114514', body: '日语「いいよ、こいよ」的谐音数字，也是本应用名字里 IKSG 之外最常出现的数字梗。' },
+    { word: 'IKSG', body: '「イキスギィ！」的缩写，先輩的著名台词之一，本应用标题的后半。' },
+    { word: '迫真', body: '来自“迫真の演技”。网友在句尾加「（迫真）」表示“装作一本正经”或强调。' },
+    { word: '四股', body: '相扑的踏腿动作。「四股を踏め」=“给我踏四股”，常用作命令或吐槽。' },
+    { word: '空手部', body: '《真夏の夜の淫夢》第四章的舞台设定，先輩与 KMR 等角色在此登场。' },
+    { word: 'KMR', body: '空手部篇角色“木村”的缩写，与先輩的对手戏衍生出不少台词梗。' },
+    { word: '草', body: '日本网络用语，表示笑（像草一样长出来），相当于中文的“哈哈/笑死”。' },
+    { word: '音MAD', body: '把台词和声音切片后重新编曲、剪辑的二次创作形式，淫梦素材是其常见来源之一。' }
+  ];
+
+  var DETAILS = {
+    'やりますねぇ！': {
+      origin: '『DISCOVERY 第六号 リアルショック!!青年TYPHOON』',
+      text: '采访里被问到某件日常事时的回答，原意是“会做的呢”。后来多用于称赞，相当于“真行啊”“这个可以有”。变体有「ありますあります」「ありますねぇ！」等。'
+    },
+    'いいよ！こいよ！': {
+      origin: '『BABYLON STAGE 34 真夏の夜の淫夢 ～the IMP～』第四章「昏睡レイプ！野獣と化した先輩」',
+      text: '先輩对远野说的台词，完整版是「いいよ、来いよ！胸にかけて！胸に！」。通常单独引用作“好啊，来吧”。'
+    },
+    'イキスギィ！': {
+      origin: '『BABYLON STAGE 34 真夏の夜の淫夢 ～the IMP～』第四章「昏睡レイプ！野獣と化した先輩」',
+      text: '先輩在高潮场景喊出的台词，本意就有点不明，直译是“去太多了”。可以套作「○○スギィ！」表示“太○○了”，相当于「○○過ぎる」。'
+    },
+    'ンアッー！': {
+      origin: '『BABYLON STAGE 34 真夏の夜の淫夢 ～the IMP～』第四章「昏睡レイプ！野獣と化した先輩」',
+      text: '第四章中先輩的呐喊，别名「野獣の咆哮」。'
+    },
+    'おっ、そうだな': {
+      origin: '『BABYLON STAGE 27 誘惑のラビリンス』第三章「空手部・性的里技」',
+      text: '先輩关于拉面摊的即兴台词之后，MUR 的敷衍回应。适合用来帮腔，或表示“我其实没在听”。'
+    },
+    'ありがとうございます': {
+      origin: '『悶絶少年 其の伍』SM倶楽部',
+      text: 'KBTIT 对分他啤酒的虐待叔叔道谢时的「ありがとうございます」。网络上衍生出句尾加「ナス」的「ありがとナス！」，中文圈再本土化为“谢谢茄子！”。'
+    },
+    'ヌッ！': {
+      origin: '『BABYLON STAGE 27 誘惑のラビリンス』第三章「空手部・性的里技」',
+      text: '先輩被 MUR 碰到时发出的短促声音，后来常被当作突然出现、突进时的拟声词。'
+    },
+    'ファ！？': {
+      origin: '『BABYLON STAGE 34 真夏の夜の淫夢 ～the IMP～』第四章「昏睡レイプ！野獣と化した先輩」',
+      text: '第四章最后，先輩说完“打在胸上”却被打到脸上时发出的惊呼。写法有「ファッ！」「ファッ？」等不稳定变体，泛用性后来居上。'
+    },
+    '入って、どうぞ': {
+      origin: '『BABYLON STAGE 34 真夏の夜の淫夢 ～the IMP～』第四章「昏睡レイプ！野獣と化した先輩」',
+      text: '先輩邀请远野进家时的台词。可套作「○○して、どうぞ」，用来催别人行动。'
+    },
+    'お前のこと....': {
+      origin: '『BABYLON STAGE 34 真夏の夜の淫夢 ～the IMP～』第四章「昏睡レイプ！野獣と化した先輩」',
+      text: '远野醒来后，先輩的迫真发言「お前のことが好きだったんだよ！」（我一直都喜欢你啊！）。有人吐槽「好きだった」用了过去式，也可解释为“从以前开始就一直喜欢”。'
+    },
+    'これもうわかんねえな': {
+      origin: '『BABYLON STAGE 34 真夏の夜の淫夢 ～the IMP～』第四章「昏睡レイプ！野獣と化した先輩」',
+      text: '天台晒太阳时，先輩看着自己晒黑的身体说出的台词，主要用于表达困惑。反义说法是「はっきりわかんだね」。'
+    },
+    '野獣先輩の咆哮': {
+      origin: '『BABYLON STAGE 34 真夏の夜の淫夢 ～the IMP～』第四章「昏睡レイプ！野獣と化した先輩」',
+      text: '第四章中先輩的呐喊（ンアッー！），又名「野獣先輩の咆哮」；与「ファッ！？」同属经典悲鸣系素材。'
+    },
+    'で、出ますよ': {
+      origin: '『ザ・フェチ Vol.3 フェチシリーズ初心者編』',
+      text: '先輩在某次拍摄中表达生理反应的台词。情绪低落时，常被改成“眼泪出，出来了哦…”。'
+    }
+  };
+
+  function openDetail(q) {
+    var d = DETAILS[q.jp];
+    if (!d) return;
+    openModal('语录解读 · ' + q.jp,
+      d.text + '\n\n出典：' + d.origin + '\n参考：魔茶国际「【日文wiki翻译】淫梦语录合集」(topic/296)',
+      '关闭', null, '看原帖', function () { openExternal('https://magictea.cc/topic/296'); });
+  }
+
+  function openExternal(url) {
+    if (Bridge && Bridge.openUrl) {
+      try { Bridge.openUrl(url); return; } catch (e) {}
+    }
+    try { window.open(url, '_blank'); } catch (e) {}
+    toast('原帖：' + url);
+  }
+
+  function renderGlossary() {
+    var row = $('#glossaryRow');
+    if (!row) return;
+    row.innerHTML = '';
+    GLOSSARY.forEach(function (g) {
+      var card = document.createElement('div');
+      card.className = 'gloss-card';
+      var word = document.createElement('div');
+      word.className = 'gloss-word';
+      word.textContent = g.word;
+      var body = document.createElement('div');
+      body.className = 'gloss-body';
+      body.textContent = g.body;
+      card.appendChild(word);
+      card.appendChild(body);
+      row.appendChild(card);
+    });
+  }
+
+  function bindQuotes() {
+    var search = $('#quoteSearch');
+    if (search) {
+      search.addEventListener('input', function () {
+        quoteKeyword = search.value || '';
+        renderQuotes();
+      });
+    }
+    $$('#quoteCats .cat').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        quoteFilter = btn.getAttribute('data-cat');
+        $$('#quoteCats .cat').forEach(function (b) { b.classList.toggle('active', b === btn); });
+        renderQuotes();
+        haptic(6);
+      });
+    });
+  }
+
+  /* ============================================================
+   *  Voice library overlay (Beast Voice, 223 clips)
+   * ============================================================ */
+  var voiceLibOpen = false;
+  var voiceLibRendered = false;
+
+  function renderVoiceLib() {
+    var list = $('#vlibList');
+    if (!list) return;
+    list.innerHTML = '';
+    var input = $('#vlibSearch');
+    var kw = ((input && input.value) || '').trim().normalize('NFC').toLowerCase();
+    var items = VOICE_LIB.filter(function (row) {
+      if (!kw) return true;
+      var name = String(row[1] || '').toLowerCase();
+      var code = 'bv' + String(row[0]).padStart(3, '0');
+      return name.indexOf(kw) >= 0 || code.indexOf(kw) >= 0 || String(row[0]) === kw;
+    });
+    var cnt = $('#vlibCount');
+    if (cnt) cnt.textContent = items.length + ' / ' + VOICE_LIB.length + ' 本 · Beast Voice · 台本校对';
+    if (!items.length) {
+      var empty = document.createElement('div');
+      empty.className = 'empty';
+      empty.textContent = '没有找到匹配的音声。';
+      list.appendChild(empty);
+      return;
+    }
+    var frag = document.createDocumentFragment();
+    var lastSec = null;
+    items.forEach(function (row) {
+      var pos = VOICE_POS[row[0]];
+      var sec = voiceSectionAt(pos);
+      var secTitle = sec ? sec.title : '';
+      if (secTitle && secTitle !== lastSec) {
+        var sh = document.createElement('div');
+        sh.className = 'v-section';
+        sh.textContent = secTitle;
+        frag.appendChild(sh);
+        lastSec = secTitle;
+      }
+      var idx = row[0];
+      var code = 'bv' + String(idx).padStart(3, '0');
+      var div = document.createElement('div');
+      div.className = 'vrow';
+      div.setAttribute('data-index', String(idx));
+      var no = document.createElement('div');
+      no.className = 'v-idx';
+      no.textContent = String(idx).padStart(3, '0');
+      var meta = document.createElement('div');
+      meta.className = 'v-meta';
+      var nm = document.createElement('div');
+      nm.className = 'v-name';
+      nm.textContent = row[1];
+      var sub = document.createElement('div');
+      sub.className = 'v-sub';
+      sub.textContent = Number(row[2]).toFixed(1) + ' 秒 · ' + code + '.ogg';
+      meta.appendChild(nm);
+      meta.appendChild(sub);
+      var play = document.createElement('div');
+      play.className = 'v-play';
+      play.textContent = 'PLAY';
+      div.appendChild(no);
+      div.appendChild(meta);
+      div.appendChild(play);
+      div.addEventListener('click', function () {
+        if (playVoiceFile('beast/' + code + '.ogg')) {
+          $$('.vrow.active').forEach(function (x) { x.classList.remove('active'); });
+          div.classList.add('active');
+        }
+      });
+      frag.appendChild(div);
+    });
+    list.appendChild(frag);
+    list.scrollTop = 0;
+  }
+
+  function openVoiceLib() {
+    var el = $('#voiceLib');
+    if (!el) return;
+    voiceLibOpen = true;
+    el.classList.add('show');
+    el.setAttribute('aria-hidden', 'false');
+    if (!voiceLibRendered) {
+      voiceLibRendered = true;
+      renderVoiceLib();
+    }
+    haptic(8);
+  }
+
+  function closeVoiceLib() {
+    var el = $('#voiceLib');
+    if (!el) return;
+    voiceLibOpen = false;
+    el.classList.remove('show');
+    el.setAttribute('aria-hidden', 'true');
+    haptic(6);
+  }
+
+  function bindVoiceLibrary() {
+    var open = $('#btnOpenVoiceLib');
+    if (open) open.addEventListener('click', openVoiceLib);
+    var close = $('#btnVlibClose');
+    if (close) close.addEventListener('click', closeVoiceLib);
+    var search = $('#vlibSearch');
+    if (search) search.addEventListener('input', renderVoiceLib);
+  }
+
+  /* ============================================================
+   *  Music view
+   * ============================================================ */
+  var audio = new Audio();
+  audio.preload = 'metadata';
+
+  var tracks = [];
+  var current = -1;
+  var loopMode = 'all';
+  var LOOP_ORDER = ['all', 'one', 'order', 'shuffle'];
+  var LOOP_LABEL = { all: '列表', one: '单曲', order: '顺序', shuffle: '随机' };
+  var seekDragging = false;
+
+  function fmtTime(sec) {
+    if (!isFinite(sec) || sec < 0) return '--:--';
+    sec = Math.floor(sec + 0.0001);
+    var m = Math.floor(sec / 60);
+    var s = sec % 60;
+    return m + ':' + (s < 10 ? '0' : '') + s;
+  }
+
+  function encodeWav(buffer) {
+    var data = buffer.getChannelData(0);
+    var len = data.length;
+    var ab = new ArrayBuffer(44 + len * 2);
+    var view = new DataView(ab);
+    function str(off, s) {
+      for (var i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i));
+    }
+    str(0, 'RIFF');
+    view.setUint32(4, 36 + len * 2, true);
+    str(8, 'WAVE');
+    str(12, 'fmt ');
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true);
+    view.setUint32(24, buffer.sampleRate, true);
+    view.setUint32(28, buffer.sampleRate * 2, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    str(36, 'data');
+    view.setUint32(40, len * 2, true);
+    var off = 44;
+    for (var i = 0; i < len; i++) {
+      var s = data[i];
+      if (s > 1) s = 1; else if (s < -1) s = -1;
+      view.setInt16(off, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+      off += 2;
+    }
+    return ab;
+  }
+
+  function synthBuiltin() {
+    var OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    if (!OAC) return Promise.reject(new Error('OfflineAudioContext unavailable'));
+
+    var sr = 44100;
+    var bpm = 132;
+    var beat = 60 / bpm;
+    var bars = 8;
+    var totalBeats = bars * 4;
+    var dur = totalBeats * beat;
+    var ctx = new OAC(1, Math.ceil(sr * dur), sr);
+
+    var master = ctx.createGain();
+    master.gain.value = 0.72;
+    master.connect(ctx.destination);
+
+    var bassFilter = ctx.createBiquadFilter();
+    bassFilter.type = 'lowpass';
+    bassFilter.frequency.value = 540;
+    bassFilter.Q.value = 4;
+    bassFilter.connect(master);
+
+    var leadBus = ctx.createGain();
+    leadBus.gain.value = 1;
+    leadBus.connect(master);
+
+    function midi(n) { return 440 * Math.pow(2, (n - 69) / 12); }
+
+    function kick(t) {
+      var o = ctx.createOscillator();
+      var g = ctx.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(150, t);
+      o.frequency.exponentialRampToValueAtTime(46, t + 0.12);
+      g.gain.setValueAtTime(0.9, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+      o.connect(g);
+      g.connect(master);
+      o.start(t);
+      o.stop(t + 0.24);
+    }
+
+    function noiseBurst(t, length, gain, hpFreq) {
+      var n = Math.max(1, Math.floor(sr * length));
+      var buf = ctx.createBuffer(1, n, sr);
+      var d = buf.getChannelData(0);
+      for (var i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+      var src = ctx.createBufferSource();
+      src.buffer = buf;
+      var hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = hpFreq || 3000;
+      var g = ctx.createGain();
+      g.gain.setValueAtTime(gain, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + length);
+      src.connect(hp);
+      hp.connect(g);
+      g.connect(master);
+      src.start(t);
+    }
+
+    function tone(type, freq, t, length, gain, dest) {
+      var o = ctx.createOscillator();
+      var g = ctx.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(gain, t + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + length);
+      o.connect(g);
+      g.connect(dest);
+      o.start(t);
+      o.stop(t + length + 0.02);
+    }
+
+    function snare(t) {
+      noiseBurst(t, 0.13, 0.28, 1400);
+      tone('triangle', 190, t, 0.07, 0.14, master);
+    }
+
+    var bassLine = [33, 33, 36, 33, 40, 33, 38, 33];
+    var leadLine = [69, 72, 76, 81, 79, 76, 72, 76, 69, 72, 76, 81, 83, 81, 79, 76];
+
+    for (var b = 0; b < totalBeats; b++) {
+      var t = b * beat;
+      kick(t);
+      if (b % 4 === 1 || b % 4 === 3) snare(t);
+      noiseBurst(t + beat * 0.5, 0.035, 0.055, 7000);
+      if (b % 4 === 3) noiseBurst(t + beat * 0.25, 0.025, 0.03, 8000);
+      tone('sawtooth', midi(bassLine[b % 8]), t, beat * 0.46, 0.15, bassFilter);
+    }
+    for (var bar = 0; bar < bars; bar++) {
+      if (bar % 2 === 0) continue;
+      for (var i = 0; i < 16; i++) {
+        var lt = bar * 4 * beat + i * (beat / 4);
+        tone('square', midi(leadLine[i]), lt, beat * 0.2, 0.045, leadBus);
+      }
+    }
+    noiseBurst(0, 0.7, 0.12, 2200);
+
+    return ctx.startRendering().then(function (buffer) {
+      var wav = encodeWav(buffer);
+      var url = URL.createObjectURL(new Blob([wav], { type: 'audio/wav' }));
+      return { url: url, duration: buffer.duration };
+    });
+  }
+
+  function renderPlayerEmpty() {
+    $('#npTitle').textContent = '曲を追加してください';
+    $('#npArtist').textContent = 'YJSP MUSIC';
+    $('#npDur').textContent = '--:--';
+    $('#npFmt').textContent = '--';
+    $('#npSrc').textContent = '内置合成';
+    $('#curTime').textContent = '0:00';
+    $('#totTime').textContent = '--:--';
+    var seek = $('#seek');
+    seek.max = 100;
+    seek.value = 0;
+    seek.disabled = true;
+    fillRange(seek, 0);
+    $('#btnPlay').classList.remove('playing');
+  }
+
+  function updatePlayIcon() {
+    var btn = $('#btnPlay');
+    if (!btn) return;
+    btn.classList.toggle('playing', !audio.paused && current >= 0);
+  }
+
+  function renderPlaylist() {
+    var list = $('#playlist');
+    if (!list) return;
+    list.innerHTML = '';
+    var count = $('#trackCount');
+    if (count) count.textContent = tracks.length + ' 曲';
+    if (!tracks.length) {
+      var empty = document.createElement('div');
+      empty.className = 'empty';
+      empty.textContent = 'プレイリストは空です。右上のボタンから音楽を追加してください。';
+      list.appendChild(empty);
+      return;
+    }
+    tracks.forEach(function (t, i) {
+      var row = document.createElement('div');
+      row.className = 'track' + (i === current ? ' active' : '');
+
+      var idx = document.createElement('div');
+      idx.className = 'idx';
+      idx.textContent = i === current ? 'ON' : String(i + 1).padStart(2, '0');
+
+      var meta = document.createElement('div');
+      meta.className = 'meta';
+      var title = document.createElement('div');
+      title.className = 't-title';
+      title.textContent = t.title;
+      var artist = document.createElement('div');
+      artist.className = 't-artist';
+      artist.textContent = t.artist + (t.album ? ' · ' + t.album : '');
+      meta.appendChild(title);
+      meta.appendChild(artist);
+
+      var dur = document.createElement('div');
+      dur.className = 'dur';
+      dur.textContent = fmtTime(t.duration);
+
+      row.appendChild(idx);
+      row.appendChild(meta);
+      row.appendChild(dur);
+
+      if (!t.builtin) {
+        var rm = document.createElement('button');
+        rm.className = 'rm';
+        rm.type = 'button';
+        rm.setAttribute('aria-label', '移除');
+        rm.textContent = '×';
+        rm.addEventListener('click', function (ev) {
+          ev.stopPropagation();
+          removeTrack(i);
+        });
+        row.appendChild(rm);
+      }
+      row.addEventListener('click', function () { playTrack(i); });
+      list.appendChild(row);
+    });
+  }
+
+  function loadTrack(i, shouldPlay) {
+    if (i < 0 || i >= tracks.length) return;
+    current = i;
+    var t = tracks[i];
+    try { audio.src = t.url; } catch (e) {}
+
+    $('#npTitle').textContent = t.title;
+    $('#npArtist').textContent = t.artist;
+    $('#npDur').textContent = t.duration > 0 ? fmtTime(t.duration) : '--:--';
+    $('#npFmt').textContent = t.fmt || 'AUDIO';
+    $('#npSrc').textContent = t.src || '本地文件';
+    $('#curTime').textContent = '0:00';
+    $('#totTime').textContent = t.duration > 0 ? fmtTime(t.duration) : '--:--';
+
+    var seek = $('#seek');
+    seek.disabled = false;
+    seek.max = t.duration && isFinite(t.duration) ? t.duration : 100;
+    seek.value = 0;
+    fillRange(seek, 0);
+
+    renderPlaylist();
+    if (shouldPlay) playAudio();
+    updatePlayIcon();
+  }
+
+  function playAudio() {
+    if (current < 0) return;
+    var p = null;
+    try { p = audio.play(); } catch (e) { p = null; }
+    if (p && p.catch) {
+      p.catch(function () {
+        toast('这个音源暂时不能播放');
+        updatePlayIcon();
+      });
+    }
+    setTimeout(updatePlayIcon, 30);
+  }
+
+  function playTrack(i) {
+    if (i < 0 || i >= tracks.length) return;
+    loadTrack(i, true);
+    haptic(10);
+  }
+
+  function playNext(auto) {
+    if (!tracks.length) return;
+    if (loopMode === 'shuffle' && tracks.length > 1) {
+      var n, guard = 0;
+      do { n = Math.floor(Math.random() * tracks.length); guard++; } while (n === current && guard < 12);
+      loadTrack(n, true);
+      return;
+    }
+    if (current < tracks.length - 1) {
+      loadTrack(current + 1, true);
+      return;
+    }
+    if (auto && loopMode === 'order') {
+      audio.currentTime = 0;
+      updatePlayIcon();
+      return;
+    }
+    loadTrack(0, true);
+  }
+
+  function playPrev() {
+    if (!tracks.length) return;
+    if (audio.currentTime > 3) {
+      audio.currentTime = 0;
+      return;
+    }
+    loadTrack(current > 0 ? current - 1 : tracks.length - 1, true);
+  }
+
+  function onEnded() {
+    if (!tracks.length) return;
+    if (loopMode === 'one') {
+      try { audio.currentTime = 0; } catch (e) {}
+      playAudio();
+      return;
+    }
+    if (loopMode === 'shuffle' && tracks.length > 1) {
+      var n, guard = 0;
+      do { n = Math.floor(Math.random() * tracks.length); guard++; } while (n === current && guard < 12);
+      loadTrack(n, true);
+      return;
+    }
+    if (current < tracks.length - 1) {
+      loadTrack(current + 1, true);
+      return;
+    }
+    if (loopMode === 'all') {
+      loadTrack(0, true);
+      return;
+    }
+    audio.currentTime = 0;
+    updatePlayIcon();
+  }
+
+  function jump(delta) {
+    if (current < 0) return;
+    var d = tracks[current].duration || audio.duration || 0;
+    var t = audio.currentTime + delta;
+    if (d && isFinite(d)) t = Math.min(d, t);
+    t = Math.max(0, t);
+    try { audio.currentTime = t; } catch (e) {}
+    haptic(8);
+  }
+
+  function removeTrack(i) {
+    if (i < 0 || i >= tracks.length) return;
+    var t = tracks[i];
+    if (t.builtin) return;
+    var wasCurrent = (i === current);
+    var wasPlaying = wasCurrent && !audio.paused;
+    try { URL.revokeObjectURL(t.url); } catch (e) {}
+    tracks.splice(i, 1);
+
+    if (!tracks.length) {
+      current = -1;
+      audio.pause();
+      try { audio.removeAttribute('src'); audio.load(); } catch (e) {}
+      renderPlayerEmpty();
+      renderPlaylist();
+      return;
+    }
+    if (i < current) current -= 1;
+    if (wasCurrent) {
+      if (current >= tracks.length) current = tracks.length - 1;
+      loadTrack(current, wasPlaying);
+    } else {
+      renderPlaylist();
+    }
+  }
+
+  function addTrack(t, playNow) {
+    tracks.push(t);
+    if (current < 0) {
+      loadTrack(0, false);
+    } else {
+      renderPlaylist();
+    }
+    if (playNow) playTrack(tracks.length - 1);
+  }
+
+  function addPresetTracks() {
+    addTrack({
+      title: 'INMU KING', artist: 'YAJU-MC', album: 'INMU KING (Original)',
+      url: '../audio/inmu-king.mp3', duration: 221.856, fmt: 'MP3', src: '内置音声', builtin: true
+    }, false);
+    addTrack({
+      title: 'YAJU＆U', artist: 'YAJU & U', album: 'YAJU＆U',
+      url: '../audio/yaju-u.mp3', duration: 20.76, fmt: 'MP3', src: '内置音声', builtin: true
+    }, false);
+  }
+
+  function buildBuiltin() {
+    synthBuiltin().then(function (res) {
+      addTrack({
+        title: '810 (IKSG Theme)',
+        artist: 'YJSP Sound Lab',
+        album: '野獣のテーマ',
+        url: res.url,
+        duration: res.duration,
+        fmt: 'WAV',
+        src: '内置合成',
+        builtin: true
+      }, false);
+    }).catch(function (err) {
+      if (window.console && console.log) console.log('builtin synth failed:', err);
+    });
+  }
+
+  function bindMusic() {
+    var seek = $('#seek');
+    var filePicker = $('#filePicker');
+
+    $('#btnPlay').addEventListener('click', function () {
+      if (current < 0) { toast('先に曲を追加してください'); return; }
+      if (audio.paused) playAudio(); else audio.pause();
+      haptic(10);
+    });
+    $('#btnNext').addEventListener('click', function () { playNext(false); haptic(8); });
+    $('#btnPrev').addEventListener('click', function () { playPrev(); haptic(8); });
+    $('#btnMinus30').addEventListener('click', function () { jump(-30); });
+    $('#btnPlus30').addEventListener('click', function () { jump(30); });
+    $('#btnLoop').addEventListener('click', function () {
+      var idx = LOOP_ORDER.indexOf(loopMode);
+      loopMode = LOOP_ORDER[(idx + 1) % LOOP_ORDER.length];
+      $('#loopText').textContent = LOOP_LABEL[loopMode];
+      toast('播放模式：' + LOOP_LABEL[loopMode]);
+      haptic(8);
+    });
+    $('#loopText').textContent = LOOP_LABEL[loopMode];
+
+    seek.addEventListener('input', function () {
+      seekDragging = true;
+      var v = parseFloat(seek.value) || 0;
+      var d = (current >= 0 && tracks[current]) ? tracks[current].duration : 0;
+      $('#curTime').textContent = fmtTime(v);
+      fillRange(seek, d ? (v / d) * 100 : 0);
+    });
+    seek.addEventListener('change', function () {
+      if (current >= 0) {
+        try { audio.currentTime = parseFloat(seek.value) || 0; } catch (e) {}
+      }
+      seekDragging = false;
+    });
+    seek.addEventListener('pointerup', function () { seekDragging = false; });
+    seek.addEventListener('touchend', function () { seekDragging = false; });
+
+    audio.addEventListener('play', updatePlayIcon);
+    audio.addEventListener('pause', updatePlayIcon);
+    audio.addEventListener('ended', onEnded);
+    audio.addEventListener('loadedmetadata', function () {
+      if (current < 0 || !tracks[current]) return;
+      var t = tracks[current];
+      if (isFinite(audio.duration) && audio.duration > 0) {
+        t.duration = audio.duration;
+        $('#npDur').textContent = fmtTime(t.duration);
+        $('#totTime').textContent = fmtTime(t.duration);
+        seek.max = Math.max(1, t.duration);
+        renderPlaylist();
+      }
+      updatePlayIcon();
+    });
+    audio.addEventListener('timeupdate', function () {
+      if (current < 0 || seekDragging) return;
+      var t = tracks[current];
+      var d = (t && t.duration) || audio.duration || 0;
+      if (d && isFinite(d)) {
+        $('#totTime').textContent = fmtTime(d);
+        $('#npDur').textContent = fmtTime(d);
+        seek.max = Math.max(1, d);
+      }
+      var ct = audio.currentTime || 0;
+      seek.value = d ? Math.min(ct, d) : ct;
+      fillRange(seek, d ? (ct / d) * 100 : 0);
+      $('#curTime').textContent = fmtTime(ct);
+    });
+    audio.addEventListener('error', function () {
+      if (current >= 0 && tracks[current] && !tracks[current].builtin) {
+        toast('无法播放这个音频文件');
+      }
+      updatePlayIcon();
+    });
+
+    $('#btnAddMusic').addEventListener('click', function () {
+      if (filePicker) filePicker.click();
+    });
+    if (filePicker) {
+      filePicker.addEventListener('change', function () {
+        var files = Array.prototype.slice.call(filePicker.files || []).slice(0, 80);
+        if (!files.length) return;
+        var firstAdded = tracks.length;
+        files.forEach(function (file) {
+          var url;
+          try { url = URL.createObjectURL(file); } catch (e) { return; }
+          var base = file.name.replace(/\.[^.]+$/, '');
+          var artist = '本地音乐';
+          var title = base;
+          var parts = base.split(/\s+-\s+/);
+          if (parts.length >= 2) {
+            artist = parts[0];
+            title = parts.slice(1).join(' - ');
+          }
+          var t = {
+            title: title,
+            artist: artist,
+            album: '本地音乐',
+            url: url,
+            duration: 0,
+            fmt: ((file.name.split('.').pop() || 'audio') + '').toUpperCase(),
+            src: '本地文件',
+            builtin: false
+          };
+          tracks.push(t);
+          var idx = tracks.length - 1;
+          var probe = new Audio();
+          probe.preload = 'metadata';
+          probe.src = url;
+          t._probe = probe;
+          probe.addEventListener('loadedmetadata', function () {
+            if (isFinite(probe.duration) && probe.duration > 0) {
+              t.duration = probe.duration;
+              if (current === idx) {
+                $('#npDur').textContent = fmtTime(t.duration);
+                $('#totTime').textContent = fmtTime(t.duration);
+                seek.max = Math.max(1, t.duration);
+              }
+              renderPlaylist();
+            }
+            try { delete t._probe; } catch (e) {}
+          }, { once: true });
+          probe.addEventListener('error', function () {
+            try { delete t._probe; } catch (e) {}
+          }, { once: true });
+        });
+        if (trackCountAdded(firstAdded)) {
+          if (current < 0) { current = 0; loadTrack(0, false); }
+          renderPlaylist();
+          playTrack(firstAdded);
+          toast('已添加 ' + (tracks.length - firstAdded) + ' 首；本地音乐仅本次会话保留');
+        }
+        filePicker.value = '';
+      });
+    }
+  }
+
+  function trackCountAdded(firstAdded) {
+    return tracks.length > firstAdded;
+  }
+
+  /* ============================================================
+   *  Voice input (1.9.0) — system SpeechRecognizer or Vosk offline; no TTS
+   * ============================================================ */
+  var voiceListening = false, voiceCbId = '', voiceTarget = '#chatInput', voiceBase = '', voiceSeq = 0, voiceEngineActive = 'system';
+  window.__yjspVoice = function (cbId, kind, text) {
+    if (!voiceListening || cbId !== voiceCbId) return;
+    var input = $(voiceTarget || '#chatInput');
+    if (!input) return;
+    if (kind === 'partial') {
+      input.value = voiceBase + String(text || '');
+    } else if (kind === 'result') {
+      input.value = voiceBase + String(text || '');
+      stopVoiceUI();
+      toast('语音输入完成');
+      try { input.focus(); } catch (e) {}
+    } else if (kind === 'loading') {
+      toast(String(text || '正在准备离线模型…'));
+    } else if (kind === 'ready') {
+      toast('请说话（' + (voiceEngineActive === 'vosk' ? 'Vosk 离线' : '系统') + '）…');
+    } else if (kind === 'error') {
+      toast('语音输入：' + (text || '失败'));
+      stopVoiceUI();
+    } else if (kind === 'end') {
+      if (!input.value || input.value === voiceBase) stopVoiceUI();
+    }
+  };
+  function stopVoiceUI() {
+    voiceListening = false;
+    voiceCbId = '';
+    $$('.mic-btn').forEach(function (b) { b.classList.remove('listening'); });
+  }
+  function startVoiceInput(targetSel) {
+    if (voiceListening) {
+      if (Bridge) {
+        try {
+          if (voiceEngineActive === 'vosk' && Bridge.stopVoskVoiceInput) Bridge.stopVoskVoiceInput();
+          else if (Bridge.stopVoiceInput) Bridge.stopVoiceInput();
+        } catch (e) {}
+      }
+      stopVoiceUI();
+      return;
+    }
+    var eng = settings.voiceEngine === 'vosk' ? 'vosk' : 'system';
+    var fn = Bridge && (eng === 'vosk' ? Bridge.startVoskVoiceInput : Bridge.startVoiceInput);
+    if (typeof fn !== 'function') {
+      toast(eng === 'vosk' ? '当前环境没有 Vosk 语音桥（810 App 内运行）' : '当前环境没有语音输入桥（810 App 内运行）');
+      return;
+    }
+    var input = $(targetSel);
+    if (!input) return;
+    voiceTarget = targetSel;
+    voiceBase = String(input.value || '');
+    voiceCbId = 'v' + (++voiceSeq);
+    voiceListening = true;
+    voiceEngineActive = eng;
+    var btn = $(targetSel === '#cxInput' ? '#btnCxMic' : '#btnChatMic');
+    if (btn) btn.classList.add('listening');
+    try {
+      fn.call(Bridge, settings.voiceLang === 'ja-JP' ? 'ja-JP' : 'zh-CN', voiceCbId);
+      toast(eng === 'vosk' ? 'Vosk 离线：准备模型中…' : '请说话（' + (settings.voiceLang === 'ja-JP' ? '日本語' : '中文') + '）…');
+    } catch (e) {
+      stopVoiceUI();
+      toast('语音输入启动失败：' + e);
+    }
+    haptic(8);
+  }
+  function bindVoiceInput() {
+    var cm = $('#btnChatMic');
+    if (cm) cm.addEventListener('click', function () { startVoiceInput('#chatInput'); });
+    var cxm = $('#btnCxMic');
+    if (cxm) cxm.addEventListener('click', function () { startVoiceInput('#cxInput'); });
+  }
+
+  /* ============================================================
+   *  Rich rendering SDKs (marked / highlight.js / DOMPurify / Mermaid / KaTeX)
+   * ============================================================ */
+  function initRichSdks() {
+    if (window.mermaid) {
+      try { mermaid.initialize({ startOnLoad: false, theme: 'dark', securityLevel: 'strict', fontFamily: 'inherit' }); } catch (e) {}
+    }
+  }
+  function hasMarkdown(t) {
+    return /```|^#{1,6}\s|^\s*[-*+]\s|^\s*\d+\.\s|\*\*|\[[^\]]+\]\([^)]+\)|\$\$|^\|.+\|$/m.test(String(t || ''));
+  }
+  function renderRich(el, text) {
+    var t = String(text == null ? '' : text);
+    if (!el) return;
+    if (!window.marked || !window.DOMPurify || !hasMarkdown(t)) {
+      el.classList.remove('md');
+      el.textContent = t;
+      return;
+    }
+    try {
+      var html = marked.parse(t, { gfm: true, breaks: true, mangle: false, headerIds: false });
+      el.innerHTML = DOMPurify.sanitize(html, { USE_PROFILES: { html: true }, ADD_ATTR: ['target'] });
+      el.classList.add('md');
+      el.querySelectorAll('pre code').forEach(function (code) {
+        if (window.hljs) { try { hljs.highlightElement(code); } catch (e) {} }
+      });
+      var mer = el.querySelectorAll('code.language-mermaid');
+      var mNodes = [];
+      mer.forEach(function (c) {
+        var wrap = c.closest('pre') || c;
+        var div = document.createElement('div');
+        div.className = 'mermaid';
+        div.textContent = c.textContent;
+        wrap.replaceWith(div);
+        mNodes.push(div);
+      });
+      if (mNodes.length && window.mermaid) {
+        try { mermaid.run({ nodes: mNodes, suppressErrors: true }); } catch (e) {}
+      }
+      if (window.renderMathInElement) {
+        try {
+          renderMathInElement(el, {
+            delimiters: [
+              { left: '$$', right: '$$', display: true },
+              { left: '$', right: '$', display: false },
+              { left: '\\(', right: '\\)', display: false },
+              { left: '\\[', right: '\\]', display: true }
+            ],
+            throwOnError: false
+          });
+        } catch (e) {}
+      }
+    } catch (e) {
+      el.classList.remove('md');
+      el.textContent = t;
+    }
+  }
+
+  /* ============================================================
+   *  Gallery & avatar
+   * ============================================================ */
+  var OUTFIT_CN = { casual: '常服', bikini: '比基尼', maid: '女仆', bunny: '兔女郎', kendo: '剑道', homewear: '宅家' };
+  var AVATAR_RE = /^(standee|event)_(casual|bikini|maid|bunny|kendo|homewear)$/;
+  var GALLERY_DATA = {
+    standee: [
+      { id: 'casual', name: '常服 · 第四章配色', sub: '白 T ISLANDERS + 茶棕短裤', img: 'gallery/standee_casual.webp', desc: '白色短袖 T 恤（胸前黑色弧形 ISLANDERS 字样）+ 茶棕色短裤 + 白/棕运动鞋 + 米白挎包；黑色短碎发 + 柠檬黄运动发带；站姿比耶插兜，俏皮元气微笑。' },
+      { id: 'bikini', name: '比基尼 · 湖蓝三点式', sub: '纯色三角杯 + 白细带 + 高跟凉鞋', img: 'gallery/standee_bikini.webp', desc: '湖蓝/天蓝纯色三角杯三点式比基尼（白色细带绕颈与侧系带）；白色细跟凉鞋配湖蓝脚背带与脚踝带；微湿黑色短 bob + 湖蓝发夹（画面左侧/角色右额）；站姿比耶，元气笑。' },
+      { id: 'maid', name: '女仆 · 黑白洛丽塔', sub: '包裹多 + 白色蕾丝大领 + 中跟玛丽珍', img: 'gallery/standee_maid.webp', desc: '黑白洛丽塔女仆装（黑色泡泡长袖、白色蕾丝荷叶边大领、白围裙、过膝黑长裙双层白蕾丝、白过膝袜、黑色中跟玛丽珍）；黑白短发波波头 + 黑白蝴蝶结；元气飒爽站姿提裙。' },
+      { id: 'bunny', name: '兔女郎 · 全黑', sub: '黑亮面礼服 + 黑兔耳 + 黑丝高跟', img: 'gallery/standee_bunny.webp', desc: '全黑兔女郎造型（黑色亮面燕尾短礼服、白领结、黑兔耳、黑色连裤袜、黑色高跟鞋）；侧分黑色微卷短 bob；一手叉腰一手扶兔耳，俏皮微笑。' },
+      { id: 'kendo', name: '剑道 · 场外实训', sub: '户外装备 + 亮橙马甲 + 黄绿帽', img: 'gallery/standee_kendo.webp', desc: '深蓝剑道服与袴 + 亮橙防风马甲、青绿长袖罩衫、黄绿遮阳帽 + 粉头巾、亮黄背包、蓝色水壶、白色护手（深蓝护腕）、足袋 + 白/灰带橙运动鞋；黑色短发；持竹刀站姿。' },
+      { id: 'homewear', name: '宅家 · 毛绒连体衣', sub: '奶油白连帽 + 长拉链 + 鞋衣一体粗跟靴', img: 'gallery/standee_homewear.webp', desc: '奶油白一体式毛茸茸连帽连体衣（长拉链领口到裆部、连体粗跟短靴与衣服一体、只露脸和手、松垮但凸显身材、无内衣）；蓬松微乱黑色短 bob + 呆毛 + 兜帽；站姿一手叉腰一手轻拉兜帽，慵懒微笑。' }
+    ],
+    event: [
+      { id: 'casual', name: '放学路上的偶遇', sub: '傍晚街角 · 中景略低 · 动', img: 'gallery/event_casual.webp', desc: '第四章配色常服（白 T ISLANDERS + 茶棕短裤 + 白/棕运动鞋 + 米白挎包），黑短发 + 柠檬黄运动发带；夕阳街角回头挥手，活力满满。' },
+      { id: 'bikini', name: '盛夏海边的邀约', sub: '从脚端看向头部的低机位 · 半静半动', img: 'gallery/event_bikini.webp', desc: '背对镜头、脚朝镜头俯卧沙滩躺椅，回眸笑看镜头；湖蓝三点式比基尼 + 白/湖蓝高跟凉鞋；海滩、草帽与冷饮。' },
+      { id: 'maid', name: '午后的茶会', sub: '洋馆窗边下午茶 · 元气飒爽', img: 'gallery/event_maid.webp', desc: '黑白洛丽塔女仆装包裹多 + 黑色中跟玛丽珍；笔直站定、一手叉腰一手利落提裙，元气飒爽爽朗笑。' },
+      { id: 'bunny', name: '夜晚的舞台', sub: '仰拍中近景 · 舞台聚光灯与霓虹 · 动', img: 'gallery/event_bunny.webp', desc: '全黑兔女郎礼服 + 白领结、黑兔耳、黑丝高跟鞋；一手扶兔耳一手叉腰的舞台 pose。' },
+      { id: 'kendo', name: '场外实训', sub: '广角略低 · 山林训练场 · 动', img: 'gallery/event_kendo.webp', desc: '深蓝剑道服 + 亮橙马甲/青绿罩衫/黄绿帽粉头巾/背包/水壶/白色护手/户外鞋；挥竹刀，动感广角。' },
+      { id: 'homewear', name: '慵懒的午后', sub: '略俯中近景 · 客厅沙发 · 静', img: 'gallery/event_homewear.webp', desc: '斜倚米色沙发、双腿舒展、连体粗跟靴完整入画；奶油白毛绒连帽连体衣（长拉链领口到裆、只露脸手）；热饮曲奇、杂志与绿植。' }
+    ],
+    avatar: []
+  };
+  ['standee', 'event'].forEach(function (kind) {
+    ['casual', 'bikini', 'maid', 'bunny', 'kendo', 'homewear'].forEach(function (n) {
+      var id = kind + '_' + n;
+      GALLERY_DATA.avatar.push({
+        id: id,
+        name: (kind === 'standee' ? '立绘头像 · ' : '场景头像 · ') + OUTFIT_CN[n],
+        sub: kind === 'standee' ? '透明底 512×512' : '场景底 512×512',
+        img: 'avatars/' + id + '.webp',
+        desc: kind === 'standee'
+          ? '来自现用透明立绘的 512×512 头像（透明底），可用于主页徽章与聊天气泡。'
+          : '来自场景事件卡的 512×512 头像（场景背景），带事件氛围。'
+      });
+    });
+  });
+  var galleryKind = 'standee';
+  var galleryIndex = 0;
+  var galleryViewerOpen = false;
+
+  var OUTFIT_DEFS = {
+    casual: { name: '常服', typeLabel: '日常', desc: '白 T + 茶棕短裤的第四章配色常服，轻松自在', scenes: '街角 / 外出 / 日常', perMin: { mood: 0.15, trust: 0.05 }, switchFx: { mood: 2, trust: 1 }, mods: { mood: 1, desire: 1, trust: 1, possess: 1, energy: 1 } },
+    bikini: { name: '比基尼', typeLabel: '泳装', desc: '湖蓝三点式比基尼，清凉又大胆', scenes: '温泉 / 海边 / 盛夏', perMin: { mood: 0.08, desire: 0.22, possess: 0.05 }, switchFx: { mood: 2, desire: 5, possess: 2 }, mods: { mood: 1.05, desire: 1.2, trust: 1, possess: 1.1, energy: 1 } },
+    maid: { name: '女仆装', typeLabel: '服务', desc: '黑白洛丽塔女仆装，利落又可爱', scenes: '红茶馆 / 茶会 / 用餐', perMin: { mood: 0.1, trust: 0.12, desire: 0.05 }, switchFx: { mood: 3, trust: 3 }, mods: { mood: 1.05, desire: 1, trust: 1.2, possess: 1, energy: 1 } },
+    bunny: { name: '兔女郎', typeLabel: '夜场', desc: '全黑亮面兔女郎礼服，夜场与私密场合', scenes: '夜晚 / Love Hotel / 做爱', perMin: { mood: 0.06, desire: 0.28, possess: 0.1 }, switchFx: { mood: 2, desire: 6, possess: 3 }, mods: { mood: 1, desire: 1.25, trust: 1, possess: 1.15, energy: 1 } },
+    kendo: { name: '剑道服', typeLabel: '运动', desc: '深蓝剑道服与竹刀，飒爽利落', scenes: '健身馆 / 学校 / 神社 / 户外', perMin: { mood: 0.06, trust: 0.06, energy: 0.18 }, switchFx: { mood: 2, trust: 2, energy: 4 }, mods: { mood: 1, desire: 1, trust: 1.05, possess: 1, energy: 0.8 } },
+    homewear: { name: '宅家连体衣', typeLabel: '居家', desc: '奶油白毛绒连帽连体衣，慵懒放松', scenes: '自宅 / 公寓 / 休息', perMin: { mood: 0.18, trust: 0.08, energy: 0.06 }, switchFx: { mood: 3, trust: 2, energy: 2 }, mods: { mood: 1.15, desire: 1, trust: 1.1, possess: 1, energy: 1 } }
+  };
+  var OUTFIT_KIND_LABEL = { standee: '立绘版', event: '场景版' };
+  function outfitPartsOf(id) { var m = /^(standee|event)_([a-z]+)$/.exec(String(id || '')); return m ? { kind: m[1], outfit: m[2] } : null; }
+  function outfitDefOf(id) { var p = outfitPartsOf(id); return p ? (OUTFIT_DEFS[p.outfit] || null) : null; }
+  function outfitFullName(id) { var p = outfitPartsOf(id); if (!p) return '立绘版·常服'; var d = OUTFIT_DEFS[p.outfit]; return (OUTFIT_KIND_LABEL[p.kind] || p.kind) + '·' + (d ? d.name : p.outfit); }
+  function outfitFxFor(id) {
+    var p = outfitPartsOf(id); if (!p) return null;
+    var d = OUTFIT_DEFS[p.outfit]; if (!d) return null;
+    var fx = {};
+    Object.keys(d.switchFx || {}).forEach(function (k) { fx[k] = d.switchFx[k]; });
+    if (p.kind === 'event') Object.keys(fx).forEach(function (k) { if (fx[k] > 0) fx[k] += 1; });
+    return fx;
+  }
+  function outfitMods() {
+    var id = currentAvatarId(), d = outfitDefOf(id), p = outfitPartsOf(id);
+    if (!d || !p || p.outfit === 'casual') return { __active: false, mood: 1, desire: 1, trust: 1, possess: 1, energy: 1 };
+    var m = d.mods || {};
+    return { __active: true, mood: Number(m.mood) || 1, desire: Number(m.desire) || 1, trust: Number(m.trust) || 1, possess: Number(m.possess) || 1, energy: Number(m.energy) || 1 };
+  }
+  function outfitModFor(k) { var m = outfitMods(); return m.__active ? (Number(m[k]) || 1) : 1; }
+  function outfitPassiveText(id) {
+    var d = outfitDefOf(id || currentAvatarId()); if (!d) return '';
+    var pm = d.perMin || {}, parts = [];
+    if (pm.mood) parts.push('心情 +' + pm.mood.toFixed(2) + '/分');
+    if (pm.desire) parts.push('性欲 +' + pm.desire.toFixed(2) + '/分');
+    if (pm.trust) parts.push('信赖 +' + pm.trust.toFixed(2) + '/分');
+    if (pm.possess) parts.push('占有欲 +' + pm.possess.toFixed(2) + '/分');
+    if (pm.energy) parts.push('精力 +' + pm.energy.toFixed(2) + '/分');
+    return parts.join(' · ');
+  }
+  function outfitModsText(id) {
+    var d = outfitDefOf(id || currentAvatarId()); if (!d) return '';
+    var m = d.mods || {}, parts = [];
+    if (m.mood && m.mood !== 1) parts.push('心情 ×' + m.mood.toFixed(2));
+    if (m.desire && m.desire !== 1) parts.push('性欲 ×' + m.desire.toFixed(2));
+    if (m.trust && m.trust !== 1) parts.push('信赖 ×' + m.trust.toFixed(2));
+    if (m.possess && m.possess !== 1) parts.push('占有欲 ×' + m.possess.toFixed(2));
+    if (m.energy && m.energy !== 1) parts.push('精力变化 ×' + m.energy.toFixed(2));
+    return parts.length ? parts.join(' · ') : '无额外行动加成';
+  }
+  function renderOutfitUI() {
+    var id = currentAvatarId(), d = outfitDefOf(id) || OUTFIT_DEFS.casual;
+    var hint = $('#outfitHint');
+    if (hint) {
+      var f = outfitFxFor(id) || {}, names = { mood: '心情', desire: '性欲', trust: '信赖', possess: '占有欲', energy: '精力' }, fp = [];
+      Object.keys(f).forEach(function (k) { fp.push((names[k] || k) + ' +' + f[k]); });
+      hint.textContent = '当前服装：' + outfitFullName(id) + ' — ' + d.desc + ' ｜ 擅长场合：' + d.scenes + ' ｜ 每分钟：' + outfitPassiveText(id) + ' ｜ 行动加成：' + outfitModsText(id) + ' ｜ 换装反应：' + (fp.join(' · ') || '无') + ' ｜ 自动换装：' + (settings.outfitAuto === false ? '关闭' : '开启');
+    }
+    var st = $('#stOutfit');
+    if (st) st.textContent = outfitFullName(id) + ' ｜ ' + d.typeLabel + ' ｜ 每分钟 ' + outfitPassiveText(id) + ' ｜ ' + outfitModsText(id);
+  }
+  function applyOutfitFx(id, opts) {
+    opts = opts || {};
+    if (!stats.outfitFxAt || typeof stats.outfitFxAt !== 'object') stats.outfitFxAt = {};
+    var now = Date.now(), cd = 10 * 60 * 1000;
+    if (!opts.force && stats.outfitFxAt[id] && (now - stats.outfitFxAt[id]) < cd) return { applied: false, cooldown: true };
+    var fx = outfitFxFor(id); if (!fx) return { applied: false };
+    var parts = [];
+    if (fx.mood) { stats.mood = clampState((Number(stats.mood) || 0) + fx.mood); parts.push('心情 +' + fx.mood); }
+    if (fx.desire) { stats.desire = clampDesire((Number(stats.desire) || 0) + fx.desire); parts.push('性欲 +' + fx.desire); }
+    if (fx.trust) { stats.trust = Math.max(0, Math.min(100, (Number(stats.trust) || 0) + fx.trust)); parts.push('信赖 +' + fx.trust); }
+    if (fx.possess) { stats.possess = Math.max(0, Math.min(100, (Number(stats.possess) || 0) + fx.possess)); parts.push('占有欲 +' + fx.possess); }
+    if (fx.energy) { stats.energy = Math.max(0, Math.min(100, (Number(stats.energy) || 0) + fx.energy)); parts.push('精力 +' + fx.energy); }
+    stats.outfitFxAt[id] = now;
+    var p = outfitPartsOf(id);
+    stats.lastOutfit = { id: id, name: outfitFullName(id), outfit: p ? p.outfit : '', kind: p ? p.kind : '', fx: fx, parts: parts, at: now, source: opts.source || '换装' };
+    save(LS.stats, stats);
+    return { applied: true, parts: parts, fx: fx };
+  }
+  function changeAvatar(id, opts) {
+    opts = opts || {};
+    if (!AVATAR_RE.test(id || '')) return false;
+    var prev = currentAvatarId();
+    if (prev === id && !opts.force) return false;
+    settings.avatar = id;
+    save(LS.set, settings);
+    var fxRes = null;
+    if (opts.fx !== false) fxRes = applyOutfitFx(id, opts);
+    else {
+      var pp = outfitPartsOf(id);
+      stats.lastOutfit = { id: id, name: outfitFullName(id), outfit: pp ? pp.outfit : '', kind: pp ? pp.kind : '', fx: null, parts: ['自动换装'], at: Date.now(), source: opts.source || '自动换装' };
+      save(LS.stats, stats);
+    }
+    addLog('OUTFIT', '先辈换装：' + outfitFullName(prev) + ' → ' + outfitFullName(id) + '（' + (opts.source || '换装') + '）' + (fxRes && fxRes.applied ? ' · ' + fxRes.parts.join(' · ') : ''));
+    try { applyAvatarUI(); } catch (e) {}
+    try { renderChat(); } catch (e) {}
+    if (currentTab === 'gallery') { try { renderGallery(); } catch (e) {} }
+    if (galleryViewerOpen) { try { updateGalleryViewerAvatarBtn(); } catch (e) {} }
+    try { refreshStats(); } catch (e) {}
+    try { haptic(10); } catch (e) {}
+    if (opts.toast !== false) toast((opts.auto ? '先輩换上了：' : '已设为先輩头像：') + outfitFullName(id));
+    return true;
+  }
+  function setOutfitAuto(on) {
+    settings.outfitAuto = !!on;
+    save(LS.set, settings);
+    var sw = $('#swOutfitAuto'); if (sw) sw.checked = !!on;
+    renderOutfitUI();
+    addLog('OUTFIT', '自动换装：' + (on ? '开启' : '关闭'));
+    if (on) { try { maybeAutoOutfit('自动换装开启'); } catch (e) {} }
+    return !!on;
+  }
+  function autoOutfitForContext() {
+    if (!localMap) return null;
+    var cur = mapCurrent(); var type = cur ? (cur.type || 'default') : 'default';
+    var act = stats.activity || '';
+    var sexOn = !!(stats.sex && stats.sex.active);
+    var w = weatherFor();
+    var dating = !!(stats.date && stats.date.active);
+    var outfit = 'casual', kind = 'standee';
+    if (sexOn || type === 'lovehotel') { outfit = 'bunny'; kind = 'event'; }
+    else if (type === 'onsen' || /泡温泉/.test(act)) { outfit = 'bikini'; kind = 'event'; }
+    else if (type === 'gym' || type === 'school' || type === 'shrine' || /健身/.test(act)) { outfit = 'kendo'; kind = 'event'; }
+    else if (type === 'home' || type === 'apartment' || type === 'restroom') {
+      outfit = /0721/.test(act) ? 'bunny' : 'homewear';
+      kind = (/0721/.test(act) || (dating && type !== 'home')) ? 'event' : 'standee';
+    }
+    else if (type === 'cafe') { outfit = 'maid'; kind = 'event'; }
+    else if (type === 'park' || type === 'street' || type === 'arcade' || type === 'station' || type === 'shop' || type === 'ramen' || type === 'bookstore' || type === 'river' || type === 'alley' || type === 'vending') {
+      outfit = 'casual'; kind = 'event';
+      var outdoor = (type === 'park' || type === 'street' || type === 'river' || type === 'alley' || type === 'vending');
+      if (outdoor && w.id === 'heat') outfit = 'bikini';
+      if (outdoor && (w.id === 'snow' || w.id === 'cold' || w.id === 'wind')) outfit = 'kendo';
+    } else { outfit = 'casual'; kind = dating ? 'event' : 'standee'; }
+    if (dating && kind === 'standee') kind = 'event';
+    return kind + '_' + outfit;
+  }
+  function maybeAutoOutfit(reason) {
+    if (settings.outfitAuto === false) return false;
+    var target = autoOutfitForContext();
+    if (!target) return false;
+    if (currentAvatarId() === target) return false;
+    return changeAvatar(target, { source: '场合·' + (reason || '变化'), auto: true, fx: false });
+  }
+  function currentAvatarId() {
+    var id = settings.avatar;
+    return AVATAR_RE.test(id || '') ? id : DEFAULT_SETTINGS.avatar;
+  }
+  function avatarFile(id) { return 'avatars/' + id + '.webp'; }
+  function applyAvatarUI() {
+    var src = avatarFile(currentAvatarId());
+    var hi = $('#homeAvatarImg');
+    if (hi) { hi.src = src; hi.style.display = ''; }
+    var sp = $('#setAvatarPreview');
+    if (sp) sp.src = src;
+    try { renderOutfitUI(); } catch (e) {}
+  }
+  function setAvatar(id) {
+    if (!AVATAR_RE.test(id || '')) return;
+    changeAvatar(id, { source: '手动换装' });
+  }
+  function updateGalleryViewerAvatarBtn() {
+    var btn = $('#gvAvatarBtn');
+    if (!btn) return;
+    if (galleryKind !== 'avatar') { btn.style.display = 'none'; return; }
+    var item = GALLERY_DATA.avatar[galleryIndex];
+    btn.style.display = '';
+    btn.textContent = (item && settings.avatar === item.id) ? '已设为头像' : '设为先辈头像';
+  }
+  function renderGallery() {
+    var grid = $('#galleryGrid');
+    if (!grid) return;
+    $$('#gallerySeg .seg-btn').forEach(function (b) {
+      b.classList.toggle('active', b.getAttribute('data-kind') === galleryKind);
+    });
+    var list = GALLERY_DATA[galleryKind] || [];
+    grid.innerHTML = '';
+    var count = $('#galleryCount');
+    if (count) count.textContent = list.length + ' / ' + list.length;
+    list.forEach(function (item, idx) {
+      var card = document.createElement('div');
+      card.className = 'g-card' + (galleryKind === 'avatar' && settings.avatar === item.id ? ' selected' : '');
+      card.setAttribute('data-id', item.id);
+      var th = document.createElement('div');
+      th.className = 'g-thumb ' + (galleryKind === 'standee' ? 'standee' : galleryKind === 'event' ? 'event' : 'avatar');
+      var img = document.createElement('img');
+      img.src = item.img;
+      img.alt = item.name;
+      th.appendChild(img);
+      card.appendChild(th);
+      var nm = document.createElement('div');
+      nm.className = 'g-name';
+      nm.textContent = item.name;
+      card.appendChild(nm);
+      var sb = document.createElement('div');
+      sb.className = 'g-sub';
+      sb.textContent = item.sub;
+      card.appendChild(sb);
+      if (galleryKind === 'avatar') {
+        var acts = document.createElement('div');
+        acts.className = 'g-actions';
+        var badge = document.createElement('span');
+        badge.className = 'g-badge';
+        var isCur = settings.avatar === item.id;
+        badge.textContent = isCur ? '当前使用' : '';
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'btn small' + (isCur ? ' y' : '');
+        b.textContent = isCur ? '当前头像' : '设为头像';
+        b.addEventListener('click', function (ev) {
+          ev.stopPropagation();
+          setAvatar(item.id);
+        });
+        acts.appendChild(badge);
+        acts.appendChild(b);
+        card.appendChild(acts);
+      }
+      card.addEventListener('click', function () { openGalleryViewer(galleryKind, idx); });
+      grid.appendChild(card);
+    });
+  }
+  function openGalleryViewer(kind, idx) {
+    var list = GALLERY_DATA[kind] || [];
+    if (!list.length) return;
+    galleryKind = kind;
+    galleryIndex = ((idx % list.length) + list.length) % list.length;
+    var item = list[galleryIndex];
+    galleryViewerOpen = true;
+    var v = $('#galleryViewer');
+    if (!v) return;
+    v.classList.add('show');
+    v.setAttribute('aria-hidden', 'false');
+    var img = $('#gvImage');
+    var fb = $('#gvFallback');
+    if (img) {
+      img.classList.remove('show');
+      img.onload = function () { img.classList.add('show'); if (fb) fb.style.display = 'none'; };
+      img.onerror = function () { if (fb) fb.style.display = 'block'; };
+      img.src = item.img;
+    }
+    if (fb) { fb.style.display = 'block'; }
+    var title = $('#gvTitle'); if (title) title.textContent = item.name;
+    var sub = $('#gvSub');
+    if (sub) sub.textContent = (kind === 'standee' ? '透明立绘' : kind === 'event' ? '场景事件卡' : '头像备选 · 512×512') + ' · ' + (galleryIndex + 1) + ' / ' + list.length;
+    var desc = $('#gvDesc'); if (desc) desc.textContent = item.desc || '';
+    updateGalleryViewerAvatarBtn();
+    haptic(6);
+  }
+  function closeGalleryViewer() {
+    var v = $('#galleryViewer');
+    if (v) { v.classList.remove('show'); v.setAttribute('aria-hidden', 'true'); }
+    galleryViewerOpen = false;
+  }
+  function bindGallery() {
+    $$('#gallerySeg .seg-btn').forEach(function (b) {
+      b.addEventListener('click', function () {
+        galleryKind = b.getAttribute('data-kind') || 'standee';
+        renderGallery();
+        haptic(8);
+      });
+    });
+    var close = $('#gvClose'); if (close) close.addEventListener('click', closeGalleryViewer);
+    var prev = $('#gvPrev'); if (prev) prev.addEventListener('click', function () { openGalleryViewer(galleryKind, galleryIndex - 1); });
+    var next = $('#gvNext'); if (next) next.addEventListener('click', function () { openGalleryViewer(galleryKind, galleryIndex + 1); });
+    var setBtn = $('#gvAvatarBtn');
+    if (setBtn) setBtn.addEventListener('click', function () {
+      var item = (GALLERY_DATA[galleryKind] || [])[galleryIndex];
+      if (item && galleryKind === 'avatar') setAvatar(item.id);
+    });
+    var v = $('#galleryViewer');
+    if (v) v.addEventListener('click', function (ev) {
+      if (ev.target === v || (ev.target && ev.target.classList && ev.target.classList.contains('gv-stage'))) closeGalleryViewer();
+    });
+    var pick = $('#btnPickAvatar');
+    if (pick) pick.addEventListener('click', function () {
+      galleryKind = 'avatar';
+      switchTab('gallery');
+      renderGallery();
+      haptic(8);
+    });
+  }
+
+  /* ============================================================
+   *  Settings
+   * ============================================================ */
+  function applyAiCache() {
+    if (!AI_CACHE || !AI_CACHE.key) return;
+    if (settings.aiCacheVersion === AI_CACHE.version) {
+      var cacheBase = aiNormBase(AI_CACHE.base || '');
+      var curBase = aiNormBase(settings.aiBase || '');
+      if (!aiNormKey(settings.aiKey || '') && (!curBase || curBase === cacheBase)) {
+        settings.aiKey = aiNormKey(AI_CACHE.key);
+        if (!settings.aiBase) settings.aiBase = cacheBase;
+        if (!settings.aiModel) settings.aiModel = AI_CACHE.model;
+        save(LS.set, settings);
+        addLog('MODEL', '内置 API Key 为空：已恢复缓存内置 Key');
+      }
+      return;
+    }
+    settings.aiKey = AI_CACHE.key;
+    if (AI_CACHE.base) settings.aiBase = AI_CACHE.base;
+    if (AI_CACHE.model) settings.aiModel = AI_CACHE.model;
+    settings.aiEnabled = true;
+    settings.aiCacheVersion = AI_CACHE.version;
+    if (!Array.isArray(settings.providers)) settings.providers = [];
+    var cacheProv = { id: 'bailian-cache', name: 'Bailian 缓存', base: settings.aiBase || DEFAULT_SETTINGS.aiBase, key: settings.aiKey || '', model: settings.aiModel || DEFAULT_SETTINGS.aiModel };
+    var found = -1;
+    settings.providers.forEach(function (p, i) { if (p && p.id === cacheProv.id) found = i; });
+    if (found >= 0) settings.providers[found] = cacheProv; else settings.providers.unshift(cacheProv);
+    settings.providers = settings.providers.filter(function (p) { return p && (p.id !== 'default' || (p.key || '').trim()); });
+    if (!settings.providers.length) settings.providers = [cacheProv];
+    settings.providerActive = cacheProv.id;
+    save(LS.set, settings);
+  }
+
+  function applySettings() {
+    document.body.classList.toggle('calm', !settings.motion);
+    if (!/^(standee|event)_(casual|bikini|maid|bunny|kendo|homewear)$/.test(settings.avatar || '')) {
+      settings.avatar = DEFAULT_SETTINGS.avatar;
+    }
+    if (settings.persona !== 'senpai' && settings.persona !== 'genki' && settings.persona !== 'cool') settings.persona = 'senpai';
+    if (settings.voiceLang !== 'ja-JP' && settings.voiceLang !== 'zh-CN') settings.voiceLang = 'zh-CN';
+    if (settings.voiceEngine !== 'system' && settings.voiceEngine !== 'vosk') settings.voiceEngine = 'system';
+    if (typeof settings.mmkRules !== 'boolean') settings.mmkRules = true;
+    if (!Array.isArray(settings.cards)) settings.cards = [];
+    settings.cards = settings.cards.filter(function (c) { return c && typeof c === 'object' && c.id && c.id !== 'senpai' && c.name; });
+    if (!settings.activeCard) settings.activeCard = 'senpai';
+    if (!allCards().some(function (c) { return c.id === settings.activeCard; })) settings.activeCard = 'senpai';
+    if (typeof settings.userName !== 'string') settings.userName = '';
+    if (typeof settings.userPersona !== 'string') settings.userPersona = '';
+    if (settings.userLang !== 'en' && settings.userLang !== 'ja-JP' && settings.userLang !== 'zh-CN') settings.userLang = 'zh-CN';
+    if (!Array.isArray(settings.lorebook)) settings.lorebook = DEFAULT_LOREBOOK.map(function (e) { return JSON.parse(JSON.stringify(e)); });
+    if (typeof settings.confessed !== 'boolean') settings.confessed = false;
+    if (typeof settings.outfitAuto !== 'boolean') settings.outfitAuto = true;
+    if (settings.trpgCampaign && typeof settings.trpgCampaign !== 'object') settings.trpgCampaign = null;
+    if (!settings.chatPlugins || typeof settings.chatPlugins !== 'object') settings.chatPlugins = { tarot: true, dice: true, trpg: true };
+    if (!Array.isArray(settings.memories)) settings.memories = [];
+    if (!Array.isArray(settings.providers)) settings.providers = [];
+    if (!Array.isArray(settings.schedules)) settings.schedules = [];
+    if (!settings.providers.length) {
+      settings.providers = [{ id: 'default', name: 'Bailian 默认', base: settings.aiBase || DEFAULT_SETTINGS.aiBase, key: settings.aiKey || '', model: settings.aiModel || DEFAULT_SETTINGS.aiModel }];
+      settings.providerActive = 'default';
+    }
+    if (!settings.providerActive || !settings.providers.some(function (p) { return p && p.id === settings.providerActive; })) {
+      settings.providerActive = settings.providers[0].id;
+    }
+  }
+
+  function bindSettings() {
+    var sexOffBtn = $('#btnSexOff'); if (sexOffBtn) sexOffBtn.addEventListener('click', function () { setSexAllowed(false); });
+    var sexOnBtn = $('#btnSexOn'); if (sexOnBtn) sexOnBtn.addEventListener('click', function () {
+      var r = setSexAllowed(true);
+      if (!r.effective) { try { toast('已选择「可以色色~」；成人内容包尚未本地编译，完成首次本地编译后生效'); } catch (e) {} }
+    });
+    var switches = [
+      ['#swVoice', 'voiceLocal'],
+      ['#swVib', 'vibrate'],
+      ['#swNotif', 'notify'],
+      ['#swMotion', 'motion'],
+      ['#swAi', 'aiEnabled'],
+      ['#swOutfitAuto', 'outfitAuto']
+    ];
+    switches.forEach(function (pair) {
+      var el = $(pair[0]);
+      var key = pair[1];
+      if (!el) return;
+      el.checked = !!settings[key];
+      el.addEventListener('change', function () {
+        settings[key] = el.checked;
+        save(LS.set, settings);
+        applySettings();
+        if (key === 'outfitAuto') { try { renderOutfitUI(); } catch (e) {} if (el.checked) { try { maybeAutoOutfit('自动换装开启'); } catch (e) {} } }
+        if (key === 'notify') {
+          if (el.checked) {
+            if (Bridge && Bridge.notifyLine) {
+              Bridge.notifyLine('810 IKSG · 野獣先輩', 'YAJUU IS WATCHING YOU', true);
+            } else {
+              toast('当前环境不能发送系统通知');
+            }
+          } else if (Bridge && Bridge.cancelNotification) {
+            Bridge.cancelNotification();
+          }
+        }
+        if (key === 'aiEnabled' && el.checked && !(settings.aiKey || '').trim()) {
+          toast('AI 对话已开启：记得在下面填入 API Key');
+        }
+        haptic(10);
+      });
+    });
+
+    var aiFields = [
+      ['#inpAiBase', 'aiBase'],
+      ['#inpAiKey', 'aiKey'],
+      ['#inpAiModel', 'aiModel']
+    ];
+    aiFields.forEach(function (pair) {
+      var el = $(pair[0]);
+      var key = pair[1];
+      if (!el) return;
+      el.value = settings[key] || '';
+      el.addEventListener('change', function () {
+        settings[key] = el.value.trim();
+        save(LS.set, settings);
+        haptic(6);
+      });
+    });
+
+    var btnAiTest = $('#btnAiTest');
+    if (btnAiTest) {
+      btnAiTest.addEventListener('click', function () {
+        var st = $('#aiStatus');
+        var base = aiNormBase(($('#inpAiBase') && $('#inpAiBase').value) || '');
+        var key = aiNormKey(($('#inpAiKey') && $('#inpAiKey').value) || '');
+        var model = (($('#inpAiModel') && $('#inpAiModel').value) || '').trim();
+        settings.aiBase = base; settings.aiKey = key; settings.aiModel = model;
+        if (!base || !key || !model) {
+          save(LS.set, settings);
+          st.className = 'ai-status err';
+          st.textContent = '请先填好 API 地址、API Key 和模型（本地模型可留空 Key，请用模型接入页的本地模式）。';
+          return;
+        }
+        if ($('#inpAiBase')) $('#inpAiBase').value = base;
+        if ($('#inpAiKey')) $('#inpAiKey').value = key;
+        save(LS.set, settings);
+        st.className = 'ai-status';
+        st.textContent = '测试中…';
+        haptic(8);
+        var localBase = isLocalBase(base);
+        function run(targetBase, isHttpsRetry) {
+          postJson(targetBase + '/chat/completions', key, {
+            model: model,
+            messages: [{ role: 'user', content: '用一句「やりますねぇ！」回复 ok' }],
+            max_tokens: 64,
+            temperature: 0.7
+          }, function (status, text) {
+            if (status >= 200 && status < 300) {
+              var ok = false, content = '';
+              try {
+                var j = JSON.parse(text);
+                ok = !!(j && (Array.isArray(j.choices) || j.model || j.id));
+                var m = j && j.choices && j.choices[0] && j.choices[0].message;
+                content = aiMessageText(m);
+              } catch (e) { ok = false; }
+              if (!ok) {
+                st.className = 'ai-status err';
+                st.textContent = '连接失败 · 响应不是有效的 OpenAI 兼容格式 · ' + parseAiError(status, text);
+                haptic(20);
+                return;
+              }
+              settings.aiBase = targetBase; settings.aiKey = key; settings.aiModel = model;
+              settings.aiEnabled = true;
+              settings.modelMode = localBase ? 'local' : 'api';
+              settings.modelConnected = true; settings.modelVerifiedAt = Date.now();
+              settings.modelSig = modelSigOf(settings.modelMode, targetBase, key, model);
+              if (!Array.isArray(settings.providers)) settings.providers = [];
+              var existing = settings.providers.filter(function (p) { return p && p.base === targetBase && p.model === model; })[0];
+              if (existing) existing.key = key;
+              else settings.providers.push({ id: 'settings-' + settings.modelMode + '-' + Date.now(), name: settings.modelMode === 'local' ? '本地模型' : 'API', base: targetBase, key: key, model: model });
+              save(LS.set, settings);
+              try { updateModelGateUI(); } catch (e) {}
+              try { renderMgProviders(); } catch (e) {}
+              try { hubSyncUI(); } catch (e) {}
+              st.className = 'ai-status ok';
+              if (content) st.textContent = '连接成功并已接入 · ' + model + ' · ' + content.slice(0, 90) + (isHttpsRetry ? ' · 已改用 HTTPS' : '');
+              else st.textContent = '连接成功并已接入 · ' + model + '（测试只返回了思考内容，聊天时会加大额度并自动回退 ' + aiFallbackModel() + '）' + (isHttpsRetry ? ' · 已改用 HTTPS' : '');
+              haptic(12);
+              addLog('MODEL', '設定测试连接成功并接入：' + settings.modelMode + ' · ' + targetBase + ' · ' + model);
+              return;
+            }
+            var redirect = [301, 302, 303, 307, 308].indexOf(status) >= 0;
+            if (!isHttpsRetry && /^http:\/\//i.test(targetBase) && !localBase && (redirect || status < 0)) {
+              st.textContent = 'HTTP 接入失败，正在改用 HTTPS 重试…';
+              run(targetBase.replace(/^http:/i, 'https:'), true);
+              return;
+            }
+            var reason = status === -2 ? '请求超时' : (status < 0 ? '网络错误：' + parseAiError(status, text) : 'HTTP ' + status + ' · ' + parseAiError(status, text));
+            var hint = aiErrorHint(status);
+            st.className = 'ai-status err';
+            st.textContent = '连接失败 · ' + reason + (hint ? '（' + hint + '）' : '') + ' · 聊天时会自动回退 ' + aiFallbackModel();
+            addLog('MODEL-ERR', '設定测试连接失败：' + targetBase + ' · ' + reason);
+            haptic(20);
+          }, true);
+        }
+        run(base, false);
+      });
+    }
+    var btnAiRestore = $('#btnAiRestore');
+    if (btnAiRestore) btnAiRestore.addEventListener('click', function () {
+      if (!restoreBuiltInApi()) return;
+      var st = $('#aiStatus'); if (st) { st.className = 'ai-status ok'; st.textContent = '已恢复内置 API 配置：' + settings.aiModel + ' @ ' + settings.aiBase + '；点「测试连接」即可验证并接入。'; }
+      toast('已恢复内置 API 配置');
+    });
+
+    var vl = $('#selVoiceLang');
+    if (vl) {
+      vl.value = settings.voiceLang === 'ja-JP' ? 'ja-JP' : 'zh-CN';
+      vl.addEventListener('change', function () {
+        settings.voiceLang = vl.value === 'ja-JP' ? 'ja-JP' : 'zh-CN';
+        save(LS.set, settings);
+        toast('语音输入语言：' + (settings.voiceLang === 'ja-JP' ? '日本語' : '中文'));
+      });
+    }
+    var ve = $('#selVoiceEngine');
+    if (ve) {
+      ve.value = settings.voiceEngine === 'vosk' ? 'vosk' : 'system';
+      ve.addEventListener('change', function () {
+        settings.voiceEngine = ve.value === 'vosk' ? 'vosk' : 'system';
+        save(LS.set, settings);
+        toast('语音识别引擎：' + (settings.voiceEngine === 'vosk' ? 'Vosk 离线' : '系统'));
+      });
+    }
+
+    $('#btnClearChat').addEventListener('click', function () {
+      openModal('清空聊天记录', '先輩との聊天记录会被清空，其他数据不受影响。', '清空', resetChat);
+    });
+    $('#btnResetAll').addEventListener('click', function () {
+      openModal('重置全部数据', '聊天、好感度、草计数和所有設定都会恢复默认，然后重新加载页面。', '重置', function () {
+        try {
+          localStorage.removeItem(LS.set);
+          localStorage.removeItem(LS.chat);
+          localStorage.removeItem(LS.stats);
+        } catch (e) {}
+        location.reload();
+      });
+    });
+    $('#btnShare').addEventListener('click', function () {
+      var text = '810 IKSG · 野獣先輩 主題アプリ — YJSP';
+      if (Bridge && Bridge.shareText) Bridge.shareText(text);
+      else copyText(text);
+    });
+    $('#btnTestNotif').addEventListener('click', function () {
+      var q = randomQuote();
+      if (Bridge && Bridge.notifyLine) {
+        Bridge.notifyLine('810 IKSG · 野獣先輩', '「' + q.jp + '」 — YJSP', false);
+        toast('通知を送りました');
+      } else {
+        toast('当前环境不能发送系统通知');
+      }
+    });
+    $('#btnExit').addEventListener('click', function () {
+      if (Bridge && Bridge.exitApp) Bridge.exitApp();
+      else toast('当前环境不能退出应用');
+    });
+
+    if (Bridge && Bridge.info) {
+      try {
+        var info = JSON.parse(Bridge.info());
+        if (info && info.version) $('#aboutVersion').textContent = info.version;
+        if (info && info.package) $('#aboutPkg').textContent = info.package;
+      } catch (e) {}
+    }
+  }
+
+  /* ============================================================
+   *  Tools: terminal / console / task manager (1.6.0)
+   * ============================================================ */
+  var toolsMode = 'codex';
+  var termCwd = '/';
+  var termHistory = [];
+  var termHistIdx = -1;
+  var shellSeq = 0;
+  var shellWaiters = {};
+  var activeShell = {};
+
+  window.__yjspExec = function (cbId, exitCode, output, timedOut) {
+    var cb = shellWaiters[cbId];
+    if (!cb) return;
+    delete shellWaiters[cbId];
+    delete activeShell[cbId];
+    cb(exitCode, String(output == null ? '' : output), !!timedOut);
+  };
+
+  function shellExec(cmd, cb, cwd) {
+    if (!Bridge || typeof Bridge.execShell !== 'function') {
+      cb(-1, '当前环境没有原生 execShell 桥（需在 810 App 内运行）', false);
+      return;
+    }
+    var useCwd = (typeof cwd === 'string' && cwd) ? cwd : termCwd;
+    var id = 'sh' + (++shellSeq);
+    activeShell[id] = { cmd: cmd, cwd: useCwd, start: Date.now() };
+    shellWaiters[id] = function (code, out, timedOut) { cb(code, out, timedOut); };
+    try {
+      Bridge.execShell(cmd, useCwd, id);
+    } catch (e) {
+      delete shellWaiters[id];
+      delete activeShell[id];
+      cb(-1, 'execShell 调用失败: ' + e, false);
+    }
+  }
+
+  function normPath(base, target) {
+    var p = target.charAt(0) === '/' ? target : (String(base || '/').replace(/\/+$/, '') + '/' + target);
+    var parts = p.split('/');
+    var out = [];
+    parts.forEach(function (seg) {
+      if (!seg || seg === '.') return;
+      if (seg === '..') out.pop();
+      else out.push(seg);
+    });
+    return '/' + out.join('/');
+  }
+
+  function termWrite(text, cls) {
+    var out = $('#termOut');
+    if (!out) return;
+    var line = document.createElement('div');
+    line.className = cls || 'out';
+    line.textContent = String(text == null ? '' : text);
+    out.appendChild(line);
+    out.scrollTop = out.scrollHeight;
+  }
+
+  function termRun(raw) {
+    var cmd = String(raw == null ? '' : raw).trim();
+    if (!cmd) return;
+    termHistory.push(cmd);
+    if (termHistory.length > 60) termHistory.shift();
+    termHistIdx = -1;
+    if (cmd === 'clear' || cmd === 'cls') {
+      var o = $('#termOut'); if (o) o.innerHTML = '';
+      return;
+    }
+    if (cmd === 'help') {
+      termWrite('内建命令：help / clear / pwd / cd <目录> / history / weather [set <天气>|auto]\n其他命令交给 /system/bin/sh（toybox 工具链）：id, uname -a, getprop <键>, ls, cat, df -h, ps -A, date, echo ...\n提示：非 root，以应用 uid 运行；部分路径与进程受 Android 沙箱/系统版本限制。', 'meta');
+      return;
+    }
+    if (cmd === 'weather' || cmd.indexOf('weather ') === 0) {
+      var warg = cmd.slice(7).trim();
+      if (warg.indexOf('set ') === 0) {
+        var wr = setWeatherOverride(warg.slice(4).trim());
+        termWrite(wr.ok ? ('天气已切换为：' + wr.weather.summary + '（覆盖，直到 weather auto）') : wr.error, wr.ok ? 'out' : 'err');
+      } else if (warg === 'auto' || warg === 'reset') {
+        var wr2 = setWeatherOverride('');
+        termWrite('天气恢复自动：' + wr2.weather.summary, 'out');
+      } else {
+        var ww = weatherFor();
+        termWrite('天气：' + ww.summary + '\n季节：' + ww.seasonName + ' · 时段：' + ww.slotLabel + '（' + ww.slot.from + ':00-' + ww.slot.to + ':00）\n' + ww.desc + '\n提示：' + ww.tip + '\n可用：weather set <' + Object.keys(WEATHER_DEFS).join('|') + '> / weather auto', 'out');
+      }
+      return;
+    }
+    if (cmd === 'history') {
+      termWrite(termHistory.map(function (h, i) { return (i + 1) + '  ' + h; }).join('\n'), 'out');
+      return;
+    }
+    if (cmd === 'pwd') { termWrite(termCwd, 'out'); return; }
+    if (cmd === 'cd' || cmd.indexOf('cd ') === 0) {
+      var target = cmd.slice(2).trim() || '/';
+      termCwd = normPath(termCwd, target);
+      var cw = $('#termCwd'); if (cw) cw.textContent = termCwd;
+      termWrite('cwd → ' + termCwd + '（无效目录由原生回退到应用 files 目录）', 'meta');
+      return;
+    }
+    termWrite('$ ' + cmd, 'cmd');
+    addLog('SHELL', '$ ' + cmd + '  · cwd ' + termCwd);
+    shellExec(cmd, function (code, out, timedOut) {
+      if (out) termWrite(out.replace(/\n+$/, ''), 'out');
+      if (timedOut) termWrite('[超时 12s，进程已终止]', 'err');
+      termWrite('[exit ' + code + ']', code === 0 ? 'meta' : 'err');
+      addLog(code === 0 ? 'SHELL' : 'ERROR', 'exit ' + code + (timedOut ? ' (timeout)' : '') + ' · ' + cmd);
+      if (currentTab === 'tools' && toolsMode === 'tasks') renderTasks();
+    });
+  }
+
+  function evalJs(expr) {
+    try {
+      var res;
+      try { res = (new Function('return (' + expr + ');'))(); }
+      catch (e1) { res = (0, eval)(expr); }
+      var str;
+      try { str = typeof res === 'string' ? res : JSON.stringify(res); } catch (e2) { str = String(res); }
+      if (str === undefined) str = 'undefined';
+      addLog('EVAL', expr + ' → ' + str);
+      haptic(6);
+    } catch (err) {
+      addLog('EVAL-ERR', expr + ' → ' + err);
+      haptic(14);
+    }
+  }
+
+  function renderConsole() {
+    var list = $('#consoleList');
+    if (!list) return;
+    list.innerHTML = '';
+    APP_LOGS.slice(-250).forEach(function (l) {
+      var row = document.createElement('div');
+      row.className = 'log-row lvl-' + l.level;
+      var t = document.createElement('span'); t.className = 'lt'; t.textContent = l.time;
+      var lv = document.createElement('span'); lv.className = 'll'; lv.textContent = l.level;
+      var m = document.createElement('span'); m.className = 'lm'; m.textContent = l.msg;
+      row.appendChild(t); row.appendChild(lv); row.appendChild(m);
+      list.appendChild(row);
+    });
+    var c = $('#consoleCount');
+    if (c) c.textContent = String(APP_LOGS.length);
+    list.scrollTop = list.scrollHeight;
+  }
+
+  function fmtBytes(n) {
+    n = Number(n) || 0;
+    if (n >= 1073741824) return (n / 1073741824).toFixed(2) + ' GB';
+    if (n >= 1048576) return (n / 1048576).toFixed(1) + ' MB';
+    if (n >= 1024) return (n / 1024).toFixed(1) + ' KB';
+    return n + ' B';
+  }
+  function fmtDur(ms) {
+    ms = Number(ms) || 0;
+    var s = Math.floor(ms / 1000), m = Math.floor(s / 60), h = Math.floor(m / 60);
+    if (h) return h + 'h' + (m % 60) + 'm';
+    if (m) return m + 'm' + (s % 60) + 's';
+    return s + 's';
+  }
+
+  function renderTasks() {
+    var info = {};
+    try { if (Bridge && typeof Bridge.systemInfo === 'function') info = JSON.parse(Bridge.systemInfo() || '{}'); }
+    catch (e) { info = { error: String(e) }; }
+    var m = $('#taskMetrics');
+    if (m) {
+      m.innerHTML = '';
+      var cards = [
+        ['应用 PID / UID', (info.pid != null ? info.pid : '?') + ' / ' + (info.uid != null ? info.uid : '?')],
+        ['运行时长', fmtDur(info.uptimeMs)],
+        ['本应用内存', info.pssKb ? (Math.round(info.pssKb / 102.4) / 10) + ' MB PSS' : '—'],
+        ['Java 堆', info.heapMax ? fmtBytes((info.heapTotal || 0) - (info.heapFree || 0)) + ' / ' + fmtBytes(info.heapMax) : '—'],
+        ['系统可用内存', info.memAvail ? fmtBytes(info.memAvail) + ' / ' + fmtBytes(info.memTotal) : '—'],
+        ['线程 / CPU', (info.threadCount != null ? info.threadCount : '—') + ' 线程 · ' + (info.cpus || '—') + ' 核'],
+        ['Android / 机型', (info.release || '?') + ' · ' + (info.manufacturer || '') + ' ' + (info.model || '')],
+        ['前台 / 页面', (document.hidden ? '后台' : '前台') + ' · ' + currentTab]
+      ];
+      cards.forEach(function (c) {
+        var d = document.createElement('div'); d.className = 'tm-card';
+        var k = document.createElement('div'); k.className = 'k'; k.textContent = c[0];
+        var v = document.createElement('div'); v.className = 'v'; v.textContent = String(c[1]);
+        d.appendChild(k); d.appendChild(v); m.appendChild(d);
+      });
+    }
+    var list = $('#taskList');
+    if (list) {
+      list.innerHTML = '';
+      var rows = [];
+      var ids = Object.keys(activeShell);
+      if (ids.length) ids.forEach(function (id) {
+        var j = activeShell[id];
+        rows.push(['Shell · ' + id, j.cmd + '  ·  ' + fmtDur(Date.now() - j.start), true]);
+      });
+      else rows.push(['Shell', '无运行中的命令', false]);
+      rows.push(['AI 请求', aiRequestInFlight ? '请求中…' : '空闲', aiRequestInFlight]);
+      rows.push(['野獸邸', cxBusy ? '执行中…' : '空闲', cxBusy]);
+      var schedOn = (settings.schedules || []).filter(function (x) { return x && x.enabled; }).length;
+      rows.push(['定时任务', schedOn + ' 个启用' + (settings.webhook ? ' · Webhook 已配置' : ''), schedOn > 0]);
+      var music = '未播放';
+      try {
+        if (current >= 0 && tracks[current]) {
+          if (audio && !audio.paused) music = '播放中 · ' + tracks[current].title;
+          else if (audio && audio.currentTime > 0) music = '暂停 · ' + tracks[current].title;
+        }
+      } catch (e) {}
+      rows.push(['音楽', music, music.indexOf('播放中') === 0]);
+      rows.push(['画廊预览', galleryViewerOpen ? '打开中' : '关闭', galleryViewerOpen]);
+      rows.push(['常驻轮播', settings.motion ? '运行中（4.6s）' : '已暂停（動效关闭）', !!settings.motion]);
+      rows.push(['日志缓存', APP_LOGS.length + ' 条', false]);
+      if (info.error) rows.push(['systemInfo', '错误：' + info.error, true]);
+      rows.forEach(function (r) {
+        var d = document.createElement('div'); d.className = 'task-row';
+        var k = document.createElement('div'); k.className = 'tk'; k.textContent = r[0];
+        var v = document.createElement('div'); v.className = 'tv' + (r[2] ? ' on' : ''); v.textContent = r[1];
+        d.appendChild(k); d.appendChild(v); list.appendChild(d);
+      });
+    }
+  }
+
+  function fetchProcessList() {
+    var out = $('#procOut');
+    if (!out) return;
+    out.textContent = '读取中…';
+    addLog('TASKS', '读取进程列表 ps -A');
+    shellExec('ps -A', function (code, text, timedOut) {
+      var s = (text || '').trim();
+      if (!s) s = '(无输出)';
+      out.textContent = s + (code === 0 ? '' : '\n[exit ' + code + (timedOut ? ' · timeout' : '') + ']');
+      addLog(code === 0 ? 'TASKS' : 'ERROR', 'ps -A exit ' + code + ' · ' + s.length + ' 字符');
+      if (currentTab === 'tools' && toolsMode === 'tasks') renderTasks();
+    });
+  }
+
+  /* ============================================================
+   *  Local Office viewers (PDF / DOCX / XLSX / PPTX / text) — 2.4.0
+   * ============================================================ */
+  var docPdfDoc = null, docPdfPage = 1;
+  function docSetInfo(msg) { var el = $('#docInfo'); if (el) el.textContent = msg; }
+  function docEsc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function docClear() {
+    docPdfDoc = null; docPdfPage = 1;
+    var v = $('#docViewer'); if (v) v.innerHTML = '';
+    var f = $('#docFile'); if (f) f.value = '';
+    docSetInfo('选择文件开始查看（只读）。');
+  }
+  async function docRenderPdfPage() {
+    if (!docPdfDoc) return;
+    var viewer = $('#docViewer'); if (!viewer) return;
+    var page = await docPdfDoc.getPage(docPdfPage);
+    var w = Math.min(Math.max(280, viewer.clientWidth - 20), 1000);
+    var base = page.getViewport({ scale: 1 });
+    var scale = Math.max(0.4, w / base.width);
+    var viewport = page.getViewport({ scale: scale });
+    var canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.floor(viewport.width));
+    canvas.height = Math.max(1, Math.floor(viewport.height));
+    viewer.innerHTML = '';
+    viewer.appendChild(canvas);
+    var ctx = canvas.getContext('2d');
+    await page.render({ canvasContext: ctx, viewport: viewport }).promise;
+    var nav = document.createElement('div'); nav.className = 'eng-actions'; nav.style.marginTop = '8px';
+    var prev = document.createElement('button'); prev.type = 'button'; prev.className = 'btn small'; prev.textContent = '上一页'; prev.disabled = docPdfPage <= 1;
+    var next = document.createElement('button'); next.type = 'button'; next.className = 'btn small'; next.textContent = '下一页'; next.disabled = docPdfPage >= docPdfDoc.numPages;
+    var pg = document.createElement('span'); pg.className = 'eng-meta'; pg.textContent = docPdfPage + ' / ' + docPdfDoc.numPages;
+    prev.addEventListener('click', function () { if (docPdfPage > 1) { docPdfPage--; docRenderPdfPage(); } });
+    next.addEventListener('click', function () { if (docPdfPage < docPdfDoc.numPages) { docPdfPage++; docRenderPdfPage(); } });
+    nav.appendChild(prev); nav.appendChild(next); nav.appendChild(pg); viewer.appendChild(nav);
+    docSetInfo('PDF · 共 ' + docPdfDoc.numPages + ' 页 · 第 ' + docPdfPage + ' 页（本地 PDF.js 渲染）');
+  }
+  async function handleDocFile(ev) {
+    var f = ev && ev.target && ev.target.files && ev.target.files[0]; if (!f) return;
+    var viewer = $('#docViewer'); if (!viewer) return;
+    var name = f.name || 'document', ext = (name.split('.').pop() || '').toLowerCase();
+    viewer.innerHTML = '';
+    docPdfDoc = null;
+    docSetInfo('正在解析 ' + name + '（' + Math.max(1, Math.round(f.size / 1024)) + ' KB）…');
+    try {
+      if (ext === 'pdf') {
+        if (!window.pdfjsLib) { docSetInfo('PDF.js 尚未加载'); return; }
+        var buf = await f.arrayBuffer();
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs/pdf.worker.min.js';
+        docPdfDoc = await window.pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise;
+        docPdfPage = 1;
+        await docRenderPdfPage();
+        return;
+      }
+      if (ext === 'docx') {
+        if (!window.mammoth) { docSetInfo('Mammoth 尚未加载'); return; }
+        var dbuf = await f.arrayBuffer();
+        var res = await window.mammoth.convertToHtml({ arrayBuffer: dbuf });
+        var dhtml = res.value || '';
+        if (window.DOMPurify) dhtml = window.DOMPurify.sanitize(dhtml);
+        viewer.innerHTML = '<div class="doc-html">' + (dhtml || '<div class="eng-meta">（空文档）</div>') + '</div>';
+        var warn = (res.messages && res.messages.length) ? ' · ' + res.messages.length + ' 条提示' : '';
+        docSetInfo('DOCX · 本地 Mammoth 解析' + warn);
+        return;
+      }
+      if (ext === 'xlsx' || ext === 'xls') {
+        if (!window.XLSX) { docSetInfo('SheetJS 尚未加载'); return; }
+        var xbuf = await f.arrayBuffer();
+        var wb = window.XLSX.read(new Uint8Array(xbuf), { type: 'array', sheetRows: 300 });
+        var out = '';
+        wb.SheetNames.slice(0, 8).forEach(function (n) {
+          var ws = wb.Sheets[n];
+          var tbl = window.XLSX.utils.sheet_to_html(ws, { editable: false });
+          out += '<div class="doc-sheet"><h4>' + docEsc(n) + '</h4>' + tbl + '</div>';
+        });
+        if (window.DOMPurify) out = window.DOMPurify.sanitize(out);
+        viewer.innerHTML = out || '<div class="eng-meta">（空工作簿）</div>';
+        docSetInfo('XLSX · ' + wb.SheetNames.length + ' 个工作表（最多显示 8 个 / 每表 300 行）');
+        return;
+      }
+      if (ext === 'pptx') {
+        if (!window.JSZip) { docSetInfo('JSZip 尚未加载'); return; }
+        var pbuf = await f.arrayBuffer();
+        var zip = await window.JSZip.loadAsync(pbuf);
+        var slides = Object.keys(zip.files).filter(function (p) { return /^ppt\/slides\/slide\d+\.xml$/.test(p); }).sort(function (a, b) {
+          return parseInt(a.replace(/[^0-9]/g, ''), 10) - parseInt(b.replace(/[^0-9]/g, ''), 10);
+        });
+        var html = '';
+        for (var i = 0; i < Math.min(slides.length, 80); i++) {
+          var xml = await zip.files[slides[i]].async('string');
+          var doc = new DOMParser().parseFromString(xml, 'application/xml');
+          var nodes = doc.getElementsByTagName('a:t'), texts = [];
+          for (var j = 0; j < nodes.length; j++) if (nodes[j].textContent) texts.push(nodes[j].textContent);
+          html += '<div class="doc-slide"><h4>Slide ' + (i + 1) + '</h4><div>' + docEsc(texts.join(' ')) + '</div></div>';
+        }
+        viewer.innerHTML = html || '<div class="eng-meta">（未找到幻灯片文本）</div>';
+        docSetInfo('PPTX · ' + slides.length + ' 页（提取文本，最多显示 80 页）');
+        return;
+      }
+      if (['txt', 'md', 'json', 'log', 'csv'].indexOf(ext) >= 0) {
+        var text = await f.text();
+        if (ext === 'json') { try { text = JSON.stringify(JSON.parse(text), null, 2); } catch (e) {} }
+        viewer.innerHTML = '<pre class="doc-pre">' + docEsc(text.slice(0, 200000)) + '</pre>';
+        docSetInfo(ext.toUpperCase() + ' · ' + text.split('\n').length + ' 行 / ' + text.length + ' 字符' + (text.length > 200000 ? '（仅显示前 200k 字符）' : ''));
+        return;
+      }
+      docSetInfo('暂不支持这个格式：.' + ext + '（支持 PDF / DOCX / XLSX / XLS / PPTX / TXT / MD / JSON）');
+    } catch (e) {
+      docSetInfo('解析失败：' + (e && e.message ? e.message : e));
+    }
+  }
+  function bindDocs() {
+    var f = $('#docFile'); if (f) f.addEventListener('change', handleDocFile);
+    var b = $('#btnDocClear'); if (b) b.addEventListener('click', docClear);
+  }
+
+  /* ============================================================
+   *  Melos audio analysis (local Web Audio implementation) — 2.4.0
+   *  Measurements: RMS / peak / spectral centroid / tempo / chroma.
+   *  Interpretation: Krumhansl key profiles + triad chord guesses.
+   * ============================================================ */
+  function melosFFT(re, im) {
+    var n = re.length;
+    for (var i = 1, j = 0; i < n; i++) {
+      var bit = n >> 1;
+      for (; j & bit; bit >>= 1) j ^= bit;
+      j ^= bit;
+      if (i < j) { var tr = re[i]; re[i] = re[j]; re[j] = tr; var ti = im[i]; im[i] = im[j]; im[j] = ti; }
+    }
+    for (var len = 2; len <= n; len <<= 1) {
+      var ang = -2 * Math.PI / len, wr = Math.cos(ang), wi = Math.sin(ang);
+      for (var i2 = 0; i2 < n; i2 += len) {
+        var cr = 1, ci = 0;
+        for (var j2 = 0; j2 < len / 2; j2++) {
+          var u = re[i2 + j2], v = im[i2 + j2];
+          var xr = re[i2 + j2 + len / 2] * cr - im[i2 + j2 + len / 2] * ci;
+          var xi = re[i2 + j2 + len / 2] * ci + im[i2 + j2 + len / 2] * cr;
+          re[i2 + j2] = u + xr; im[i2 + j2] = v + xi;
+          re[i2 + j2 + len / 2] = u - xr; im[i2 + j2 + len / 2] = v - xi;
+          var ncr = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = ncr;
+        }
+      }
+    }
+  }
+  var MELOS_MAJOR = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88];
+  var MELOS_MINOR = [6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17];
+  var MELOS_NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+  function melosKeyEstimate(chroma) {
+    var best = { score: -Infinity, tonic: 0, mode: 'major' };
+    for (var tonic = 0; tonic < 12; tonic++) {
+      for (var mode = 0; mode < 2; mode++) {
+        var prof = mode === 0 ? MELOS_MAJOR : MELOS_MINOR;
+        var num = 0, d1 = 0, d2 = 0;
+        for (var i = 0; i < 12; i++) {
+          var c = chroma[(i + tonic) % 12] || 0;
+          num += c * prof[i]; d1 += c * c; d2 += prof[i] * prof[i];
+        }
+        var corr = (d1 > 0 && d2 > 0) ? num / Math.sqrt(d1 * d2) : -1;
+        if (corr > best.score) best = { score: corr, tonic: tonic, mode: mode === 0 ? 'major' : 'minor' };
+      }
+    }
+    return { name: MELOS_NOTE_NAMES[best.tonic] + (best.mode === 'major' ? ' 大调' : ' 小调'), tonic: best.tonic, mode: best.mode, confidence: Math.max(0, best.score) };
+  }
+  function melosChordGuesses(chroma) {
+    var out = [];
+    for (var r = 0; r < 12; r++) {
+      [['maj', [0, 4, 7]], ['min', [0, 3, 7]]].forEach(function (q) {
+        var tones = 0, others = 0;
+        for (var i = 0; i < 12; i++) {
+          var isTone = q[1].indexOf((i - r + 12) % 12) >= 0;
+          if (isTone) tones += chroma[(i)] || 0; else others += chroma[(i)] || 0;
+        }
+        var score = tones / q[1].length - others / 9 * 0.35;
+        out.push({ name: MELOS_NOTE_NAMES[r] + (q[0] === 'maj' ? '' : 'm'), score: score });
+      });
+    }
+    out.sort(function (a, b) { return b.score - a.score; });
+    return out.slice(0, 3);
+  }
+  async function melosAnalyzeArrayBuffer(ab) {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) throw new Error('浏览器没有 AudioContext');
+    var ac = new AC();
+    var audioBuf;
+    try { audioBuf = await new Promise(function (resolve, reject) { ac.decodeAudioData(ab.slice(0), resolve, reject); }); }
+    finally { try { if (ac.close) ac.close(); } catch (e) {} }
+    var sr = audioBuf.sampleRate, channels = audioBuf.numberOfChannels, total = audioBuf.length;
+    var maxSamples = Math.min(total, Math.floor(sr * 180));
+    var mono = new Float32Array(maxSamples);
+    for (var ch = 0; ch < channels; ch++) {
+      var d = audioBuf.getChannelData(ch);
+      for (var i = 0; i < maxSamples; i++) mono[i] += d[i] / channels;
+    }
+    var peak = 0, sumSq = 0;
+    for (var i2 = 0; i2 < maxSamples; i2++) { var v = mono[i2]; var av = Math.abs(v); if (av > peak) peak = av; sumSq += v * v; }
+    var rms = Math.sqrt(sumSq / Math.max(1, maxSamples));
+    var rmsDb = 20 * Math.log10(Math.max(1e-8, rms));
+    // --- tempo: energy envelope + autocorrelation ---
+    var hop = 512, frame = 1024, env = [];
+    var envFrames = Math.min(Math.floor(maxSamples / hop), Math.floor(sr * 90 / hop));
+    for (var k = 0; k < envFrames; k++) {
+      var s0 = k * hop, e = 0;
+      for (var j = 0; j < frame && s0 + j < maxSamples; j++) e += mono[s0 + j] * mono[s0 + j];
+      env.push(Math.sqrt(e / frame));
+    }
+    var flux = [];
+    for (var q = 1; q < env.length; q++) flux.push(Math.max(0, env[q] - env[q - 1]));
+    var meanFlux = flux.reduce(function (a, b) { return a + b; }, 0) / Math.max(1, flux.length);
+    for (var f2 = 0; f2 < flux.length; f2++) flux[f2] = Math.max(0, flux[f2] - meanFlux * 0.3);
+    var minLag = Math.max(2, Math.round((60 / 200) * sr / hop)); // 200 BPM
+    var maxLag = Math.max(minLag + 2, Math.round((60 / 60) * sr / hop)); // 60 BPM
+    var bestLag = 0, bestAc = -Infinity, acArr = [];
+    for (var lag = minLag; lag <= maxLag; lag++) {
+      var ac = 0;
+      for (var n = lag; n < flux.length; n++) ac += flux[n] * flux[n - lag];
+      acArr[lag] = ac;
+      if (ac > bestAc) { bestAc = ac; bestLag = lag; }
+    }
+    if (bestLag > 0 && acArr[bestLag - 1] !== undefined && acArr[bestLag + 1] !== undefined) {
+      var a0 = acArr[bestLag - 1], b0 = acArr[bestLag], c0 = acArr[bestLag + 1];
+      var denom = (a0 - 2 * b0 + c0);
+      if (Math.abs(denom) > 1e-9) bestLag += 0.5 * (a0 - c0) / denom;
+    }
+    var bpm = bestLag > 0 ? 60 / (bestLag * hop / sr) : 0;
+    if (bpm > 0 && bpm < 75) bpm *= 2;
+    var tempoConf = 0;
+    if (bestLag > 0) {
+      var acAtMin = acArr[minLag] || 0; var acAtMax = acArr[maxLag] || 0;
+      tempoConf = Math.min(1, Math.max(0, (bestAc - Math.max(acAtMin, acAtMax)) / (Math.abs(bestAc) + 1e-9)));
+    }
+    // --- spectral centroid (FFT frames) ---
+    var centroidSum = 0, centroidWeight = 0;
+    var cFrames = Math.min(48, Math.floor(maxSamples / 2048));
+    for (var cf = 0; cf < cFrames; cf++) {
+      var off = Math.floor(cf * Math.max(1, (maxSamples - 2048) / Math.max(1, cFrames - 1)));
+      var re = new Float64Array(1024), im = new Float64Array(1024);
+      for (var z = 0; z < 1024; z++) re[z] = (mono[off + z] || 0) * (0.5 - 0.5 * Math.cos(2 * Math.PI * z / 1023));
+      melosFFT(re, im);
+      var cnum = 0, cden = 0;
+      for (var bi = 1; bi < 512; bi++) {
+        var mag = Math.sqrt(re[bi] * re[bi] + im[bi] * im[bi]);
+        var hz = bi * sr / 1024;
+        cnum += hz * mag; cden += mag;
+      }
+      if (cden > 1e-9) { centroidSum += cnum / cden * cden; centroidWeight += cden; }
+    }
+    var centroid = centroidWeight > 0 ? centroidSum / centroidWeight : 0;
+    // --- chroma via Goertzel (C2..B5) over frames ---
+    var chroma = new Array(12).fill(0);
+    var gFrames = Math.min(24, Math.max(1, Math.floor(maxSamples / 8192)));
+    var winN = Math.min(8192, maxSamples);
+    for (var gf = 0; gf < gFrames; gf++) {
+      var goff = Math.floor(gf * Math.max(1, (maxSamples - winN) / Math.max(1, gFrames - 1)));
+      for (var midi = 36; midi <= 83; midi++) {
+        var freq = 440 * Math.pow(2, (midi - 69) / 12);
+        if (freq >= sr / 2) continue;
+        var w = 2 * Math.PI * freq / sr;
+        var coeff = 2 * Math.cos(w), s1 = 0, s2 = 0;
+        for (var n2 = 0; n2 < winN; n2 += 2) { // decimate by 2 to keep CPU bounded
+          var sample = (mono[goff + n2] || 0) * (0.5 - 0.5 * Math.cos(2 * Math.PI * n2 / winN));
+          var s0 = sample + coeff * s1 - s2; s2 = s1; s1 = s0;
+        }
+        var power = s1 * s1 + s2 * s2 - coeff * s1 * s2;
+        chroma[midi % 12] += Math.max(0, power);
+      }
+    }
+    var maxC = Math.max.apply(null, chroma) || 1;
+    chroma = chroma.map(function (x) { return x / maxC; });
+    var key = melosKeyEstimate(chroma);
+    var chords = melosChordGuesses(chroma);
+    return {
+      name: '', duration: total / sr, sr: sr, channels: channels, peak: peak, rms: rms, rmsDb: rmsDb,
+      bpm: bpm, tempoConfidence: tempoConf, centroid: centroid, chroma: chroma, key: key, chords: chords,
+      analyzedSeconds: maxSamples / sr
+    };
+  }
+  function melosDraw(r, mono) {
+    var cv = $('#melosCanvas'); if (!cv) return;
+    var w = cv.clientWidth || 330, h = 130, dpr = window.devicePixelRatio || 1;
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    var ctx = cv.getContext('2d'); if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = '#fffaf5'; ctx.fillRect(0, 0, w, h);
+    // waveform from decoded buffer if passed via window.__melosMono (small preview)
+    var monoArr = window.__melosPreview || [];
+    if (monoArr && monoArr.length) {
+      var mid = h * 0.36, amp = h * 0.30;
+      ctx.strokeStyle = '#d9825a'; ctx.lineWidth = 1.2; ctx.beginPath();
+      var step = Math.max(1, Math.floor(monoArr.length / w));
+      for (var x = 0; x < w; x++) {
+        var idx = x * step, val = monoArr[idx] || 0;
+        var y = mid - val * amp;
+        if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.strokeStyle = '#ead4c5'; ctx.beginPath(); ctx.moveTo(0, mid); ctx.lineTo(w, mid); ctx.stroke();
+    }
+    // chroma bars bottom half
+    var baseY = h - 16, maxBarH = h * 0.40;
+    var cw = (w - 20) / 12;
+    for (var i = 0; i < 12; i++) {
+      var v = (r.chroma && r.chroma[i]) || 0;
+      var bh = Math.max(2, v * maxBarH);
+      ctx.fillStyle = i === (r.key && r.key.tonic) ? '#c23a70' : '#7aa86b';
+      var bx = 10 + i * cw + 1.5, bw = Math.max(2, cw - 3);
+      ctx.fillRect(bx, baseY - bh, bw, bh);
+      ctx.fillStyle = '#6b4a35'; ctx.font = '8px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      ctx.fillText(MELOS_NOTE_NAMES[i], bx + bw / 2, baseY + 1);
+    }
+    ctx.fillStyle = '#6b4a35'; ctx.font = '10px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+    ctx.fillText('Melos · ' + Math.round(r.bpm) + ' BPM · ' + r.key.name, 8, 6);
+  }
+  function melosReportHtml(r) {
+    var chromaBars = '';
+    for (var i = 0; i < 12; i++) chromaBars += '<i style="height:' + Math.max(4, Math.round((r.chroma[i] || 0) * 40)) + 'px" title="' + MELOS_NOTE_NAMES[i] + '"></i>';
+    var chordTxt = r.chords.map(function (c) { return c.name; }).join(' / ');
+    return '<div><b>时长</b> ' + r.duration.toFixed(2) + ' s</div>' +
+      '<div><b>采样率</b> ' + r.sr + ' Hz · ' + r.channels + ' 声道</div>' +
+      '<div><b>BPM</b> ' + r.bpm.toFixed(1) + '（置信 ' + Math.round(r.tempoConfidence * 100) + '%）</div>' +
+      '<div><b>调性</b> ' + r.key.name + '（相关 ' + r.key.confidence.toFixed(2) + '）</div>' +
+      '<div><b>峰值</b> ' + r.peak.toFixed(3) + ' · <b>RMS</b> ' + r.rmsDb.toFixed(1) + ' dBFS</div>' +
+      '<div><b>频谱重心</b> ' + Math.round(r.centroid) + ' Hz</div>' +
+      '<div><b>和弦猜测</b> ' + chordTxt + '</div>' +
+      '<div><b>分析范围</b> ' + r.analyzedSeconds.toFixed(1) + ' s（最长 180s）</div>' +
+      '<div style="grid-column:1/-1"><b>色度</b><div class="melos-chroma">' + chromaBars + '</div></div>';
+  }
+  function melosSetInfo(msg) { var el = $('#melosInfo'); if (el) el.textContent = msg; }
+  function melosClear() {
+    ['#melosFile'].forEach(function (sel) { var el = $(sel); if (el) el.value = ''; });
+    var rep = $('#melosReport'); if (rep) rep.innerHTML = '';
+    var cv = $('#melosCanvas'); if (cv) { var ctx = cv.getContext('2d'); if (ctx) ctx.clearRect(0, 0, cv.width, cv.height); }
+    window.__melosPreview = [];
+    melosSetInfo('选择音频开始分析。');
+  }
+  async function handleMelosFile(ev) {
+    var f = ev && ev.target && ev.target.files && ev.target.files[0]; if (!f) return;
+    melosSetInfo('正在解码 ' + f.name + '（' + Math.max(1, Math.round(f.size / 1024)) + ' KB）…');
+    var rep = $('#melosReport'); if (rep) rep.innerHTML = '';
+    try {
+      var ab = await f.arrayBuffer();
+      var r = await melosAnalyzeArrayBuffer(ab);
+      r.name = f.name;
+      // small waveform preview from decoded buffer
+      var AC = window.AudioContext || window.webkitAudioContext;
+      var ac = new AC(); var abuf = await new Promise(function (res, rej) { ac.decodeAudioData(ab.slice(0), res, rej); }).catch(function () { return null; });
+      try { if (ac.close) ac.close(); } catch (e) {}
+      var preview = [];
+      if (abuf) {
+        var n = Math.min(abuf.length, 20000), d = abuf.getChannelData(0);
+        for (var i = 0; i < n; i += Math.max(1, Math.floor(n / 2000))) preview.push(d[i]);
+      }
+      window.__melosPreview = preview;
+      melosDraw(r);
+      if (rep) rep.innerHTML = melosReportHtml(r);
+      melosSetInfo('分析完成：' + f.name + ' · ' + r.duration.toFixed(1) + ' s');
+    } catch (e) {
+      melosSetInfo('分析失败：' + (e && e.message ? e.message : e));
+    }
+  }
+  function bindMelos() {
+    var f = $('#melosFile'); if (f) f.addEventListener('change', handleMelosFile);
+    var b = $('#btnMelosClear'); if (b) b.addEventListener('click', melosClear);
+  }
+
+  function renderToolsPanel() {
+    $$('#toolsSeg .seg-btn').forEach(function (b) {
+      b.classList.toggle('active', b.getAttribute('data-tool') === toolsMode);
+    });
+    var panels = { codex: '#toolCodex', terminal: '#toolTerminal', console: '#toolConsole', tasks: '#toolTasks', docs: '#toolDocs', hub: '#toolHub' };
+    Object.keys(panels).forEach(function (k) {
+      var el = $(panels[k]);
+      if (el) el.style.display = k === toolsMode ? '' : 'none';
+    });
+    var sub = $('#toolsSub');
+    if (sub) sub.textContent = toolsMode === 'codex' ? 'WORK' : toolsMode === 'terminal' ? 'SHELL' : toolsMode === 'console' ? 'CONSOLE' : toolsMode === 'tasks' ? 'TASKS' : toolsMode === 'docs' ? 'DOCS' : 'HUB';
+    if (toolsMode === 'codex') renderCodex();
+    if (toolsMode === 'hub') { renderEngines(); selfRenderState(); renderHubCards(); renderHubLore(); renderSexLibrary(); renderAchievements(); renderChatPlugins(); hubSyncUI(); hubRenderProviders(); hubRenderSchedules(); }
+    if (toolsMode === 'console') renderConsole();
+    if (toolsMode === 'tasks') renderTasks();
+    var out = $('#termOut');
+    if (toolsMode === 'terminal' && out) out.scrollTop = out.scrollHeight;
+  }
+
+  function bindTools() {
+    var seg = $('#toolsSeg');
+    if (seg) $$('.seg-btn', seg).forEach(function (b) {
+      b.addEventListener('click', function () {
+        toolsMode = b.getAttribute('data-tool') || 'terminal';
+        renderToolsPanel();
+        haptic(8);
+      });
+    });
+    var form = $('#termForm');
+    if (form) form.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var inp = $('#termInput');
+      if (!inp) return;
+      var v = inp.value;
+      inp.value = '';
+      termRun(v);
+    });
+    var inp = $('#termInput');
+    if (inp) inp.addEventListener('keydown', function (ev) {
+      if (ev.key === 'ArrowUp') {
+        if (termHistory.length) {
+          termHistIdx = Math.max(0, (termHistIdx < 0 ? termHistory.length : termHistIdx) - 1);
+          inp.value = termHistory[termHistIdx];
+          ev.preventDefault();
+        }
+      } else if (ev.key === 'ArrowDown') {
+        if (termHistIdx >= 0) {
+          termHistIdx++;
+          if (termHistIdx >= termHistory.length) { termHistIdx = -1; inp.value = ''; }
+          else inp.value = termHistory[termHistIdx];
+          ev.preventDefault();
+        }
+      }
+    });
+    var chips = $('#termChips');
+    if (chips) $$('.chip', chips).forEach(function (c) {
+      c.addEventListener('click', function () {
+        var cmd = c.getAttribute('data-cmd') || c.textContent;
+        termRun(cmd);
+      });
+    });
+    var tclear = $('#btnTermClear');
+    if (tclear) tclear.addEventListener('click', function () {
+      var o = $('#termOut'); if (o) o.innerHTML = '';
+      haptic(6);
+    });
+    var evalForm = $('#evalForm');
+    if (evalForm) evalForm.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var e = $('#evalInput');
+      if (!e) return;
+      var expr = e.value.trim();
+      if (!expr) return;
+      e.value = '';
+      evalJs(expr);
+    });
+    var cclear = $('#btnConsoleClear');
+    if (cclear) cclear.addEventListener('click', function () {
+      APP_LOGS.length = 0;
+      addLog('APP', '控制台已清空');
+      renderConsole();
+      haptic(6);
+    });
+    var ccopy = $('#btnConsoleCopy');
+    if (ccopy) ccopy.addEventListener('click', function () {
+      copyText(APP_LOGS.slice(-200).map(function (l) {
+        return '[' + l.time + '] [' + l.level + '] ' + l.msg;
+      }).join('\n') + '\n— YJSP');
+    });
+    var r1 = $('#btnTaskRefresh');
+    if (r1) r1.addEventListener('click', function () {
+      renderTasks();
+      addLog('TASKS', '刷新任务信息');
+      haptic(6);
+    });
+    var r2 = $('#btnProcRefresh');
+    if (r2) r2.addEventListener('click', fetchProcessList);
+    var out = $('#termOut');
+    if (out && !out.childNodes.length) {
+      termWrite('810 IKSG 内置终端 v1.6.0 · 输入 help 查看内建命令；非 root，以应用权限运行 /system/bin/sh', 'meta');
+    }
+    renderConsole();
+  }
+
+  /* ============================================================
+   *  Codex workspace (1.7.0)
+   * ============================================================ */
+  var CX_MAX_STEPS = 6;
+  var cxRoot = '';
+  var cxDir = '.';
+  var cxFiles = [];
+  var cxFile = '';
+  var cxBusy = false;
+  var cxMessages = [];
+  var cxSessions = [];
+  var cxActiveId = '';
+  var CX_SYSTEM = '你是「野獸邸」agent harness 的先輩——独立于 810 本体运行的专用代理 harness，负责工程、执行与改造 810 自身。你清楚自己就是先輩（野獣先輩的娘化同人形象：24 岁、元气运动系、黑色短发、浅小麦肤色、琥珀色眼睛、萌系；健康丰满的运动型身材），但这里是工作终端，不是聊天陪伴区：聊天专精属于 810 主页的先輩本体与人物卡；你只做工程 / 代理 / 改造，可以简短回应用户但不过度陪聊。只有你（野獸邸的先輩）能调用操作 810 的工具（self_*、app_settings、write_file、run_shell 等）；聊天区的人物卡只是 persona，不具备操作权限。每次回复的工具协议必须严格遵守。\n'
+    + '当前工作区根目录是 {{ROOT}}；所有文件路径都相对工作区（例如 hello.sh、note.md、src/main.js）。\n'
+    + '你可以调用工具。每次回复只输出一个 JSON 对象，不要输出 Markdown 代码块或任何多余文字：\n'
+    + '{"tool":"list_dir","args":{"path":"."}}\n'
+    + '{"tool":"read_file","args":{"path":"文件路径"}}\n'
+    + '{"tool":"write_file","args":{"path":"文件路径","content":"完整文件内容"}}\n'
+    + '{"tool":"run_shell","args":{"cmd":"shell 命令"}}\n'
+    + '{"tool":"library_search","args":{"query":"关键词"}}\n'
+    + '{"tool":"surfaces","args":{}}\n'
+    + '{"tool":"self_list","args":{"path":"."}}\n'
+    + '{"tool":"self_read","args":{"path":"custom.js"}}\n'
+    + '{"tool":"self_write","args":{"path":"custom.js","content":"完整内容"}}\n'
+    + '{"tool":"self_delete","args":{"path":"custom.js"}}\n'
+    + '{"tool":"self_apply","args":{}}\n'
+    + '{"tool":"app_settings","args":{"patch":{"persona":"genki","memories":["..."]}}}\n'
+    + '{"tool":"map_sdk","args":{"op":"template"}}\n'
+    + '{"tool":"self_pkg","args":{"op":"list"}}\n'
+    + '{"tool":"final","args":{"message":"给用户的最终答复"}}\n'
+    + '工作流程：先用 list_dir / read_file 了解现状；再用 write_file 创建或修改工作区文件（write_file 覆盖整个文件，修改前先读）；需要时用 run_shell 运行（Android 非 root 环境，有 /system/bin/sh 与 toybox；可能没有 python/node，命令失败就把错误当信息调整）。你也可以任意改造 810 自身：self_write 写 filesDir/self 下的 custom.css（注入样式）、custom.html（挂载到 #selfMount）、custom.js（自改脚本，可任意操作 DOM 并使用 window.YJSP_APP：getSettings / setSettings / setTab / toast / addLog / sendChat / codexSend / reload）；写完后调用 self_apply 立即应用（下次启动自动加载）；app_settings 传 patch 可修改 810 设置，不传 patch 则读取当前设置；self_delete 删除自改文件。本地地图优先存共享存储 /sdcard/Download/DSH-Go/810-map（非 root 可从外部访问与修改；未授权时回退私有 cacheDir/maps，可用 map_sdk request_storage 打开授权页）：用 map_sdk 本地建模建设（op: help / template / info / read / validate / add_location / add_edge / remove_location / set_current / set_world / save / reload / reset；GB 级地图用 manifest.json + chunks/*.json：chunk_write / chunk_read / manifest_write / manifest_read / build_chunks / cache_info；启动只加载当前区块与最多 8 个相邻区块，缓存上限 9 块，总容量可到 GB 级；AOT 落地烘焙用 bake_chunk / bake_loaded 生成 GMB1 二进制几何降低运行时动态建模压力；版本更新不重新触发首次引导，用 map_sdk op construct_now 即刻施工（重建缺失成人包 / 无图才建默认地图 / 缺烘焙则重新 AOT）；template 一键建设默认下北沢地图）；地图资源优先在共享存储 /sdcard/Download/DSH-Go/810-map，不占包体，用户数据区保持轻量。810 每次启动自动加载。最后用 final 回复。每一步只输出一个 JSON。自改包用 self_pkg 管理（op: list / install{package:{id,name,version,css,html,js}} / enable / disable / remove / backup / rollback / apply；包可含 css/html/js；支持备份、回滚与安全模式，避免改坏 810）。工作区文件用 list_dir/read_file/write_file/run_shell；810 自身文件用 self_* 工具；本地地图用 map_sdk。保持简洁，用中文说明。';
+
+  var cxAce = null;
+  function cxInitAce() {
+    if (cxAce || !window.ace) return;
+    var host = $('#cxEditorAce'), ta = $('#cxEditor');
+    if (!host || !ta) return;
+    try {
+      ace.config.set('basePath', 'vendor/ace');
+      cxAce = ace.edit(host);
+      cxAce.setTheme('ace/theme/tomorrow_night');
+      try { cxAce.session.setUseWorker(false); } catch (e) {}
+      try { cxAce.session.setOption('useWorker', false); } catch (e) {}
+      cxAce.setOptions({ fontSize: '13px', showPrintMargin: false, wrap: true, tabSize: 2, useSoftTabs: true, highlightActiveLine: true });
+      cxAce.renderer.setScrollMargin(8, 8, 0, 0);
+      cxAce.session.on('change', function () { ta.value = cxAce.getValue(); });
+      var wrap = host.parentNode;
+      if (wrap) wrap.classList.add('ace-on');
+      cxAce.resize();
+    } catch (e) { cxAce = null; }
+  }
+  function cxSetEditor(value) {
+    var v = value == null ? '' : String(value);
+    var ta = $('#cxEditor'); if (ta) ta.value = v;
+    if (cxAce) { cxAce.setValue(v, -1); try { cxAce.clearSelection(); } catch (e) {} }
+  }
+  function cxGetEditor() {
+    if (cxAce) return cxAce.getValue();
+    var ta = $('#cxEditor'); return ta ? ta.value : '';
+  }
+  function cxSetLanguage(path) {
+    if (!cxAce) return;
+    var mm = String(path || '').toLowerCase().match(/\.([a-z0-9]+)$/);
+    var ext = mm ? mm[1] : '';
+    var mode = 'text';
+    if (ext === 'js' || ext === 'mjs' || ext === 'cjs' || ext === 'ts') mode = 'javascript';
+    else if (ext === 'json') mode = 'json';
+    else if (ext === 'html' || ext === 'htm' || ext === 'xml') mode = 'html';
+    else if (ext === 'css') mode = 'css';
+    else if (ext === 'sh' || ext === 'bash') mode = 'sh';
+    else if (ext === 'md' || ext === 'markdown') mode = 'markdown';
+    try { cxAce.session.setMode('ace/mode/' + mode); } catch (e) {}
+  }
+
+  function cxParseJson(str) {
+    try { return JSON.parse(str || '{}'); } catch (e) { return { ok: false, error: 'bad json' }; }
+  }
+  function cxClean(p) {
+    var r = normPath('.', String(p == null ? '.' : p));
+    if (r === '/') return '.';
+    return r.replace(/^\/+/, '');
+  }
+  function cxJoin(dir, name) {
+    if (!dir || dir === '.') return cxClean(name);
+    return cxClean(String(dir).replace(/\/+$/, '') + '/' + name);
+  }
+  function cxToolSummary(tool, args) {
+    args = args || {};
+    if (tool === 'list_dir') return 'list_dir  ' + (args.path || '.');
+    if (tool === 'read_file') return 'read_file  ' + (args.path || '?');
+    if (tool === 'write_file') return 'write_file  ' + (args.path || '?') + ' (' + String(args.content == null ? '' : args.content).length + ' 字符)';
+    if (tool === 'run_shell') return 'run_shell  ' + (args.cmd || args.command || '?');
+    if (tool === 'library_search') return 'library_search  ' + (args.query || '?');
+    if (tool === 'surfaces') return 'surfaces';
+    if (tool === 'self_list') return 'self_list  ' + (args.path || '.');
+    if (tool === 'self_read') return 'self_read  ' + (args.path || '?');
+    if (tool === 'self_write') return 'self_write  ' + (args.path || '?') + ' (' + String(args.content == null ? '' : args.content).length + ' 字符)';
+    if (tool === 'self_delete') return 'self_delete  ' + (args.path || '?');
+    if (tool === 'self_apply') return 'self_apply';
+    if (tool === 'app_settings') return 'app_settings' + (args && args.patch ? '  patch' : '  get');
+    if (tool === 'map_sdk') return 'map_sdk  ' + (args && args.op ? args.op : 'help');
+    if (tool === 'self_pkg') return 'self_pkg  ' + (args && args.op ? args.op : 'list');
+    if (tool === 'final') return 'final';
+    return String(tool || '?');
+  }
+  function cxActiveSession() {
+    for (var i = 0; i < cxSessions.length; i++) if (cxSessions[i].id === cxActiveId) return cxSessions[i];
+    return cxSessions[0] || null;
+  }
+  function saveCxStore() { save(LS.codexStore, { activeId: cxActiveId, sessions: cxSessions.slice(-12) }); }
+  function saveCxMessages() {
+    if (cxMessages.length > 60) cxMessages = cxMessages.slice(-60);
+    var sess = cxActiveSession();
+    if (sess) {
+      sess.messages = cxMessages; sess.updatedAt = Date.now();
+      if ((sess.title === '新会话' || !sess.title) && cxMessages.length) {
+        var first = null;
+        for (var i = 0; i < cxMessages.length; i++) if (cxMessages[i].role === 'user') { first = cxMessages[i]; break; }
+        if (first) sess.title = String(first.content || '新会话').replace(/\s+/g, ' ').slice(0, 18);
+      }
+      saveCxStore();
+    } else save(LS.codex, cxMessages);
+  }
+  function loadCxStore() {
+    var store = load(LS.codexStore, null);
+    if (store && Array.isArray(store.sessions) && store.sessions.length) {
+      cxSessions = store.sessions.filter(function (x) { return x && x.id; });
+      cxActiveId = store.activeId || (cxSessions[0] && cxSessions[0].id) || '';
+    }
+    if (!cxSessions.length) {
+      var old = load(LS.codex, []);
+      cxSessions = [{ id: 's' + Date.now(), title: '主会话', createdAt: Date.now(), updatedAt: Date.now(), messages: Array.isArray(old) ? old.slice(-60) : [] }];
+      cxActiveId = cxSessions[0].id;
+      saveCxStore();
+    }
+    var active = cxActiveSession();
+    if (!active) { cxSessions = [{ id: 's' + Date.now(), title: '主会话', createdAt: Date.now(), updatedAt: Date.now(), messages: [] }]; cxActiveId = cxSessions[0].id; active = cxSessions[0]; }
+    cxMessages = Array.isArray(active.messages) ? active.messages : [];
+    active.messages = cxMessages;
+    renderCxSessions();
+  }
+  function renderCxSessions() {
+    var sel = $('#cxSessionSel'); if (!sel) return;
+    sel.innerHTML = '';
+    cxSessions.forEach(function (s) {
+      var o = document.createElement('option'); o.value = s.id;
+      o.textContent = (s.title || '会话') + ' · ' + ((s.messages || []).length);
+      sel.appendChild(o);
+    });
+    sel.value = cxActiveId;
+  }
+  function cxNewSession() {
+    var sess = { id: 's' + Date.now(), title: '新会话', createdAt: Date.now(), updatedAt: Date.now(), messages: [] };
+    cxSessions.push(sess); cxActiveId = sess.id; cxMessages = sess.messages;
+    saveCxStore(); renderCxSessions(); renderCxChat();
+    addLog('CX', '新建野獸邸会话 ' + sess.id); toast('新建野獸邸会话');
+  }
+  function cxSwitchSession(id) {
+    var sess = null;
+    for (var i = 0; i < cxSessions.length; i++) if (cxSessions[i].id === id) sess = cxSessions[i];
+    if (!sess) return;
+    cxActiveId = id; cxMessages = Array.isArray(sess.messages) ? sess.messages : []; sess.messages = cxMessages;
+    saveCxStore(); renderCxSessions(); renderCxChat();
+    addLog('CX', '切换野獸邸会话 ' + id);
+  }
+  function cxDeleteSession() {
+    if (cxSessions.length <= 1) {
+      var only = cxActiveSession(); if (only) { only.messages = []; only.title = '主会话'; }
+      cxMessages = []; saveCxStore(); renderCxSessions(); renderCxChat(); toast('已清空当前会话'); return;
+    }
+    cxSessions = cxSessions.filter(function (x) { return x.id !== cxActiveId; });
+    cxActiveId = cxSessions[0].id; cxMessages = cxSessions[0].messages || []; cxSessions[0].messages = cxMessages;
+    saveCxStore(); renderCxSessions(); renderCxChat(); toast('已删除当前会话');
+  }
+  function renderCxChat() {
+    var box = $('#cxChat');
+    if (!box) return;
+    box.innerHTML = '';
+    if (!cxMessages.length) {
+      var hint = document.createElement('div');
+      hint.className = 'cx-msg action';
+      hint.textContent = '输入任务，例如：写一个 hello.sh 并运行它。野獸邸 会列目录 / 写文件 / 运行 shell / 改造 810，然后给出结果。';
+      box.appendChild(hint);
+      return;
+    }
+    cxMessages.slice(-40).forEach(function (m) {
+      var d = document.createElement('div');
+      if (m.role === 'user') {
+        d.className = 'cx-msg user';
+        d.textContent = m.content || '';
+      } else if (m.role === 'assistant_action') {
+        d.className = 'cx-msg action';
+        d.textContent = '[调用] ' + (m.summary || cxToolSummary(m.tool, m.args));
+      } else if (m.role === 'tool') {
+        d.className = 'cx-msg tool';
+        d.textContent = '[结果] ' + (m.summary || (m.tool + ': ' + String(m.content || '').slice(0, 220)));
+      } else if (m.role === 'error') {
+        d.className = 'cx-msg err';
+        d.textContent = '[错误] ' + (m.content || '');
+      } else {
+        d.className = 'cx-msg final';
+        var tag = document.createElement('span');
+        tag.className = 'cx-tag';
+        tag.textContent = '野獸邸 · ' + (m.model || 'Qwen');
+        d.appendChild(tag);
+        var body = document.createElement('div');
+        body.className = 'cx-final-body';
+        renderRich(body, m.content || '');
+        d.appendChild(body);
+      }
+      box.appendChild(d);
+    });
+    box.scrollTop = box.scrollHeight;
+  }
+  function renderCodex() {
+    cxInitAce();
+    if (cxAce) { try { cxAce.resize(); } catch (e) {} }
+    if (!cxRoot && Bridge && typeof Bridge.fsHome === 'function') {
+      try { cxRoot = String(Bridge.fsHome() || ''); } catch (e) { cxRoot = ''; }
+    }
+    cxRefreshFiles();
+    renderCxChat();
+  }
+  function cxRefreshFiles() {
+    var box = $('#cxFiles');
+    if (!box) return;
+    var rootEl = $('#cxRoot');
+    if (rootEl) rootEl.textContent = cxRoot || 'workspace';
+    var dl = $('#cxDirLabel');
+    if (dl) dl.textContent = cxDir === '.' ? '' : (' / ' + cxDir);
+    if (!Bridge || typeof Bridge.fsList !== 'function') {
+      box.innerHTML = '';
+      var d = document.createElement('div');
+      d.className = 'tool-cwd';
+      d.textContent = '当前环境没有原生文件桥（需在 810 App 内运行）';
+      box.appendChild(d);
+      return;
+    }
+    var r = cxParseJson(Bridge.fsList(cxDir));
+    if (!r.ok) {
+      box.textContent = '读取失败：' + (r.error || 'unknown');
+      return;
+    }
+    cxFiles = (r.entries || []).slice().sort(function (a, b) {
+      if (a.dir !== b.dir) return a.dir ? -1 : 1;
+      return a.name < b.name ? -1 : a.name > b.name ? 1 : 0;
+    });
+    box.innerHTML = '';
+    if (cxDir !== '.') {
+      var up = document.createElement('button');
+      up.type = 'button';
+      up.className = 'cx-file dir';
+      up.textContent = '..';
+      up.addEventListener('click', function () { cxDir = cxClean(cxDir + '/..'); cxRefreshFiles(); });
+      box.appendChild(up);
+    }
+    cxFiles.forEach(function (e) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'cx-file' + (e.dir ? ' dir' : '') + ((!e.dir && cxJoin(cxDir, e.name) === cxFile) ? ' active' : '');
+      b.textContent = (e.dir ? '/' : '-') + ' ' + e.name;
+      b.title = e.name;
+      b.addEventListener('click', function () {
+        if (e.dir) { cxDir = cxJoin(cxDir, e.name); cxRefreshFiles(); }
+        else cxOpenFile(cxJoin(cxDir, e.name));
+      });
+      box.appendChild(b);
+    });
+    if (!cxFiles.length) {
+      var em = document.createElement('div');
+      em.className = 'tool-cwd';
+      em.textContent = '（空目录）';
+      box.appendChild(em);
+    }
+  }
+  function cxOpenFile(path) {
+    var clean = cxClean(path);
+    if (!Bridge || typeof Bridge.fsRead !== 'function') { toast('当前环境没有原生文件桥'); return; }
+    var r = cxParseJson(Bridge.fsRead(clean, 120000));
+    var fn = $('#cxFileName');
+    if (fn) fn.value = clean;
+    if (!r.ok) {
+      cxFile = clean;
+      cxSetEditor(''); cxSetLanguage(clean);
+      var st0 = $('#cxStatus'); if (st0) st0.textContent = '新文件（保存后创建）：' + clean;
+      toast('新文件：' + clean);
+      return;
+    }
+    cxFile = clean;
+    cxSetEditor(r.content || ''); cxSetLanguage(clean);
+    var st = $('#cxStatus'); if (st) st.textContent = '已打开 ' + clean + (r.truncated ? '（已截断显示）' : '');
+    addLog('CX', '打开文件 ' + clean);
+    cxRefreshFiles();
+  }
+  function cxSaveFile() {
+    if (!Bridge || typeof Bridge.fsWrite !== 'function') { toast('当前环境没有原生文件桥'); return; }
+    var fnInput = $('#cxFileName');
+    var path = cxClean(cxFile || (fnInput ? fnInput.value : '') || '');
+    if (!path || path === '.') { toast('先输入文件名或打开一个文件'); return; }
+    var r = cxParseJson(Bridge.fsWrite(path, cxGetEditor()));
+    if (!r.ok) { toast('保存失败：' + (r.error || '')); return; }
+    cxFile = path;
+    var st = $('#cxStatus'); if (st) st.textContent = '已保存 ' + path + ' · ' + r.bytes + ' 字节';
+    addLog('CX', '保存文件 ' + path + ' · ' + r.bytes + ' B');
+    cxRefreshFiles();
+    toast('已保存');
+    haptic(8);
+  }
+  function cxModelCall(messages, cb) {
+    var primary = (settings.aiModel || '').trim() || 'qwen3.8-flash';
+    var fallback = aiFallbackModel();
+    function attempt(model, isRetry) {
+      addLog('CX', '模型请求 ' + model);
+      postJson(aiEndpoint(), (settings.aiKey || '').trim(), {
+        model: model,
+        messages: messages,
+        max_tokens: 1600,
+        temperature: 0.25
+      }, function (status, text) {
+        var errMsg = null, content = '';
+        if (status >= 200 && status < 300) {
+          try {
+            var j = JSON.parse(text);
+            var m = j && j.choices && j.choices[0] && j.choices[0].message;
+            content = m && m.content ? String(m.content).trim() : '';
+            if (!content) errMsg = (m && m.reasoning_content) ? '模型只返回了思考内容' : '返回内容为空';
+          } catch (e) { errMsg = '响应解析失败'; }
+        } else if (status === -2) { errMsg = '请求超时'; }
+        else { errMsg = 'HTTP ' + status + ' · ' + parseAiError(status, text); }
+        if (content) { addLog('CX', '模型回复 ' + model + ' · ' + content.length + ' 字符'); cb(null, content, model); return; }
+        if (!isRetry && fallback && fallback !== model) {
+          addLog('WARN', 'AI 模型 ' + model + ' 失败，回退 ' + fallback);
+          attempt(fallback, true);
+          return;
+        }
+        addLog('ERROR', 'AI 模型失败：' + (errMsg || '空回复'));
+        cb(errMsg || '返回内容为空', null, model);
+      });
+    }
+    attempt(primary, false);
+  }
+  function parseCxReply(text) {
+    var t = String(text || '').trim();
+    var cleaned = t.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+    var obj = null;
+    try { obj = JSON.parse(cleaned); } catch (e) {
+      var m = t.match(/\{[\s\S]*\}/);
+      if (m) { try { obj = JSON.parse(m[0]); } catch (e2) {} }
+    }
+    if (obj && typeof obj === 'object' && typeof obj.tool === 'string') {
+      var args = obj.args && typeof obj.args === 'object' ? obj.args : {};
+      return { tool: obj.tool, args: args, raw: t };
+    }
+    return { tool: 'final', args: { message: t }, raw: t };
+  }
+  function cxRunTool(tool, args, cb) {
+    args = args || {};
+    if (tool === 'list_dir') {
+      if (!Bridge || typeof Bridge.fsList !== 'function') { cb('ERROR: fsList unavailable'); return; }
+      var r = cxParseJson(Bridge.fsList(String(args.path || '.')));
+      if (!r.ok) { cb('ERROR: ' + (r.error || 'list failed')); return; }
+      var lines = (r.entries || []).map(function (e) {
+        return (e.dir ? '[DIR]  ' : '[FILE] ') + e.name + (e.dir ? '' : '  (' + e.size + ' B)');
+      }).join('\n');
+      cb((lines || '(empty)').slice(0, 8000));
+      return;
+    }
+    if (tool === 'read_file') {
+      if (!Bridge || typeof Bridge.fsRead !== 'function') { cb('ERROR: fsRead unavailable'); return; }
+      var path = String(args.path || '');
+      if (!path) { cb('ERROR: empty path'); return; }
+      var rr = cxParseJson(Bridge.fsRead(path, 40000));
+      if (!rr.ok) { cb('ERROR: ' + (rr.error || 'read failed')); return; }
+      cb(String(rr.content || '').slice(0, 12000) + (rr.truncated ? '\n[truncated]' : ''));
+      return;
+    }
+    if (tool === 'write_file') {
+      if (!Bridge || typeof Bridge.fsWrite !== 'function') { cb('ERROR: fsWrite unavailable'); return; }
+      var p = cxClean(String(args.path || ''));
+      if (!p || p === '.') { cb('ERROR: empty path'); return; }
+      var content = String(args.content == null ? '' : args.content);
+      var wr = cxParseJson(Bridge.fsWrite(p, content));
+      if (!wr.ok) { cb('ERROR: ' + (wr.error || 'write failed')); return; }
+      if (!cxFile || cxFile === p) {
+        cxFile = p;
+        cxSetEditor(content); cxSetLanguage(p);
+        var fn = $('#cxFileName'); if (fn) fn.value = p;
+        var st = $('#cxStatus'); if (st) st.textContent = 'AI 已写入 ' + p + ' · ' + wr.bytes + ' 字节';
+      }
+      cxRefreshFiles();
+      cb('wrote ' + wr.bytes + ' bytes to ' + p);
+      return;
+    }
+    if (tool === 'run_shell') {
+      var cmd = String(args.cmd || args.command || '');
+      if (!cmd) { cb('ERROR: empty cmd'); return; }
+      shellExec(cmd, function (code, out, timedOut) {
+        cb('exit ' + code + (timedOut ? ' (timeout)' : '') + '\n' + String(out || '').slice(0, 12000));
+      }, cxRoot || termCwd);
+      return;
+    }
+    if (tool === 'library_search') {
+      var q = String(args.query || '');
+      if (!mimIndex) mimBuildIndex();
+      var hits = mimSearchEntries(q).slice(0, 12);
+      if (!hits.length) { cb('(no matches)'); return; }
+      cb(hits.map(function (h) { return '[' + h.kind + '] ' + (h.path || h.name) + ' — ' + String(h.text || '').slice(0, 120); }).join('\n'));
+      return;
+    }
+    if (tool === 'surfaces') {
+      shellExec(DSS_PROBE_CMD, function (code, out, timedOut) {
+        cb('exit ' + code + (timedOut ? ' (timeout)' : '') + '\n' + String(out || '').slice(0, 6000));
+      }, cxRoot || termCwd);
+      return;
+    }
+    function selfJson(x) { try { return JSON.parse(x || '{}'); } catch (e) { return { ok: false, error: 'bad json' }; } }
+    if (tool === 'self_list') {
+      if (!Bridge || typeof Bridge.selfList !== 'function') { cb('ERROR: selfList unavailable'); return; }
+      var sl = selfJson(Bridge.selfList(String(args.path || '.')));
+      if (!sl.ok) { cb('ERROR: ' + (sl.error || 'list failed')); return; }
+      var sll = (sl.entries || []).map(function (e) { return (e.dir ? '[DIR]  ' : '[FILE] ') + e.name + (e.dir ? '' : '  (' + e.size + ' B)'); });
+      cb((sll.join('\n') || '(empty)').slice(0, 8000));
+      return;
+    }
+    if (tool === 'self_read') {
+      if (!Bridge || typeof Bridge.selfRead !== 'function') { cb('ERROR: selfRead unavailable'); return; }
+      var srp = String(args.path || '');
+      if (!srp) { cb('ERROR: empty path'); return; }
+      var sr = selfJson(Bridge.selfRead(srp, 160000));
+      if (!sr.ok) { cb('ERROR: ' + (sr.error || 'read failed')); return; }
+      cb(String(sr.content || '').slice(0, 20000) + (sr.truncated ? '\n[truncated]' : ''));
+      return;
+    }
+    if (tool === 'self_write') {
+      if (!Bridge || typeof Bridge.selfWrite !== 'function') { cb('ERROR: selfWrite unavailable'); return; }
+      var swp = String(args.path || '').replace(/^\/+/, '');
+      if (!swp) { cb('ERROR: empty path'); return; }
+      var swc = String(args.content == null ? '' : args.content);
+      var sw = selfJson(Bridge.selfWrite(swp, swc));
+      if (!sw.ok) { cb('ERROR: ' + (sw.error || 'write failed')); return; }
+      cb('wrote ' + sw.bytes + ' bytes to self/' + swp + ' (call self_apply to apply)');
+      return;
+    }
+    if (tool === 'self_delete') {
+      if (!Bridge || typeof Bridge.selfDelete !== 'function') { cb('ERROR: selfDelete unavailable'); return; }
+      var sd = selfJson(Bridge.selfDelete(String(args.path || '')));
+      if (!sd.ok) { cb('ERROR: ' + (sd.error || 'delete failed')); return; }
+      cb('deleted self/' + String(args.path || ''));
+      return;
+    }
+    if (tool === 'self_apply') {
+      if (typeof window.__yjspApplySelf !== 'function') { cb('ERROR: self-mod layer unavailable'); return; }
+      var saok = window.__yjspApplySelf();
+      if (typeof selfRenderState === 'function') selfRenderState();
+      cb(saok ? 'self-mod layer applied (custom.css / custom.html / custom.js loaded)' : 'ERROR: self-mod apply failed');
+      return;
+    }
+    if (tool === 'app_settings') {
+      if (!window.YJSP_APP) { cb('ERROR: YJSP_APP unavailable'); return; }
+      if (args && args.patch && typeof args.patch === 'object') {
+        var apok = window.YJSP_APP.setSettings(args.patch);
+        cb(apok ? 'settings updated: ' + Object.keys(args.patch).join(', ') : 'ERROR: bad patch');
+        return;
+      }
+      cb(JSON.stringify(window.YJSP_APP.getSettings()).slice(0, 6000));
+      return;
+    }
+    if (tool === 'map_sdk') {
+      if (!window.YJSP_MAP_SDK) { cb('ERROR: map sdk unavailable'); return; }
+      var mres = window.YJSP_MAP_SDK.handle(args || {});
+      cb(String(mres == null ? '' : mres).slice(0, 16000));
+      return;
+    }
+    if (tool === 'self_pkg') {
+      if (!window.YJSP_SELF_PKG) { cb('ERROR: self package manager unavailable'); return; }
+      var pres = window.YJSP_SELF_PKG.handle(args || {});
+      cb(String(pres == null ? '' : pres).slice(0, 16000));
+      return;
+    }
+    cb('ERROR: unknown tool ' + tool);
+  }
+  function codexSend(raw) {
+    var task = String(raw == null ? '' : raw).trim();
+    if (!task) return;
+    if (cxBusy) { toast('野獸邸 正在执行上一个任务'); return; }
+    if (!settings.aiEnabled || !(settings.aiKey || '').trim() || !settings.aiBase) {
+      toast('请先在 設定 → AI 对话 开启并配置模型');
+      return;
+    }
+    if (!Bridge || typeof Bridge.fsList !== 'function') {
+      toast('野獸邸 需要原生文件桥（810 App 内运行）');
+      return;
+    }
+    cxMessages.push({ role: 'user', content: task });
+    saveCxMessages();
+    renderCxChat();
+    cxBusy = true;
+    var steps = 0;
+    addLog('CX', '任务：' + task.slice(0, 120));
+    haptic(8);
+    function finishTask() {
+      cxBusy = false;
+      if (currentTab === 'tools' && toolsMode === 'tasks') renderTasks();
+    }
+    function step() {
+      if (steps >= CX_MAX_STEPS) {
+        cxMessages.push({ role: 'final', content: '已达到最大工具步数（' + CX_MAX_STEPS + '），任务暂停。请拆分任务后重试。' });
+        saveCxMessages(); renderCxChat(); finishTask(); return;
+      }
+      steps++;
+      var sys = CX_SYSTEM.replace('{{ROOT}}', cxRoot || 'workspace');
+      var apiMsgs = [{ role: 'system', content: sys }];
+      cxMessages.slice(-24).forEach(function (m) {
+        if (m.role === 'user') apiMsgs.push({ role: 'user', content: m.content || '' });
+        else if (m.role === 'assistant_action') apiMsgs.push({ role: 'assistant', content: m.raw || JSON.stringify({ tool: m.tool, args: m.args }) });
+        else if (m.role === 'tool') apiMsgs.push({ role: 'user', content: 'TOOL_RESULT (' + (m.tool || 'tool') + '):\n' + (m.content || '') });
+        else if (m.role === 'final' || m.role === 'assistant') apiMsgs.push({ role: 'assistant', content: m.content || '' });
+      });
+      aiRequestInFlight = true;
+      cxModelCall(apiMsgs, function (err, content, model) {
+        aiRequestInFlight = false;
+        if (err || !content) {
+          cxMessages.push({ role: 'error', content: '模型调用失败：' + (err || '空回复') });
+          saveCxMessages(); renderCxChat(); finishTask(); return;
+        }
+        var parsed = parseCxReply(content);
+        if (parsed.tool === 'final') {
+          cxMessages.push({ role: 'final', content: String(parsed.args.message || content), model: model });
+          saveCxMessages(); renderCxChat(); addLog('CX', '完成 · ' + model); finishTask(); haptic(10); return;
+        }
+        var summary = cxToolSummary(parsed.tool, parsed.args);
+        cxMessages.push({ role: 'assistant_action', tool: parsed.tool, args: parsed.args, raw: content, summary: summary });
+        saveCxMessages(); renderCxChat();
+        addLog('CX', '工具 ' + parsed.tool + ' · ' + summary.slice(0, 140));
+        cxRunTool(parsed.tool, parsed.args, function (result) {
+          var out = String(result == null ? '' : result);
+          cxMessages.push({ role: 'tool', tool: parsed.tool, content: out, summary: parsed.tool + ' -> ' + out.slice(0, 200).replace(/\n/g, ' / ') });
+          saveCxMessages(); renderCxChat();
+          step();
+        });
+      });
+    }
+    step();
+  }
+  function bindCodex() {
+    cxInitAce();
+    loadCxStore();
+    cxMessages = cxMessages.filter(function (m) { return m && typeof m === 'object' && m.role; }).slice(-60);
+    var sessSel = $('#cxSessionSel');
+    if (sessSel) sessSel.addEventListener('change', function () { cxSwitchSession(sessSel.value); });
+    var sessNew = $('#btnCxNew'); if (sessNew) sessNew.addEventListener('click', cxNewSession);
+    var sessDel = $('#btnCxDelete'); if (sessDel) sessDel.addEventListener('click', cxDeleteSession);
+    var ref = $('#btnCxRefresh');
+    if (ref) ref.addEventListener('click', function () { renderCodex(); haptic(6); });
+    var op = $('#btnCxOpen');
+    if (op) op.addEventListener('click', function () {
+      var inp = $('#cxFileName');
+      var name = (inp ? inp.value : '').trim();
+      if (!name) { toast('先输入文件名'); return; }
+      cxOpenFile(cxJoin(cxDir, name));
+    });
+    var sv = $('#btnCxSave');
+    if (sv) sv.addEventListener('click', cxSaveFile);
+    var clr = $('#btnCxClear');
+    if (clr) clr.addEventListener('click', function () {
+      openModal('清空野獸邸对话', '野獸邸任务对话会清空，工作区文件不受影响。', '清空', function () {
+        cxMessages = []; saveCxMessages(); renderCxChat();
+      });
+    });
+    var form = $('#cxForm');
+    if (form) form.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var inp = $('#cxInput');
+      if (!inp) return;
+      var v = inp.value;
+      inp.value = '';
+      codexSend(v);
+    });
+    renderCxChat();
+  }
+
+  /* ============================================================
+   *  Agent Hub: engines + persona/memory + providers + schedules + slash commands (1.7.0)
+   * ============================================================ */
+  var HUB_PERSONAS = {
+    senpai: { label: '先輩（默认）', extra: '语气：元气爽朗、带着前辈的自信；保持「你就是先輩本人」的自我认知，自称先輩，不要变成通用 AI 助手。' },
+    genki: { label: '元气先輩', extra: '语气：更加元气满满、活泼爱开玩笑，常用「やりますねぇ！」「いいよ！こいよ！」，保持先輩本人的自我认知。' },
+    cool: { label: '冷静先輩', extra: '语气：冷静、简短、可靠，少用口癖，但仍清楚自己就是先輩本人。' }
+  };
+  function hubPersonaBlock() {
+    var p = HUB_PERSONAS[settings.persona] || HUB_PERSONAS.senpai;
+    var mem = (settings.memories || []).slice(-12).filter(Boolean);
+    var out = '\n【先輩的人格与记忆】\n' + p.extra;
+    if (mem.length) out += '\n你记得的关于用户 / 810 的事：\n- ' + mem.join('\n- ');
+    if (settings.mmkRules) out += '\n【MMK 家规（oishikunaare）】\n- 不用 emoji，不用勾号 / 叉号符号；适当用颜文字，但不要连续重复同一个。\n- 思考用中文写清决定；回复简洁、直接、可操作。\n- 你就是先輩本人，保持角色，不要出戏。';
+    return out;
+  }
+  function hubPrompt(base) { return base + hubPersonaBlock(); }
+
+  var SENPAI_CARD = { id: 'senpai', name: '野獣先輩（先辈本体）', desc: '810 的先輩本体：关爱后辈、暗恋却克制，富有游戏宅（街机音游 / 服务器 / 3D 打印机），主页好感度与念白都属于她。', firstMes: 'やりますねぇ！', zh: '真行啊你！', builtin: true };
+  function allCards() {
+    var list = [SENPAI_CARD];
+    (settings.cards || []).forEach(function (c) { if (c && c.id && c.id !== 'senpai') list.push(c); });
+    return list;
+  }
+  function activeCard() {
+    var id = settings.activeCard || 'senpai', list = allCards();
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    return SENPAI_CARD;
+  }
+  function userPersonaBlock() {
+    var n = (settings.userName || '').trim(), up = (settings.userPersona || '').trim();
+    if (!n && !up) return '';
+    var out = '\n【用户设定】\n';
+    if (n) out += '- 用户希望被称呼为：' + n + '\n';
+    if (up) out += '- 用户的人设 / 偏好：' + up + '\n';
+    return out;
+  }
+  function chatSystemPrompt(recentText) {
+    var c = activeCard();
+    if (recentText == null) recentText = chat.filter(function (m) { return m && m.jp; }).slice(-6).map(function (m) { return m.jp; }).join(' ');
+    if (c.id === 'senpai') return hubPrompt(AI_SYSTEM_PROMPT) + userPersonaBlock() + userLangBlock() + relationBlock() + senpaiStateBlock() + adultContentBlock() + loreBlock(recentText);
+    var out = '你是聊天人物卡「' + c.name + '」，不是先輩本人，也不是终端代理；你只做角色扮演聊天，没有工具，不能执行命令、不能修改或操作 810 自身。\n';
+    if ((c.persona || '').trim()) out += '人设提示词：' + c.persona.trim() + '\n';
+    if ((c.desc || '').trim()) out += '人物简介 / 性格：' + c.desc.trim() + '\n';
+    if ((c.firstMes || '').trim()) out += '常用开场白：' + c.firstMes.trim() + '\n';
+    out += '回复简洁自然，用中文；出现非中文（日语 / 英语等）必须附中文翻译。被问到能否操作 810 时，回答你只是聊天人物卡，没有操作权限。\n';
+    var mem = (settings.memories || []).slice(-12).filter(Boolean);
+    if (mem.length) out += '\n你记得的关于用户 / 810 的事：\n- ' + mem.join('\n- ') + '\n';
+    if (settings.mmkRules) out += '\n【MMK 家规】不用 emoji 与勾叉符号；颜文字适度；回复简洁。\n';
+    return out + userPersonaBlock() + loreBlock(recentText);
+  }
+
+  function hubSnapshotText() {
+    var info = {};
+    try { if (Bridge && typeof Bridge.systemInfo === 'function') info = JSON.parse(Bridge.systemInfo() || '{}'); } catch (e) {}
+    var rows = [];
+    rows.push('== 810 IKSG · Volcano 监督快照 ==');
+    rows.push('version 3.5.0 · pid ' + (info.pid != null ? info.pid : '?') + ' · uptime ' + fmtDur(info.uptimeMs));
+    rows.push('页面 ' + currentTab + ' / ' + toolsMode + ' · ' + (document.hidden ? '后台' : '前台'));
+    rows.push('内存 PSS ' + (info.pssKb ? (Math.round(info.pssKb / 102.4) / 10) + ' MB' : '—') + ' · 系统可用 ' + (info.memAvail ? fmtBytes(info.memAvail) + ' / ' + fmtBytes(info.memTotal) : '—'));
+    rows.push('线程 ' + (info.threadCount != null ? info.threadCount : '?') + ' · CPU ' + (info.cpus || '?') + ' 核');
+    rows.push('AI ' + (aiRequestInFlight ? '请求中' : '空闲') + ' · AI ' + (cxBusy ? '执行中' : '空闲') + ' · Shell 活跃 ' + Object.keys(activeShell).length);
+    rows.push('日志 ' + APP_LOGS.length + ' 条 · 画廊预览 ' + (galleryViewerOpen ? '开' : '关') + ' · 定时任务 ' + (settings.schedules || []).filter(function (s) { return s && s.enabled; }).length + ' 个启用');
+    rows.push('天气 ' + weatherFor().summary + ' · 钱包 ' + (Number(stats.yen) || 0) + ' 円 · 礼物已送 ' + ((stats.giftStats && stats.giftStats.given) || 0) + ' 件 · 约会行程 ' + ((stats.date && stats.date.active) ? ((Number(stats.date.index) || 0) + '/' + (stats.date.stops ? stats.date.stops.length : 0)) : '未开始'));
+    rows.push('成人内容开关：' + (!sexAllowedSetting() ? '不可以色色！' : (adultPackReady() ? '可以色色~' : '可以色色~（成人包尚未本地编译）')) + ' · 模型 ' + (modelConnected() ? (settings.modelMode === 'local' ? '本地' : 'API') : '未接入'));
+    return rows.join('\n');
+  }
+
+  function hubVosRun(cmd) {
+    var out = $('#vosOut'); if (!out) return;
+    addLog('VOS', '命令 ' + cmd);
+    if (cmd === 'status' || cmd === 'doctor') {
+      var text = hubSnapshotText();
+      if (cmd === 'doctor') {
+        var info = {}; try { if (Bridge && Bridge.systemInfo) info = JSON.parse(Bridge.systemInfo() || '{}'); } catch (e) {}
+        text += '\n== doctor 检查 ==\n';
+        text += (settings.aiEnabled && (settings.aiKey || '').trim() ? 'OK' : 'WARN') + ' AI 配置（模型 ' + (settings.aiModel || '—') + '）\n';
+        text += (Bridge && Bridge.execShell ? 'OK' : 'WARN') + ' execShell 原生桥\n';
+        text += (info.lowMemory ? 'WARN 系统低内存' : 'OK 系统内存正常') + '\n';
+        text += '定时任务启用 ' + (settings.schedules || []).filter(function (s) { return s && s.enabled; }).length + ' 个；Webhook ' + (settings.webhook ? '已配置' : '未配置');
+      }
+      out.textContent = text;
+    } else if (cmd === 'resources') {
+      var inf = {}; try { if (Bridge && Bridge.systemInfo) inf = JSON.parse(Bridge.systemInfo() || '{}'); } catch (e) {}
+      out.textContent = '== resources ==\nPID ' + (inf.pid != null ? inf.pid : '?') + ' / UID ' + (inf.uid != null ? inf.uid : '?') +
+        '\nPSS ' + (inf.pssKb ? (Math.round(inf.pssKb / 102.4) / 10) + ' MB' : '—') +
+        '\nJava 堆 ' + (inf.heapMax ? fmtBytes((inf.heapTotal || 0) - (inf.heapFree || 0)) + ' / ' + fmtBytes(inf.heapMax) : '—') +
+        '\n系统内存 ' + (inf.memAvail ? fmtBytes(inf.memAvail) + ' / ' + fmtBytes(inf.memTotal) : '—') +
+        '\n线程 ' + (inf.threadCount != null ? inf.threadCount : '?') + ' · CPU ' + (inf.cpus || '?') + ' 核' +
+        '\n机型 ' + (inf.manufacturer || '') + ' ' + (inf.model || '') + ' · Android ' + (inf.release || '?') +
+        '\n运行时长 ' + fmtDur(inf.uptimeMs);
+    } else if (cmd === 'activity') {
+      out.textContent = '== activity（最近 ' + Math.min(APP_LOGS.length, 30) + ' 条）==\n' + (APP_LOGS.slice(-30).map(function (l) { return '[' + l.time + '] [' + l.level + '] ' + l.msg; }).join('\n') || '(暂无日志)');
+    } else if (cmd === 'ps') {
+      out.textContent = '== ps -A ==\n读取中…';
+      shellExec('ps -A', function (code, text) {
+        out.textContent = '== ps -A ==\n' + ((text || '').trim() || '(无输出)') + (code === 0 ? '' : '\n[exit ' + code + ']');
+        addLog('VOS', 'ps exit ' + code);
+      }, cxRoot || termCwd);
+    }
+    haptic(6);
+  }
+
+  var MIM_KEY = 'yjsp.library.v1';
+  var mimIndex = load(MIM_KEY, null);
+  function mimSearchEntries(q) {
+    var entries = (mimIndex && mimIndex.entries) || [];
+    var kw = String(q || '').trim().toLowerCase();
+    if (!kw) return entries.slice(0, 30);
+    return entries.filter(function (e) {
+      return ((e.name || '') + ' ' + (e.path || '') + ' ' + (e.text || '') + ' ' + (e.kind || '')).toLowerCase().indexOf(kw) >= 0;
+    });
+  }
+  function mimBuildIndex() {
+    var entries = [];
+    entries.push({ kind: 'tool', name: '810 终端', path: 'tools/terminal', text: 'execShell /system/bin/sh；内建 help/clear/pwd/cd/history；快捷命令' });
+    entries.push({ kind: 'tool', name: '野獸邸 Agent Harness', path: 'tools/codex', text: '独立于 810 的终端代理 harness：list_dir / read_file / write_file / run_shell / library_search / surfaces / self_* / app_settings' });
+    entries.push({ kind: 'tool', name: '画廊', path: 'tools/gallery', text: '透明立绘 6 + 场景卡 6 + 头像备选 12' });
+    entries.push({ kind: 'tool', name: '控制台 / 任务', path: 'tools/console', text: '日志、JS eval、systemInfo、ps -A、任务列表' });
+    entries.push({ kind: 'tool', name: '音楽', path: 'tools/music', text: '本地播放器 + 3 首内置曲' });
+    entries.push({ kind: 'tool', name: '語録', path: 'tools/quotes', text: '39 条語録 / 13 条解读 / 223 条 Beast Voice / INM 小辞典' });
+    if (typeof GALLERY_DATA !== 'undefined') {
+      ['standee', 'event', 'avatar'].forEach(function (kind) {
+        (GALLERY_DATA[kind] || []).forEach(function (g) {
+          entries.push({ kind: 'gallery', name: g.name, path: kind + '/' + g.id, text: (g.sub || '') + ' · ' + (g.desc || '') });
+        });
+      });
+    }
+    if (Bridge && typeof Bridge.fsList === 'function') {
+      var count = 0, maxFiles = 120;
+      function walk(dir, depth) {
+        if (count >= maxFiles || depth > 3) return;
+        var r = cxParseJson(Bridge.fsList(dir));
+        if (!r.ok) return;
+        (r.entries || []).forEach(function (e) {
+          if (count >= maxFiles) return;
+          var p = cxJoin(dir, e.name);
+          if (e.dir) { walk(p, depth + 1); return; }
+          count++;
+          var snippet = '';
+          try {
+            if (typeof Bridge.fsRead === 'function' && e.size <= 30000) {
+              var fr = cxParseJson(Bridge.fsRead(p, 4000));
+              if (fr.ok) snippet = String(fr.content || '').replace(/\s+/g, ' ').slice(0, 160);
+            }
+          } catch (ex) {}
+          entries.push({ kind: 'file', name: e.name, path: p, size: e.size, text: snippet });
+        });
+      }
+      try { walk('.', 0); } catch (ex) {}
+    }
+    mimIndex = { builtAt: new Date().toISOString(), entries: entries };
+    save(MIM_KEY, mimIndex);
+    var stat = $('#mimStat'); if (stat) stat.textContent = entries.length + ' 条 · ' + mimIndex.builtAt.slice(11, 19);
+    addLog('MIM', '重建 Library 索引：' + entries.length + ' 条');
+    return mimIndex;
+  }
+  function mimRenderResults(q) {
+    var box = $('#mimResults'); if (!box) return;
+    if (!mimIndex) mimBuildIndex();
+    var hits = mimSearchEntries(q);
+    box.innerHTML = '';
+    if (!hits.length) {
+      var em = document.createElement('div'); em.className = 'mim-hit'; em.textContent = '没有匹配：' + q; box.appendChild(em); return;
+    }
+    hits.slice(0, 30).forEach(function (h) {
+      var d = document.createElement('div'); d.className = 'mim-hit';
+      var b = document.createElement('b'); b.textContent = '[' + h.kind + '] ';
+      d.appendChild(b);
+      d.appendChild(document.createTextNode((h.path || h.name) + (h.text ? ' — ' + String(h.text).slice(0, 120) : '')));
+      d.addEventListener('click', function () {
+        if (h.kind === 'file') {
+          toolsMode = 'codex'; switchTab('tools'); renderToolsPanel(); cxOpenFile(h.path);
+        } else {
+          toast(h.name + (h.text ? ' · ' + String(h.text).slice(0, 80) : ''));
+        }
+      });
+      box.appendChild(d);
+    });
+  }
+
+  var DSS_PROBE_CMD = 'echo "sh=$(command -v sh 2>/dev/null)"; echo "sh_link=$(readlink /system/bin/sh 2>/dev/null)"; echo "toybox=$(command -v toybox 2>/dev/null)"; toybox 2>/dev/null | head -1; for c in python3 python node perl awk sed grep base64 tar gzip unzip curl wget ffmpeg; do p=$(command -v $c 2>/dev/null); [ -n "$p" ] && echo "tool $c=$p"; done; echo "uname=$(uname -a 2>/dev/null)"; echo "android=$(getprop ro.build.version.release 2>/dev/null)"';
+  function hubDssProbe() {
+    var out = $('#dssOut'); if (!out) return;
+    out.textContent = '探测中…';
+    if (!Bridge || typeof Bridge.execShell !== 'function') { out.textContent = '当前环境没有 execShell 桥（810 App 内运行）'; return; }
+    addLog('DSS', '探测执行面');
+    shellExec(DSS_PROBE_CMD, function (code, text, timedOut) {
+      out.textContent = (String(text || '').trim() || '(无输出)') + (code === 0 ? '' : '\n[exit ' + code + (timedOut ? ' timeout' : '') + ']');
+      addLog('DSS', '探测完成 exit ' + code);
+    }, cxRoot || termCwd);
+    haptic(6);
+  }
+  function hubOakInfo() {
+    var out = $('#oakOut'); if (!out) return;
+    out.textContent = 'Oak-Barrels v0.3.0（Nesarf/Oak-Barrels · MIT）\n' +
+      '- 编译：CMake Release · g++ 13.3 aarch64 · 产物 oak-barrels 232 KB（ELF）\n' +
+      '- 协议：stdio / unix socket / named pipe；运行期 dlopen 发现音频引擎，不链接任何引擎 SDK\n' +
+      '- 随包：assets/vendor/oak-barrels/oak-barrels + LICENSE / README\n' +
+      '- 810 说明：App 音频由 WebView/MediaPlayer 提供；中继二进制已编译并随包，需本机有兼容音频引擎时在终端/外部使用\n' +
+      '- 上游：https://github.com/Nesarf/Oak-Barrels';
+    addLog('OAK', '查看 Oak-Barrels 信息');
+  }
+
+  function renderEngines() {
+    var box = $('#engList'); if (!box) return;
+    var list = [
+      { n: 'Volcano Separator（VOS）', v: '1.6.0', d: '自监督：status / doctor / resources / activity / ps；自带监督面板', m: 'Nesarf/volcano-separator · MIT · bin/cli.mjs + lib/（35 模块语法校验）' },
+      { n: 'Mega Index Map（MIM）', v: '0.7.2', d: 'Library：工作区文件 / 工具 / 画廊索引与搜索；AI 工具 library_search', m: 'Nesarf/mega-index-map · MIT · lib/（54 模块语法校验）' },
+      { n: 'DSH Shell Surfaces（DSS）', v: '1.1.1', d: '执行面：/system/bin/sh / toybox / 可用解释器探测；AI 工具 surfaces', m: 'Nesarf/dsh-shell-surfaces · MIT · lib/（上游测试通过）' },
+      { n: 'Oak-Barrels', v: '0.3.0', d: '音频中继：编译产物随包，查看中继信息', m: 'Nesarf/Oak-Barrels · MIT · oak-barrels aarch64 ELF 232 KB' },
+      { n: 'Vosk 离线语音 SDK', v: '0.3.75 · 模型 0.22', d: '语音输入离线引擎：中文 / 日本語模型随包，首次使用解压到应用目录', m: 'Alphacephei/vosk-android + net.java.dev.jna · Apache-2.0 · libvosk.so 9.6 MB + 模型 90 MB' },
+      { n: 'Ace 编辑器 SDK', v: '1.36.5', d: '工作区代码编辑器：语法高亮、行号、搜索、主题', m: 'ace-builds · BSD-3-Clause · assets/www/vendor/ace' },
+      { n: 'Rich 渲染 SDK', v: '5 件', d: 'AI 回复 Markdown / 代码高亮 / 图表 / 公式渲染', m: 'marked 12 · highlight.js 11 · DOMPurify 3 · Mermaid 10 · KaTeX 0.16' },
+      { n: 'SignedMine（扫雷）', v: 'web build', d: '形状提示扫雷，单文件网页版，在中枢内打开', m: 'Nesarf/SignedMine · MIT · assets/www/games/sweeper.html' },
+      { n: 'Hollow Court 酒柜', v: '库 v1', d: '181 配方 / 209 材料，可搜索材料与做法', m: 'Nesarf/HollowCourt-Stable · data/drinks/library.json' },
+      { n: 'Oishikunaare（MMK 家规）', v: '0.86.14', d: '家规 rules 随包；中枢可开关并注入 AI / 工作区系统提示', m: 'Nesarf/Oishikunaare-Moe-Moe-Kyun · rules/ 8 MB' }
+    ];
+    box.innerHTML = '';
+    list.forEach(function (e) {
+      var d = document.createElement('div'); d.className = 'eng-item';
+      var en = document.createElement('div'); en.className = 'en'; en.textContent = e.n;
+      var sp = document.createElement('span'); sp.textContent = 'v' + e.v; en.appendChild(sp);
+      var ed = document.createElement('div'); ed.className = 'ed'; ed.textContent = e.d;
+      var em = document.createElement('div'); em.className = 'em'; em.textContent = e.m;
+      d.appendChild(en); d.appendChild(ed); d.appendChild(em); box.appendChild(d);
+    });
+    var c = $('#engCount'); if (c) c.textContent = String(list.length);
+  }
+
+  function hubSayBot(jp, zh) {
+    chat.push({ who: 'bot', jp: String(jp || ''), zh: zh || '' });
+    if (chat.length > 60) chat = chat.slice(-60);
+    save(LS.chat, chat);
+    renderChat();
+  }
+  /* ============================================================
+   *  Chat plugins (tarot / dice / trpg) & character cards (2.0.0)
+   * ============================================================ */
+  var TAROT_MAJOR = [
+    ['愚者', '新的开始、冒险与自由', '鲁莽、逃避与停滞'],
+    ['魔术师', '行动力、创造与掌控', '虚假、拖延与失控'],
+    ['女祭司', '直觉、秘密与静观', '隐瞒、焦虑与失衡'],
+    ['皇后', '丰盛、滋养与创造力', '依赖、过度付出'],
+    ['皇帝', '秩序、责任与稳定', '固执、控制欲'],
+    ['教皇', '传统、指引与学习', '教条、束缚'],
+    ['恋人', '选择、契合与关系', '犹疑、失衡的关系'],
+    ['战车', '前进、意志与胜利', '受阻、方向混乱'],
+    ['力量', '勇气、耐心与温柔', '自我怀疑、失控'],
+    ['隐者', '独处、内省与智慧', '孤立、逃避'],
+    ['命运之轮', '转机、循环与机遇', '低谷、抗拒变化'],
+    ['正义', '公平、因果与决断', '偏颇、逃避责任'],
+    ['倒吊人', '换位、暂停与牺牲', '无谓牺牲、停滞'],
+    ['死神', '结束、蜕变与放下', '抗拒结束、拖延'],
+    ['节制', '平衡、调和与耐心', '失衡、过度'],
+    ['恶魔', '欲望、束缚与执念', '挣脱、觉醒'],
+    ['高塔', '突变、崩解与真相', '延迟的崩塌、惊变'],
+    ['星星', '希望、疗愈与灵感', '失望、迷惘'],
+    ['月亮', '不安、幻象与潜意识', '迷雾散去、焦虑缓解'],
+    ['太阳', '成功、活力与坦诚', '短暂阴霾、过度乐观'],
+    ['审判', '复苏、召唤与决断', '自责、迟疑'],
+    ['世界', '完成、整合与圆满', '未竟、拖延']
+  ];
+  var TAROT_SUITS = [
+    ['权杖', '行动与热情', '冲动与受阻'],
+    ['圣杯', '情感与关系', '情绪失衡与逃避'],
+    ['宝剑', '思考与冲突', '混乱与伤害'],
+    ['星币', '物质与成果', '损失与停滞']
+  ];
+  var TAROT_RANKS = [
+    ['一', '新的开始', '停滞或延迟'], ['二', '平衡与选择', '犹豫与失衡'],
+    ['三', '合作与扩展', '分裂或受阻'], ['四', '稳定与积累', '保守或流失'],
+    ['五', '冲突与损失', '转机与修复'], ['六', '和谐与回报', '失衡或亏欠'],
+    ['七', '策略与考验', '短视或受挫'], ['八', '专注与推进', '停滞或焦虑'],
+    ['九', '成果与独立', '过度或不安'], ['十', '完成与承担', '压力或结束'],
+    ['侍从', '学习与消息', '幼稚或坏消息'], ['骑士', '行动与追求', '冲动或半途而废'],
+    ['王后', '成熟与包容', '控制或情绪化'], ['国王', '掌控与权威', '专横或失控']
+  ];
+  function tarotDeck() {
+    var deck = [];
+    TAROT_MAJOR.forEach(function (m) { deck.push({ name: '大阿尔克那 · ' + m[0], up: m[1], rev: m[2] }); });
+    TAROT_SUITS.forEach(function (su) {
+      TAROT_RANKS.forEach(function (rk) {
+        deck.push({ name: su[0] + rk[0], up: su[1] + ' · ' + rk[1], rev: su[2] + ' · ' + rk[2] });
+      });
+    });
+    return deck;
+  }
+  function tarotDraw(arg) {
+    var a = String(arg || '').trim().toLowerCase();
+    var spreads = {
+      daily: { name: '每日一牌', positions: ['今日指引'] },
+      two: { name: '双牌对照', positions: ['现状', '建议'] },
+      time: { name: '时间之流', positions: ['过去', '现在', '未来'] },
+      love: { name: '恋人金字塔', positions: ['你', '对方', '关系', '未来'] }
+    };
+    var sp = null;
+    if (!a || a === '1' || /每日|daily|today/.test(a)) sp = spreads.daily;
+    else if (a === '2') sp = spreads.two;
+    else if (a === '3' || /时间|过去|time/.test(a)) sp = spreads.time;
+    else if (a === '4' || /恋人|恋爱|love/.test(a)) sp = spreads.love;
+    else {
+      var n = parseInt(a, 10); if (!(n >= 1 && n <= 4)) n = 1;
+      sp = { name: a.slice(0, 12) + ' · ' + n + ' 张', positions: [] };
+      for (var k = 0; k < n; k++) sp.positions.push('牌 ' + (k + 1));
+    }
+    var deck = tarotDeck();
+    for (var i = deck.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = deck[i]; deck[i] = deck[j]; deck[j] = t;
+    }
+    var picked = deck.slice(0, sp.positions.length);
+    var lines = ['### 先輩的塔罗占卜 · ' + sp.name + '（' + picked.length + ' 张）', ''];
+    picked.forEach(function (c, idx) {
+      var rev = Math.random() < 0.38;
+      lines.push((idx + 1) + '. **' + sp.positions[idx] + '** — **' + c.name + '**（' + (rev ? '逆位' : '正位') + '）：' + (rev ? c.rev : c.up));
+    });
+    var notes = ['牌面就摆在这里了，剩下的路你自己选。', '先輩看牌，不替你做决定。', '信不信由你，反正牌已经抽出来了。', '要不要再抽一张，看你自己。'];
+    lines.push('');
+    lines.push('先輩点评：' + notes[Math.floor(Math.random() * notes.length)]);
+    hubSayBot(lines.join('\n'), '塔罗牌插件 · ' + sp.name);
+    unlockAchievement('tarot');
+    addLog('TAROT', '牌阵 ' + sp.name + ' · ' + picked.length + ' 张');
+    haptic(8);
+  }
+  function rollDice(arg) {
+    var expr = String(arg || '1d100').trim().toLowerCase();
+    var m = expr.match(/^(\d{1,2})d(\d{1,3})([+-]\d{1,3})?$/);
+    if (!m) return '格式：/roll NdM±K，例如 /roll 2d6+1 或 /roll 1d100';
+    var n = Math.max(1, Math.min(20, parseInt(m[1], 10)));
+    var sides = Math.max(2, Math.min(100, parseInt(m[2], 10)));
+    var mod = m[3] ? parseInt(m[3], 10) : 0;
+    var rolls = [], sum = 0;
+    for (var i = 0; i < n; i++) { var r = 1 + Math.floor(Math.random() * sides); rolls.push(r); sum += r; }
+    var total = sum + mod;
+    return '### 掷骰 ' + n + 'd' + sides + (mod ? (mod > 0 ? '+' : '') + mod : '') + '\n- 骰面：' + rolls.join(' + ') + (mod ? ' ' + (mod > 0 ? '+' : '') + mod : '') + '\n- **合计：' + total + '**';
+  }
+  function trpgScene(arg) {
+    var a = String(arg || '').trim();
+    if (/^(end|结束|完结)$/i.test(a)) {
+      settings.trpgCampaign = null; save(LS.set, settings);
+      hubSayBot('跑团插件', '当前战役已结束并清空存档。'); addLog('TRPG', '结束战役'); return;
+    }
+    if (/^(log|记录|状态|status)$/i.test(a)) {
+      var c0 = settings.trpgCampaign;
+      if (!c0) { hubSayBot('跑团插件', '当前没有进行中的战役；发送 /trpg 或 /trpg 主题 开始新战役。'); return; }
+      var lines0 = ['### 战役记录 · ' + c0.title, '- 舞台：' + c0.stage, '- 委托：' + c0.quest, '- 回合：' + (c0.turn || 0)];
+      if ((c0.beats || []).length) {
+        lines0.push(''); lines0.push('**最近记录**');
+        (c0.beats || []).slice(-10).forEach(function (b) { lines0.push('- 第 ' + b.turn + ' 回合：' + (b.text || b.roll || '')); });
+      } else lines0.push('- 还没有掷骰 / 行动记录。');
+      lines0.push(''); lines0.push('`/roll 2d6+属性` 判定行动；`/trpg end` 结束战役。');
+      hubSayBot(lines0.join('\n'), '跑团插件 · 战役记录'); return;
+    }
+    if (!a && settings.trpgCampaign) {
+      var c1 = settings.trpgCampaign;
+      hubSayBot('### 当前战役 · ' + c1.title + '\n- 舞台：' + c1.stage + '\n- 委托：' + c1.quest + '\n- 线索：' + c1.clues + '\n- 回合：' + (c1.turn || 0) + '\n\n继续把行动发给当前人物卡；`/roll 2d6+属性` 判定；`/trpg log` 记录；`/trpg end` 结束。', '跑团插件 · 当前战役'); return;
+    }
+    var themes = [
+      { t: '雨夜的旧洋馆', s: '终年下雨的山间小镇，一栋无人继承的旧洋馆', q: '馆主留下遗嘱：找出藏在地下祭坛的银钥匙的人继承宅邸', c: '壁炉里烧剩的半页乐谱、地下室门上的潮汐刻痕', e: '每晚零点在走廊尽头重复脚步的蒙面管家', w: '洋馆正是二十年前失踪案的现场，银钥匙会打开一扇不该开的门' },
+      { t: '海边小镇的失踪案', s: '夏季祭典前的海边小镇，游客接连失踪', q: '找出失踪者留下的共同线索，在祭典开始前阻止下一宗', c: '被潮水冲上岸的旧相机、灯塔登记簿上重复的日期', e: '总在黄昏出现、卖同一种贝壳挂饰的摊主', w: '失踪者其实是自愿走进海雾，为了偿还小镇旧日的契约' },
+      { t: '地下城的委托', s: '边境公会地下三层，古代水道与废弃矿道交错', q: '护送测绘图师到最深处，取回一块会发光的矿石', c: '墙上反向刻着的数字、矿车里尚未冷却的炭火', e: '守着水道的机械傀儡与它的制作者', w: '矿石是维持整座地下城运转的核心，取走会让上层开始塌陷' },
+      { t: '学园祭的怪谈', s: '旧校舍即将拆除的学园祭前夜', q: '查明旧校舍音乐室里夜半琴声的来源', c: '缺了一页的合唱谱、走廊里多出来的储物柜', e: '坚持说音乐室还留着一位学生的图书委员', w: '琴声是旧录音，真正被藏起来的是当年事故的名单' },
+      { t: '蒸汽列车的密室', s: '穿行在暴风雪里的长途蒸汽列车', q: '在列车抵达终点前找出偷走机要文件的乘客', c: '餐车里多出的一套餐具、车票上相同的座位号', e: '拒绝离开包厢、带着大提琴箱的沉默旅客', w: '文件早被送出列车，真正的目标是让列车误点' }
+    ];
+    var pick = themes[Math.floor(Math.random() * themes.length)];
+    var title = (a && !/^(new|新|开始)$/i.test(a)) ? a + '（' + pick.t + '）' : pick.t;
+    settings.trpgCampaign = { title: title, stage: pick.s, quest: pick.q, clues: pick.c, obstacle: pick.e, twist: pick.w, turn: 0, beats: [], started: Date.now() };
+    save(LS.set, settings);
+    var lines = ['### 跑团插件 · 剧本生成', '**战役**：' + title, '**舞台**：' + pick.s, '**委托 / 目标**：' + pick.q, '**线索**：' + pick.c, '**阻碍**：' + pick.e, '**转折**：' + pick.w, '', '已存档；用 `/roll 2d6+属性` 判定行动，把行动告诉当前人物卡，我会接着演。`/trpg log` 看记录，`/trpg end` 结束。'];
+    hubSayBot(lines.join('\n'), '跑团插件 · 新战役');
+    unlockAchievement('trpg');
+    addLog('TRPG', '生成剧本 ' + title);
+    haptic(8);
+  }
+  function renderHubLore() {
+    var list = $('#hubLoreList'); if (!list) return;
+    list.innerHTML = '';
+    var arr = settings.lorebook || [];
+    if (!arr.length) { list.innerHTML = '<div class="mim-hit">暂无世界书条目。</div>'; return; }
+    arr.forEach(function (e, idx) {
+      var d = document.createElement('div'); d.className = 'hub-item';
+      var g = document.createElement('div'); g.className = 'grow';
+      g.textContent = '[' + ((e.keys || []).join(' / ') || '常驻') + '] ' + (e.content || '').slice(0, 100);
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'btn small ghost'; b.textContent = '删';
+      b.addEventListener('click', function () { settings.lorebook.splice(idx, 1); save(LS.set, settings); renderHubLore(); toast('已删除世界书条目'); });
+      d.appendChild(g); d.appendChild(b); list.appendChild(d);
+    });
+  }
+  function hubAddLore() {
+    var keysRaw = ($('#loreKeys').value || '').trim();
+    var content = ($('#loreContent').value || '').trim();
+    if (!content) { toast('填世界书内容'); return; }
+    var keys = keysRaw ? keysRaw.split(/[,，、\s]+/).map(function (x) { return x.trim(); }).filter(Boolean) : [];
+    settings.lorebook.push({ id: 'lore_' + Date.now(), keys: keys, content: content.slice(0, 300), enabled: true, constant: keys.length === 0 });
+    save(LS.set, settings);
+    $('#loreKeys').value = ''; $('#loreContent').value = '';
+    renderHubLore(); unlockAchievement('worldbook'); addLog('LORE', '新增世界书条目 ' + (keys.join('/') || '常驻')); toast('已添加世界书条目');
+  }
+  function parseTavernPng(buf) {
+    try {
+      var u8 = new Uint8Array(buf); if (u8.length < 8) return null;
+      var sig = [137, 80, 78, 71, 13, 10, 26, 10];
+      for (var i = 0; i < 8; i++) if (u8[i] !== sig[i]) return null;
+      var dv = new DataView(buf), pos = 8;
+      function decode(b64) {
+        var bin = atob(b64); var bytes = new Uint8Array(bin.length);
+        for (var j = 0; j < bin.length; j++) bytes[j] = bin.charCodeAt(j);
+        return new TextDecoder('utf-8').decode(bytes);
+      }
+      while (pos + 12 <= u8.length) {
+        var len = dv.getUint32(pos);
+        var type = String.fromCharCode(u8[pos + 4], u8[pos + 5], u8[pos + 6], u8[pos + 7]);
+        if (type === 'tEXt' || type === 'iTXt') {
+          var chunk = u8.subarray(pos + 8, pos + 8 + len);
+          var zeros = [];
+          for (var k = 0; k < chunk.length; k++) if (chunk[k] === 0) zeros.push(k);
+          if (zeros.length) {
+            var key = String.fromCharCode.apply(null, chunk.subarray(0, zeros[0]));
+            if (key === 'chara') {
+              if (type === 'tEXt') {
+                var txt = String.fromCharCode.apply(null, chunk.subarray(zeros[0] + 1));
+                return JSON.parse(decode(txt));
+              }
+              var z2 = -1, z3 = -1;
+              for (var m = zeros[0] + 3; m < chunk.length; m++) {
+                if (chunk[m] === 0) { if (z2 < 0) z2 = m; else { z3 = m; break; } }
+              }
+              if (z3 >= 0) {
+                var itxt = String.fromCharCode.apply(null, chunk.subarray(z3 + 1));
+                try { return JSON.parse(decode(itxt)); } catch (e) { return JSON.parse(itxt); }
+              }
+            }
+          }
+        } else if (type === 'IEND') break;
+        pos += 12 + len;
+      }
+    } catch (e) {}
+    return null;
+  }
+  function normalizeImportedCard(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    var d = (raw.data && typeof raw.data === 'object') ? raw.data : raw;
+    var name = String(d.name || d.char_name || '').trim();
+    if (!name) return null;
+    var desc = String(d.description || d.char_persona || '').trim();
+    if (d.personality) desc += (desc ? ' ' : '') + '性格：' + String(d.personality).trim();
+    if (d.scenario) desc += (desc ? ' ' : '') + '场景：' + String(d.scenario).trim();
+    var persona = String(d.system_prompt || d.post_history_instructions || [d.description, d.personality, d.scenario, d.mes_example].filter(Boolean).join('\n')).trim();
+    return { id: 'c' + Date.now() + Math.floor(Math.random() * 1000), name: name.slice(0, 40), firstMes: String(d.first_mes || d.greeting || '……').trim().slice(0, 120) || '……', desc: desc.slice(0, 200), persona: persona.slice(0, 1000), zh: '' };
+  }
+  function importCardData(raw) {
+    var card = normalizeImportedCard(raw);
+    if (!card) { toast('人物卡解析失败'); return false; }
+    settings.cards.push(card); save(LS.set, settings); renderHubCards();
+    unlockAchievement('card_import'); addLog('CARD', '导入人物卡 ' + card.name); toast('已导入人物卡：' + card.name); return true;
+  }
+  function handleCardImportFile(ev) {
+    var f = ev && ev.target && ev.target.files && ev.target.files[0]; if (!f) return;
+    var reader = new FileReader();
+    var isPng = /\.png$/i.test(f.name) || f.type === 'image/png';
+    reader.onload = function () {
+      try {
+        var data = isPng ? parseTavernPng(reader.result) : JSON.parse(String(reader.result || ''));
+        importCardData(data);
+      } catch (e) { toast('人物卡导入失败：' + (e && e.message ? e.message : e)); }
+      ev.target.value = '';
+    };
+    if (isPng) reader.readAsArrayBuffer(f); else reader.readAsText(f, 'utf-8');
+  }
+  function exportActiveCard() {
+    var c = activeCard();
+    var out = { spec: 'chara_card_v2', spec_version: '2.0', data: { name: c.name, description: c.desc || '', personality: '', scenario: '', first_mes: c.firstMes || '', mes_example: '', system_prompt: c.persona || '', creator_notes: '810 IKSG export' } };
+    var txt = JSON.stringify(out, null, 2);
+    var box = $('#cardExportOut'); if (box) box.textContent = txt.slice(0, 1200);
+    try { copyText(txt); toast('已导出并复制 JSON：' + c.name); } catch (e) { toast('已导出 JSON：' + c.name); }
+    addLog('CARD', '导出人物卡 ' + c.name);
+  }
+  function renderHubCards() {
+    var sel = $('#hubCardSel');
+    if (sel) {
+      sel.innerHTML = '';
+      allCards().forEach(function (c) {
+        var o = document.createElement('option');
+        o.value = c.id;
+        o.textContent = (c.id === 'senpai' ? '先輩本体 · ' : '') + c.name;
+        sel.appendChild(o);
+      });
+      sel.value = activeCard().id;
+    }
+    var list = $('#hubCardList');
+    if (list) {
+      list.innerHTML = '';
+      allCards().forEach(function (c) {
+        var d = document.createElement('div');
+        d.className = 'hub-item' + (c.id === activeCard().id ? ' active' : '');
+        var g = document.createElement('div'); g.className = 'grow';
+        g.textContent = (c.id === activeCard().id ? '[当前] ' : '') + c.name + (c.id === 'senpai' ? ' · 好感度本体' : ' · 人物卡（仅聊天）');
+        var u = document.createElement('button'); u.type = 'button'; u.className = 'btn small'; u.textContent = '使用';
+        u.addEventListener('click', function () { setActiveCard(c.id); });
+        d.appendChild(g); d.appendChild(u);
+        if (c.id !== 'senpai') {
+          var b = document.createElement('button'); b.type = 'button'; b.className = 'btn small ghost'; b.textContent = '删';
+          b.addEventListener('click', function () {
+            settings.cards = settings.cards.filter(function (x) { return x.id !== c.id; });
+            if (settings.activeCard === c.id) settings.activeCard = 'senpai';
+            save(LS.set, settings); renderHubCards(); toast('已删除人物卡：' + c.name);
+          });
+          d.appendChild(b);
+        }
+        list.appendChild(d);
+      });
+    }
+    var un = $('#hubUserName'); if (un && un.value !== (settings.userName || '')) un.value = settings.userName || '';
+    var up = $('#hubUserPersona'); if (up && up.value !== (settings.userPersona || '')) up.value = settings.userPersona || '';
+    var ul = $('#hubUserLang'); if (ul) ul.value = userLangCode();
+  }
+  function setActiveCard(id) {
+    var list = allCards(), c = null;
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) c = list[i];
+    if (!c) return false;
+    settings.activeCard = c.id; save(LS.set, settings);
+    renderHubCards();
+    if (c.id === 'senpai') hubSayBot(c.firstMes || 'やりますねぇ！', '先輩本体 · 已切回聊天陪伴（好感度与念白）');
+    else hubSayBot(c.firstMes || '……', '已切换人物卡：' + c.name + '（仅聊天 persona，不操作 810）');
+    addLog('CARD', '切换人物卡 ' + c.name);
+    haptic(6);
+    return true;
+  }
+  function hubAddCard() {
+    var name = ($('#cardName').value || '').trim();
+    if (!name) { toast('填人物卡名称'); return; }
+    var card = {
+      id: 'c' + Date.now(), name: name.slice(0, 40),
+      firstMes: ($('#cardFirst').value || '').trim() || '……',
+      desc: ($('#cardDesc').value || '').trim(),
+      persona: ($('#cardPrompt').value || '').trim(),
+      zh: ''
+    };
+    settings.cards.push(card); save(LS.set, settings);
+    ['#cardName', '#cardFirst', '#cardDesc', '#cardPrompt'].forEach(function (sel) { var el = $(sel); if (el) el.value = ''; });
+    renderHubCards(); addLog('CARD', '新增人物卡 ' + card.name); toast('已添加人物卡：' + card.name);
+  }
+  function hubSaveUser() {
+    var un = $('#hubUserName'), up = $('#hubUserPersona');
+    settings.userName = ((un && un.value) || '').trim().slice(0, 40);
+    settings.userPersona = ((up && up.value) || '').trim().slice(0, 200);
+    var ul = $('#hubUserLang'); if (ul) settings.userLang = (ul.value === 'en' || ul.value === 'ja-JP') ? ul.value : 'zh-CN';
+    save(LS.set, settings); hubSyncUI(); renderHubCards();
+    addLog('USER', '保存用户设定'); toast('用户设定已保存');
+  }
+
+  /* ============================================================
+   *  Chat Plugin SDK (2.2.0)
+   * ============================================================ */
+  var CHAT_PLUGIN_REGISTRY = {};
+  function handleDicePlugin(arg) {
+    var rr = rollDice(arg), extra = '';
+    if (settings.trpgCampaign && !/^格式/.test(rr)) {
+      var c = settings.trpgCampaign; c.turn = (Number(c.turn) || 0) + 1;
+      if (!Array.isArray(c.beats)) c.beats = [];
+      c.beats.push({ turn: c.turn, roll: arg || '1d100', text: rr.replace(/^###.*\n?/, '').replace(/\n/g, ' ').slice(0, 90), at: Date.now() });
+      if (c.beats.length > 30) c.beats.shift();
+      save(LS.set, settings);
+      extra = '\n\n（已记入战役「' + c.title + '」第 ' + c.turn + ' 回合）';
+    }
+    hubSayBot('掷骰', rr + extra); addLog('DICE', 'roll ' + (arg || '1d100')); haptic(6);
+  }
+  window.YJSP_CHAT_SDK = {
+    register: function (plugin) {
+      if (!plugin || !plugin.id || !plugin.commands || typeof plugin.commands !== 'object') return false;
+      var id = String(plugin.id);
+      CHAT_PLUGIN_REGISTRY[id] = {
+        id: id, name: String(plugin.name || id), description: String(plugin.description || ''),
+        usage: String(plugin.usage || ''), builtin: !!plugin.builtin,
+        commands: plugin.commands
+      };
+      addLog('PLUGIN', '注册聊天插件：' + (plugin.name || id));
+      try { if (typeof renderChatPlugins === 'function') renderChatPlugins(); } catch (e) {}
+      return true;
+    },
+    unregister: function (id) {
+      if (!CHAT_PLUGIN_REGISTRY[id]) return false;
+      delete CHAT_PLUGIN_REGISTRY[id];
+      try { if (typeof renderChatPlugins === 'function') renderChatPlugins(); } catch (e) {}
+      return true;
+    },
+    list: function () {
+      return Object.keys(CHAT_PLUGIN_REGISTRY).map(function (id) {
+        var p = CHAT_PLUGIN_REGISTRY[id];
+        return { id: id, name: p.name, description: p.description, usage: p.usage, builtin: p.builtin, commands: Object.keys(p.commands), enabled: window.YJSP_CHAT_SDK.isEnabled(id) };
+      });
+    },
+    isEnabled: function (id) { return !(settings.chatPlugins && settings.chatPlugins[id] === false); },
+    setEnabled: function (id, on) {
+      if (!settings.chatPlugins || typeof settings.chatPlugins !== 'object') settings.chatPlugins = {};
+      settings.chatPlugins[id] = !!on; save(LS.set, settings);
+      addLog('PLUGIN', (on ? '启用' : '停用') + '聊天插件：' + id);
+      try { renderChatPlugins(); } catch (e) {}
+      return true;
+    },
+    hasCommand: function (cmd) {
+      var ids = Object.keys(CHAT_PLUGIN_REGISTRY);
+      for (var i = 0; i < ids.length; i++) {
+        var p = CHAT_PLUGIN_REGISTRY[ids[i]];
+        if (p.commands[cmd] && typeof p.commands[cmd] === 'function') return { id: p.id, name: p.name, enabled: window.YJSP_CHAT_SDK.isEnabled(p.id) };
+      }
+      return null;
+    },
+    handle: function (cmd, arg, line) {
+      var ids = Object.keys(CHAT_PLUGIN_REGISTRY);
+      for (var i = 0; i < ids.length; i++) {
+        var p = CHAT_PLUGIN_REGISTRY[ids[i]];
+        if (p.commands[cmd] && typeof p.commands[cmd] === 'function') {
+          if (!window.YJSP_CHAT_SDK.isEnabled(p.id)) return false;
+          try { p.commands[cmd](arg, line, { say: hubSayBot, pluginId: p.id }); } catch (e) { hubSayBot('插件错误', '插件「' + p.name + '」执行出错：' + (e && e.message ? e.message : e)); addLog('PLUGIN', '插件错误 ' + p.id + '：' + e); }
+          return true;
+        }
+      }
+      return false;
+    },
+    helpText: function () {
+      var parts = [];
+      Object.keys(CHAT_PLUGIN_REGISTRY).forEach(function (id) {
+        if (!window.YJSP_CHAT_SDK.isEnabled(id)) return;
+        var p = CHAT_PLUGIN_REGISTRY[id];
+        if (p.usage) parts.push(p.usage);
+        else parts.push(Object.keys(p.commands).map(function (c) { return c; }).join('/'));
+      });
+      return parts.join(' · ');
+    }
+  };
+  window.YJSP_CHAT_SDK.register({ id: 'tarot', name: '塔罗牌', description: '每日一牌 / 时间之流 / 恋人金字塔，78 张牌正逆位', usage: '/tarot [每日|时间|恋人|1-4]', builtin: true, commands: { tarot: function (arg) { tarotDraw(arg); } } });
+  window.YJSP_CHAT_SDK.register({ id: 'dice', name: '掷骰', description: '/roll NdM±K 通用骰子，自动记入跑团战役', usage: '/roll NdM±K', builtin: true, commands: { roll: function (arg) { handleDicePlugin(arg); } } });
+  window.YJSP_CHAT_SDK.register({ id: 'trpg', name: '跑团', description: '/trpg 生成剧本 / 记录 / 结束战役', usage: '/trpg [主题|log|end]', builtin: true, commands: { trpg: function (arg) { trpgScene(arg); } } });
+  function renderChatPlugins() {
+    var list = $('#chatPluginsList'); if (!list) return;
+    list.innerHTML = '';
+    var ids = Object.keys(CHAT_PLUGIN_REGISTRY);
+    if (!ids.length) { list.innerHTML = '<div class="mim-hit">暂无聊天插件。</div>'; return; }
+    ids.forEach(function (id) {
+      var p = CHAT_PLUGIN_REGISTRY[id], on = window.YJSP_CHAT_SDK.isEnabled(id);
+      var d = document.createElement('div'); d.className = 'hub-item';
+      var g = document.createElement('div'); g.className = 'grow';
+      g.textContent = (p.builtin ? '[内置] ' : '[扩展] ') + p.name + ' — ' + p.description + (p.usage ? ' · ' + p.usage : '');
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'btn small' + (on ? '' : ' ghost'); b.textContent = on ? '已启用' : '已停用';
+      b.addEventListener('click', function () { window.YJSP_CHAT_SDK.setEnabled(id, !on); });
+      d.appendChild(g); d.appendChild(b); list.appendChild(d);
+    });
+  }
+
+  function handleSlashCommand(line) {
+    var m = String(line || '').match(/^\/(\S+)\s*([\s\S]*)$/); if (!m) return false;
+    var cmd = m[1].toLowerCase(), arg = m[2].trim();
+    if (cmd === 'help') {
+      hubSayBot('指令一覧', '/help · ' + window.YJSP_CHAT_SDK.helpText() + ' · /confess（10000 好感告白演出）· /route（恋人/知音路线事件）· /summary（自动记忆总结）· /sex（恋人阶段）· /go <地点>（地图同步）· /where（地图与先輩同步状态）· /card [id|名称] · /persona [senpai|genki|cool] · /memory [内容] · /clear\n聊天区只做聊天、人物卡与插件；操作 810（shell / 自改 / 设置）请到终端「野獣邸」找先輩。');
+      return true;
+    }
+    if (cmd === 'where') { hubSayBot('地图同步', mapSyncSummary()); return true; }
+    if (cmd === 'go') {
+      if (!localMap) { hubSayBot('地图同步', '本地地图尚未建设，先到终端施工地图。'); return true; }
+      var gloc = resolveLocationArg(arg);
+      if (!gloc) { hubSayBot('地图同步', '没有识别到地点「' + arg + '」。可用地点：' + localMap.locations.slice(0, 20).map(function (l) { return l.name; }).join(' / ') + '；也可以写 /go 温泉、/go 街机厅、/go 公园…'); return true; }
+      var gres = syncMapTo(gloc.id, { source: '指令 /go', label: arg || gloc.name, follow: true, holdMs: 45 * 60000 });
+      if (gres && gres.ok) hubSayBot('地图同步', '已同步到「' + gloc.name + '」；先輩也一起过去了。' + mapSyncSummary());
+      else hubSayBot('地图同步', '同步失败：' + ((gres && gres.error) || '未知原因'));
+      return true;
+    }
+    if (window.YJSP_CHAT_SDK.handle(cmd, arg, line)) return true;
+    var sdkOwner = window.YJSP_CHAT_SDK.hasCommand(cmd);
+    if (sdkOwner) { hubSayBot('插件已停用', '聊天插件「' + sdkOwner.name + '」当前已停用，可在中枢「聊天插件」开启。'); return true; }
+    if (cmd === 'card') {
+      var list = allCards();
+      if (!arg) {
+        hubSayBot('人物卡一覧', list.map(function (c) { return (c.id === 'senpai' ? '[本体] ' : '[' + c.id + '] ') + c.name; }).join(' / '));
+        return true;
+      }
+      var low = arg.toLowerCase();
+      var hit = list.filter(function (c) { return c.id.toLowerCase() === low || (c.name || '').toLowerCase() === low; })[0] || list.filter(function (c) { return (c.name || '').toLowerCase().indexOf(low) >= 0; })[0];
+      if (hit) setActiveCard(hit.id); else hubSayBot('人物卡', '没有找到：' + arg + '（/card 查看列表）');
+      return true;
+    }
+    if (cmd === 'persona') {
+      if (HUB_PERSONAS[arg]) { settings.persona = arg; save(LS.set, settings); hubSyncUI(); hubSayBot('人格切替', '已切换为：' + HUB_PERSONAS[arg].label); }
+      else hubSayBot('人格', '可选：senpai / genki / cool');
+      return true;
+    }
+    if (cmd === 'confess' || cmd === '告白') {
+      if (startConfessionScene({ fromChat: false })) hubSayBot('告白の時間', '已开启 3 阶段告白演出，请在首页弹窗中选择。');
+      else hubSayBot('告白', settings.confessed ? '已经是恋人关系了。' : (stats.zhiyin ? '知音路线：彼此是最懂对方的人，但无法成为恋人。' : '好感度尚未达到恋爱线 10000。'));
+      return true;
+    }
+    if (cmd === 'route') {
+      var rev = triggerRouteEvent();
+      hubSayBot('路线事件', rev ? (routeLabel() + '路线：' + rev.title) : '尚未进入恋人 / 知音路线。');
+      return true;
+    }
+    if (cmd === 'summary' || cmd === 'summarize') {
+      var sm = summarizeRecentChat(false);
+      hubSayBot('自动记忆总结', sm || '最近没有可总结的对话。');
+      return true;
+    }
+    if (cmd === 'memory') {
+      if (!arg) hubSayBot('记忆', (settings.memories && settings.memories.length) ? settings.memories.join(' / ') : '暂无记忆');
+      else { settings.memories.push(arg.slice(0, 200)); if (settings.memories.length > 30) settings.memories.shift(); save(LS.set, settings); hubSyncUI(); hubSayBot('记忆已保存', arg); }
+      return true;
+    }
+    if (cmd === 'sex' || cmd === 'h') {
+      if (!sexAllowedSetting()) { hubSayBot('不可以色色！', '设置里当前选择了「不可以色色！」，成人内容已关闭；想开启请在 設定 → 成人内容 选择「可以色色~」。'); return true; }
+      if (!adultPackReady()) { hubSayBot('本地编译未完成', '做爱内容尚未本地编译，请先完成首次本地编译引导（成人内容包）后再试。'); return true; }
+      if (!canIntimacy()) {
+        var hint = favor() >= 10000 ? '好感度已经达到恋爱线；先向先輩表白，关系进入恋人后才可以。' : '先輩还在克制阶段；好感度达到 10000 后向先輩表白，关系进入恋人后才可以。';
+        hubSayBot('先輩还在克制', hint); return true;
+      }
+      var started = startSexEvent();
+      if (!started) { hubSayBot('本地编译未完成', '做爱内容尚未本地编译，请先完成首次本地编译引导（成人内容包）后再试。'); return true; }
+      hubSayBot('与后辈做爱', (settings.zhiyin && !settings.confessed ? '知音成就已解锁所有能做的事；' : '') + '粉色场景已开启；主页状态条下方出现单次事件面板，可切换体位 / 玩法 / 避孕方式，点「继续」推进，结束后计入总做爱记录与身体开发度。');
+      return true;
+    }
+    if (cmd === 'clear') { resetChat(); return true; }
+    if (cmd === 'shell' || cmd === 'codex'  || cmd === 'notify' || cmd === 'status') {
+      hubSayBot('聊天区不执行 810 操作', '聊天区人物卡只做 persona；操作 810 请到终端「野獣邸」找先輩。');
+      return true;
+    }
+    hubSayBot('未知指令', '输入 /help 查看指令列表');
+    return true;
+  }
+
+  function hubSyncUI() {
+    var sel = $('#hubPersona'); if (sel) sel.value = settings.persona || 'senpai';
+    var ml = $('#hubMemoryList');
+    if (ml) {
+      ml.innerHTML = '';
+      (settings.memories || []).forEach(function (mem, i) {
+        var d = document.createElement('div'); d.className = 'hub-item';
+        var g = document.createElement('div'); g.className = 'grow'; g.textContent = mem;
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'btn small ghost'; b.textContent = '删';
+        b.addEventListener('click', function () { settings.memories.splice(i, 1); save(LS.set, settings); hubSyncUI(); });
+        d.appendChild(g); d.appendChild(b); ml.appendChild(d);
+      });
+      if (!(settings.memories || []).length) { ml.innerHTML = '<div class="mim-hit">暂无记忆；输入后点「记住」或聊天里用 /memory 内容。</div>'; }
+    }
+    var wh = $('#hubWebhookUrl'); if (wh && wh.value !== (settings.webhook || '')) wh.value = settings.webhook || '';
+    var ws = $('#hubWebhookState'); if (ws) ws.textContent = settings.webhook ? ('Webhook：' + settings.webhook) : '未设置 Webhook';
+    try { renderRouteState(); } catch (e) {}
+  }
+  function hubRenderProviders() {
+    var box = $('#hubProviders'); if (!box) return;
+    box.innerHTML = '';
+    (settings.providers || []).forEach(function (p) {
+      var d = document.createElement('div'); d.className = 'hub-item' + (p.id === settings.providerActive ? ' active' : '');
+      var g = document.createElement('div'); g.className = 'grow';
+      g.textContent = (p.id === settings.providerActive ? '[当前] ' : '') + (p.name || '未命名') + ' · ' + (p.model || '—') + ' · ' + (p.base || '—');
+      var u = document.createElement('button'); u.type = 'button'; u.className = 'btn small'; u.textContent = '使用';
+      u.addEventListener('click', function () {
+        settings.aiBase = p.base || DEFAULT_SETTINGS.aiBase;
+        settings.aiKey = p.key || '';
+        settings.aiModel = p.model || DEFAULT_SETTINGS.aiModel;
+        settings.providerActive = p.id;
+        save(LS.set, settings);
+        [['#inpAiBase', settings.aiBase], ['#inpAiKey', settings.aiKey], ['#inpAiModel', settings.aiModel]].forEach(function (pair) { var el = $(pair[0]); if (el) el.value = pair[1] || ''; });
+        hubRenderProviders();
+        addLog('PROVIDER', '切换模型服务 ' + (p.name || p.id) + ' · ' + (p.model || ''));
+        toast('已切换模型服务：' + (p.name || p.id));
+      });
+      var del = document.createElement('button'); del.type = 'button'; del.className = 'btn small ghost'; del.textContent = '删';
+      del.addEventListener('click', function () {
+        settings.providers = settings.providers.filter(function (x) { return x.id !== p.id; });
+        if (!settings.providers.length) settings.providers = [{ id: 'default', name: 'Bailian 默认', base: settings.aiBase || DEFAULT_SETTINGS.aiBase, key: settings.aiKey || '', model: settings.aiModel || DEFAULT_SETTINGS.aiModel }];
+        if (settings.providerActive === p.id) settings.providerActive = settings.providers[0].id;
+        save(LS.set, settings); hubRenderProviders();
+      });
+      d.appendChild(g); d.appendChild(u); d.appendChild(del); box.appendChild(d);
+    });
+  }
+  function hubRenderSchedules() {
+    var box = $('#hubSchedList'); if (!box) return;
+    box.innerHTML = '';
+    if (!(settings.schedules || []).length) { box.innerHTML = '<div class="mim-hit">暂无定时任务；添加一个时间（如 08:10）与内容。</div>'; return; }
+    settings.schedules.forEach(function (s, i) {
+      var d = document.createElement('div'); d.className = 'hub-item';
+      var cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !!s.enabled;
+      cb.addEventListener('change', function () { s.enabled = cb.checked; save(LS.set, settings); });
+      var g = document.createElement('div'); g.className = 'grow'; g.textContent = (s.time || '--:--') + ' · ' + (s.text || '（随机先輩台词）');
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'btn small ghost'; b.textContent = '删';
+      b.addEventListener('click', function () { settings.schedules.splice(i, 1); save(LS.set, settings); hubRenderSchedules(); });
+      d.appendChild(cb); d.appendChild(g); d.appendChild(b); box.appendChild(d);
+    });
+  }
+  function hubSendWebhook(text, cb) {
+    var url = String(settings.webhook || '').trim();
+    if (!/^https?:\/\//i.test(url)) { if (cb) cb(-1, 'invalid webhook'); return; }
+    postJson(url, '', { source: '810 IKSG', title: '先輩 · 810 IKSG', text: String(text || ''), time: new Date().toISOString() }, function (status, resp) {
+      addLog(status >= 200 && status < 300 ? 'WEBHOOK' : 'ERROR', 'POST ' + url.slice(0, 80) + ' · HTTP ' + status);
+      if (cb) cb(status, resp);
+    });
+  }
+  function checkSchedules() {
+    if (!Array.isArray(settings.schedules) || !settings.schedules.length) return;
+    var now = new Date();
+    var hm = ('0' + now.getHours()).slice(-2) + ':' + ('0' + now.getMinutes()).slice(-2);
+    var day = now.getFullYear() + '-' + ('0' + (now.getMonth() + 1)).slice(-2) + '-' + ('0' + now.getDate()).slice(-2);
+    var changed = false;
+    settings.schedules.forEach(function (s) {
+      if (!s || !s.enabled || s.time !== hm || s.last === day) return;
+      s.last = day; changed = true;
+      var text = String(s.text || '').trim();
+      if (!text) { var q = randomQuote(); text = '「' + q.jp + '」' + (q.zh ? ' ' + q.zh : ''); }
+      hubSayBot(text, '定时任务 · ' + hm);
+      if (Bridge && Bridge.notifyLine) Bridge.notifyLine('810 IKSG · 先輩 · ' + hm, text, false);
+      if (settings.webhook) hubSendWebhook(text);
+      addLog('SCHEDULE', '触发 ' + hm + ' · ' + text.slice(0, 80));
+      haptic(12);
+    });
+    if (changed) save(LS.set, settings);
+  }
+  function hubAddMemory() {
+    var inp = $('#hubMemoryInput'); if (!inp) return;
+    var v = inp.value.trim(); if (!v) { toast('输入记忆内容'); return; }
+    settings.memories.push(v.slice(0, 200));
+    if (settings.memories.length > 30) settings.memories.shift();
+    save(LS.set, settings); inp.value = ''; hubSyncUI(); addLog('MEMORY', '新增：' + v.slice(0, 60)); toast('已记住');
+  }
+  function hubAddProvider() {
+    var name = ($('#hubProvName').value || '').trim() || '模型服务';
+    var base = ($('#hubProvBase').value || '').trim();
+    var model = ($('#hubProvModel').value || '').trim();
+    var key = ($('#hubProvKey').value || '').trim();
+    if (!/^https?:\/\//i.test(base) || !model) { toast('填好 Base URL 与模型名'); return; }
+    settings.providers.push({ id: 'p' + Date.now(), name: name, base: base, model: model, key: key });
+    save(LS.set, settings);
+    ['#hubProvName', '#hubProvBase', '#hubProvModel', '#hubProvKey'].forEach(function (id) { var el = $(id); if (el) el.value = ''; });
+    hubRenderProviders(); addLog('PROVIDER', '添加 ' + name + ' · ' + model); toast('已添加模型服务（点「使用」切换）');
+  }
+  function hubAddSchedule() {
+    var t = ($('#hubSchedTime').value || '').trim();
+    var txt = ($('#hubSchedText').value || '').trim();
+    if (!/^\d{2}:\d{2}$/.test(t)) { toast('选择时间（HH:MM）'); return; }
+    settings.schedules.push({ id: 's' + Date.now(), time: t, text: txt, enabled: true, last: '' });
+    save(LS.set, settings);
+    $('#hubSchedText').value = '';
+    hubRenderSchedules(); addLog('SCHEDULE', '添加 ' + t + ' · ' + (txt || '随机台词')); toast('已添加定时任务（App 前台时生效）');
+  }
+  /* ============================================================
+   *  1.9.0 extensions: SignedMine / Hollow Court / MMK
+   * ============================================================ */
+  var gameOpen = false, hcOpen = false, hcCurrentId = '';
+  function openGameOverlay() {
+    var o = $('#gameOverlay'), f = $('#gameFrame');
+    if (!o || !f) return;
+    if (!f.getAttribute('src') || f.getAttribute('src') === 'about:blank') f.setAttribute('src', 'games/sweeper.html');
+    o.classList.add('show'); o.setAttribute('aria-hidden', 'false'); gameOpen = true;
+    addLog('GAME', '打开 SignedMine 扫雷');
+  }
+  function closeGameOverlay() {
+    var o = $('#gameOverlay'); if (!o) return;
+    o.classList.remove('show'); o.setAttribute('aria-hidden', 'true'); gameOpen = false;
+  }
+
+  var hcIngMap = {};
+  (function () {
+    var lib = window.HC_LIBRARY || {};
+    (lib.ingredients || []).forEach(function (i) { if (i && i.id) hcIngMap[i.id] = i; });
+  })();
+  function hcRecipes() { return (window.HC_LIBRARY && window.HC_LIBRARY.recipes) || []; }
+  function hcFmtAmount(it) {
+    var amt = Number(it && it.amount || 0), unit = (it && it.unit) || '';
+    if (!amt) return '适量';
+    if (unit === 'ml') return (Math.round((amt / 1000) * 10) / 10) + ' ml';
+    if (amt % 1000 === 0) return (amt / 1000) + (unit ? ' ' + unit : '');
+    return amt + (unit ? ' ' + unit : '');
+  }
+  function hcEl(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = String(text);
+    return e;
+  }
+  function hcOpenOverlay() {
+    var o = $('#hcOverlay'); if (!o) return;
+    o.classList.add('show'); o.setAttribute('aria-hidden', 'false'); hcOpen = true;
+    var q = $('#hcQuery'); hcRenderList(q ? q.value : '');
+    if (!hcCurrentId) { var first = hcRecipes()[0]; if (first) hcShowRecipe(first.id); }
+    addLog('HOLLOW', '打开 Hollow Court 酒柜');
+  }
+  function hcCloseOverlay() {
+    var o = $('#hcOverlay'); if (!o) return;
+    o.classList.remove('show'); o.setAttribute('aria-hidden', 'true'); hcOpen = false;
+  }
+  function hcSearchText(r) {
+    var names = (r.items || []).map(function (it) { var ing = hcIngMap[it.ingredientId]; return ing ? ing.name : it.ingredientId; }).join(' ');
+    var steps = (r.methodSteps || []).join(' ');
+    var ex = r.extras || {};
+    return [r.name, r.glass, r.ice, r.method, ex.category, ex.source, names, steps].join(' ').toLowerCase();
+  }
+  function hcRenderList(q) {
+    var box = $('#hcList'), count = $('#hcCount'); if (!box) return;
+    var kw = String(q || '').trim().toLowerCase();
+    var list = hcRecipes().filter(function (r) { return !kw || hcSearchText(r).indexOf(kw) >= 0; });
+    box.innerHTML = '';
+    if (count) count.textContent = list.length + ' / ' + hcRecipes().length + ' 配方 · 209 材料';
+    if (!list.length) { box.appendChild(hcEl('div', 'hc-item', '没有匹配「' + q + '」的配方')); return; }
+    list.slice(0, 100).forEach(function (r) {
+      var d = hcEl('div', 'hc-item' + (r.id === hcCurrentId ? ' active' : ''));
+      d.setAttribute('data-id', r.id);
+      d.appendChild(hcEl('div', 'n', r.name));
+      var ex = r.extras || {};
+      var meta = [ex.category, r.method, r.glass, (r.items || []).length + ' 种材料'].filter(Boolean).join(' · ');
+      d.appendChild(hcEl('div', 'm', meta));
+      d.addEventListener('click', function () {
+        $$('#hcList .hc-item').forEach(function (x) { x.classList.remove('active'); });
+        d.classList.add('active');
+        hcShowRecipe(r.id);
+      });
+      box.appendChild(d);
+    });
+  }
+  function hcShowRecipe(id) {
+    var box = $('#hcDetail'); if (!box) return;
+    var r = hcRecipes().filter(function (x) { return x.id === id; })[0];
+    if (!r) return;
+    hcCurrentId = id;
+    box.innerHTML = '';
+    var ex = r.extras || {};
+    box.appendChild(hcEl('h4', '', r.name));
+    box.appendChild(hcEl('div', 'sub', [ex.category || ex.source || 'recipe', '杯型 ' + (r.glass || '—'), '冰 ' + (r.ice || '—'), '做法 ' + (r.method || '—')].join(' · ')));
+    box.appendChild(hcEl('div', 'sec', '材料'));
+    var ul = hcEl('ul');
+    (r.items || []).forEach(function (it) {
+      var ing = hcIngMap[it.ingredientId];
+      var nm = ing ? ing.name : it.ingredientId;
+      ul.appendChild(hcEl('li', '', nm + ' — ' + hcFmtAmount(it) + (it.role ? '（' + it.role + '）' : '')));
+    });
+    if (ul.children.length) box.appendChild(ul);
+    if ((r.methodSteps || []).length) {
+      box.appendChild(hcEl('div', 'sec', '做法'));
+      var ol = hcEl('ol');
+      r.methodSteps.forEach(function (st) { ol.appendChild(hcEl('li', '', st)); });
+      box.appendChild(ol);
+    }
+    if (ex.source || ex.category) box.appendChild(hcEl('div', 'note', '来源：' + [ex.source, ex.category].filter(Boolean).join(' · ')));
+    box.scrollTop = 0;
+  }
+  function bindExtensions() {
+    var gs = $('#btnOpenSweeper'); if (gs) gs.addEventListener('click', openGameOverlay);
+    var gc = $('#btnGameClose'); if (gc) gc.addEventListener('click', closeGameOverlay);
+    var ho = $('#btnOpenHollow'); if (ho) ho.addEventListener('click', hcOpenOverlay);
+    var hc = $('#btnHcClose'); if (hc) hc.addEventListener('click', hcCloseOverlay);
+    var hq = $('#hcQuery');
+    if (hq) hq.addEventListener('input', function () { hcRenderList(hq.value); });
+    var hclr = $('#btnHcClear'); if (hclr) hclr.addEventListener('click', function () { if (hq) { hq.value = ''; hcRenderList(''); hq.focus(); } });
+    var mmk = $('#swMmk');
+    if (mmk) {
+      mmk.checked = !!settings.mmkRules;
+      mmk.addEventListener('change', function () {
+        settings.mmkRules = mmk.checked; save(LS.set, settings);
+        addLog('MMK', '家规 ' + (settings.mmkRules ? '开启' : '关闭'));
+        toast('MMK 家规：' + (settings.mmkRules ? '已开启' : '已关闭'));
+      });
+    }
+  }
+
+  function selfPkgDisabledMap() { try { var v = JSON.parse(localStorage.getItem('yjsp.selfPkgDisabled') || '{}'); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; } }
+  function selfPkgErrorsMap() { try { var v = JSON.parse(localStorage.getItem('yjsp.selfPkgErrors') || '{}'); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; } }
+  function selfPkgReadRaw(name) {
+    try {
+      if (!window.YJSP || typeof window.YJSP.selfRead !== 'function') return null;
+      var r = JSON.parse(window.YJSP.selfRead(name, 500000) || '{}');
+      if (!r.ok || !r.content) return null;
+      return JSON.parse(r.content);
+    } catch (e) { return null; }
+  }
+  function selfPkgWriteRaw(name, obj) {
+    try {
+      if (!window.YJSP || typeof window.YJSP.selfWrite !== 'function') return { ok: false, error: 'no bridge' };
+      return JSON.parse(window.YJSP.selfWrite(name, JSON.stringify(obj)) || '{}');
+    } catch (e) { return { ok: false, error: String(e && e.message || e) }; }
+  }
+  function selfPkgList() { var v = selfPkgReadRaw('packages.json'); return Array.isArray(v) ? v : []; }
+  function selfPkgBackup() { var list = selfPkgList(); return selfPkgWriteRaw('packages.bak.json', list); }
+  function selfPkgHandle(args) {
+    args = args || {};
+    var op = String(args.op || 'list').toLowerCase();
+    var list = selfPkgList();
+    if (op === 'list') {
+      var dis = selfPkgDisabledMap(), errs = selfPkgErrorsMap();
+      return JSON.stringify(list.map(function (p) { return { id: p.id, name: p.name, version: p.version || '1.0', enabled: p.enabled !== false && !dis[p.id], description: p.description || '', errors: errs[p.id] || 0 }; }));
+    }
+    if (op === 'install' || op === 'update') {
+      var pkg = args.package || args;
+      if (!pkg || !pkg.id || !pkg.name) return 'ERROR: package 需含 id 与 name';
+      selfPkgBackup();
+      var entry = { id: String(pkg.id), name: String(pkg.name), version: String(pkg.version || '1.0'), description: String(pkg.description || ''), enabled: pkg.enabled !== false, css: String(pkg.css || ''), html: String(pkg.html || ''), js: String(pkg.js || ''), installedAt: Date.now() };
+      Object.keys(pkg).forEach(function (k) { if (!(k in entry)) entry[k] = pkg[k]; });
+      var idx = -1; for (var i = 0; i < list.length; i++) if (list[i].id === entry.id) idx = i;
+      if (idx >= 0) list[idx] = entry; else list.push(entry);
+      var w = selfPkgWriteRaw('packages.json', list);
+      var dm = selfPkgDisabledMap(); delete dm[entry.id]; localStorage.setItem('yjsp.selfPkgDisabled', JSON.stringify(dm));
+      var em = selfPkgErrorsMap(); delete em[entry.id]; localStorage.setItem('yjsp.selfPkgErrors', JSON.stringify(em));
+      if (typeof window.__yjspApplySelf === 'function') window.__yjspApplySelf();
+      if (typeof selfRenderState === 'function') selfRenderState();
+      addLog('SELF', '自改包 ' + (idx >= 0 ? '更新' : '安装') + '：' + entry.name + ' v' + entry.version);
+      return JSON.stringify({ ok: w.ok !== false, action: idx >= 0 ? 'updated' : 'installed', id: entry.id, count: list.length });
+    }
+    if (op === 'enable' || op === 'disable') {
+      var id = args.id, hit = null;
+      for (var j = 0; j < list.length; j++) if (list[j].id === id) hit = list[j];
+      if (!hit) return 'ERROR: package not found';
+      selfPkgBackup();
+      hit.enabled = (op === 'enable');
+      var w2 = selfPkgWriteRaw('packages.json', list);
+      var dm2 = selfPkgDisabledMap(); if (op === 'disable') dm2[id] = true; else delete dm2[id]; localStorage.setItem('yjsp.selfPkgDisabled', JSON.stringify(dm2));
+      var em2 = selfPkgErrorsMap(); delete em2[id]; localStorage.setItem('yjsp.selfPkgErrors', JSON.stringify(em2));
+      if (typeof window.__yjspApplySelf === 'function') window.__yjspApplySelf();
+      if (typeof selfRenderState === 'function') selfRenderState();
+      addLog('SELF', (op === 'enable' ? '启用' : '停用') + '自改包：' + hit.name);
+      return JSON.stringify({ ok: w2.ok !== false, id: id, enabled: hit.enabled });
+    }
+    if (op === 'remove') {
+      var rid = args.id, idx2 = -1;
+      for (var k = 0; k < list.length; k++) if (list[k].id === rid) idx2 = k;
+      if (idx2 < 0) return 'ERROR: package not found';
+      selfPkgBackup(); list.splice(idx2, 1);
+      selfPkgWriteRaw('packages.json', list);
+      var dm3 = selfPkgDisabledMap(); delete dm3[rid]; localStorage.setItem('yjsp.selfPkgDisabled', JSON.stringify(dm3));
+      if (typeof window.__yjspApplySelf === 'function') window.__yjspApplySelf();
+      if (typeof selfRenderState === 'function') selfRenderState();
+      addLog('SELF', '删除自改包 ' + rid);
+      return JSON.stringify({ ok: true, removed: rid, count: list.length });
+    }
+    if (op === 'backup') { var wb = selfPkgBackup(); return JSON.stringify({ ok: wb.ok !== false, count: list.length }); }
+    if (op === 'rollback') {
+      var bak = selfPkgReadRaw('packages.bak.json');
+      if (!Array.isArray(bak)) return 'ERROR: 没有可用备份';
+      var wr = selfPkgWriteRaw('packages.json', bak);
+      if (typeof window.__yjspApplySelf === 'function') window.__yjspApplySelf();
+      if (typeof selfRenderState === 'function') selfRenderState();
+      addLog('SELF', '自改包回滚：' + bak.length + ' 个包');
+      return JSON.stringify({ ok: wr.ok !== false, count: bak.length, action: 'rollback' });
+    }
+    if (op === 'apply') { if (typeof window.__yjspApplySelf === 'function') window.__yjspApplySelf(); if (typeof selfRenderState === 'function') selfRenderState(); return '自改层已重新应用'; }
+    return 'ERROR: unknown op ' + op + '；可用 list / install / enable / disable / remove / backup / rollback / apply';
+  }
+  window.YJSP_SELF_PKG = { list: selfPkgList, handle: selfPkgHandle, backup: selfPkgBackup, disabledMap: selfPkgDisabledMap, errorsMap: selfPkgErrorsMap };
+  function setSelfSafeMode(on) { localStorage.setItem('yjsp.safeMode', on ? '1' : '0'); addLog('SELF', on ? '开启安全模式：自改层停用' : '关闭安全模式'); location.reload(); }
+
+  function selfRenderState() {
+    var el = $('#selfModState'); if (!el) return;
+    var safe = localStorage.getItem('yjsp.safeMode') === '1';
+    var prefix = safe ? '[安全模式：自改层已停用] ' : '';
+    var pkgEl = $('#selfPkgState');
+    var pkgList = selfPkgList(), dis = selfPkgDisabledMap();
+    var enabledCount = pkgList.filter(function (p) { return p.enabled !== false && !dis[p.id]; }).length;
+    if (pkgEl) pkgEl.textContent = '自改包：' + (pkgList.length ? pkgList.map(function (p) { return p.name + ' v' + (p.version || '1.0') + (p.enabled !== false && !dis[p.id] ? '(启用)' : '(停用)'); }).join(' / ') : '无') + ' · 启用 ' + enabledCount + '/' + pkgList.length;
+    var ss = $('#btnSelfSafe'); if (ss) ss.textContent = safe ? '关闭安全模式并重载' : '安全模式（停用自改层）';
+    if (!Bridge || typeof Bridge.selfList !== 'function') { el.textContent = prefix + '当前环境没有原生自改桥（810 App 内运行）'; return; }
+    try {
+      var r = JSON.parse(Bridge.selfList('.') || '{}');
+      if (!r.ok) { el.textContent = prefix + '读取自改层失败：' + (r.error || ''); return; }
+      var list = (r.entries || []).filter(function (e) { return !e.dir && e.name !== 'packages.json' && e.name !== 'packages.bak.json'; });
+      if (!list.length) { el.textContent = prefix + '自改层为空（尚未写 custom.css / custom.html / custom.js / packages）'; return; }
+      el.textContent = prefix + '自改层：' + list.map(function (e) { return e.name + ' (' + e.size + ' B)'; }).join(' · ');
+    } catch (e) { el.textContent = prefix + '读取自改层失败'; }
+  }
+  function bindHub() {
+    renderEngines();
+    bindExtensions();
+    try { renderMapCacheState(); } catch (e) {}
+    var cbr = $('#btnCompileRun');
+    if (cbr) cbr.addEventListener('click', function () {
+      var p = getCompilePending() || { from: '', to: APP_VERSION };
+      var r = runImmediateConstruction({ reason: 'terminal_update_compile', from: p.from || '', to: APP_VERSION });
+      if (r && r.ok) toast('编译活动完成，终端提示已清除');
+    });
+    var cbd = $('#btnCompileDismiss');
+    if (cbd) cbd.addEventListener('click', function () { toast('已暂缓：提示与终端徽标会保留，可稍后在终端处理'); });
+    var mcon = $('#btnMapConstructNow');
+    if (mcon) mcon.addEventListener('click', function () {
+      if (!window.YJSP_ADULT || typeof window.YJSP_ADULT.construct !== 'function') { toast('当前环境没有施工入口'); return; }
+      var r = window.YJSP_ADULT.construct({ reason: 'terminal_button' });
+      if (r && r.error) toast(r.error);
+    });
+    var mrb = $('#btnMapRebuildDefault');
+    if (mrb) mrb.addEventListener('click', function () {
+      openModal('重建默认地图', '将清空当前本地地图（810-map 的分块与烘焙文件），按当前版本重新生成 42 地点的默认下北沢地图并 AOT 烘焙。自定义地图改动会被覆盖；确定重建吗？', '重建', function () {
+        var r = rebuildDefaultMapWorld();
+        if (r.ok) toast('默认地图已重建：' + r.locations + ' 地点 / ' + r.chunks + ' 区块 / 烘焙 ' + r.baked);
+        else toast('重建失败：' + (r.error || '未知原因'));
+        try { renderMapCacheState(); } catch (e) {}
+      });
+    });
+    var msg = $('#btnMapStorageGrant');
+    if (msg) msg.addEventListener('click', function () {
+      try {
+        if (window.YJSP && typeof window.YJSP.requestMapStorage === 'function') {
+          var r = JSON.parse(window.YJSP.requestMapStorage() || '{}');
+          if (r.method === 'settings') toast('已打开「所有文件访问权限」设置，授权后返回并刷新缓存');
+          else if (r.granted) { toast('共享存储已授权'); renderMapCacheState(); }
+          else toast('请允许共享存储权限后返回');
+        } else toast('当前环境没有共享存储授权桥');
+      } catch (e) { toast('打开授权页失败'); }
+    });
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) { try { renderMapCacheState(); } catch (e) {} } });
+    var mcr = $('#btnMapCacheRefresh');
+    if (mcr) mcr.addEventListener('click', function () { renderMapCacheState(); toast('已刷新地图缓存信息'); });
+    var mcc = $('#btnMapCacheClear');
+    if (mcc) mcc.addEventListener('click', function () {
+      if (typeof window.confirm === 'function' && !window.confirm('确定清空用户缓存里的本地地图（包括区块与 AOT 烘焙文件）吗？')) return;
+      try { if (window.YJSP && typeof window.YJSP.mapReset === 'function') window.YJSP.mapReset(); } catch (e) {}
+      mapStore.chunked = false; mapStore.manifest = null; mapStore.chunks = {}; mapStore.loadedOrder = []; mapBakedCache = {};
+      localMap = null; renderMapCard(); try { renderMapCacheState(); } catch (e) {} toast('地图缓存已清空');
+    });
+    var mbl = $('#btnMapBakeLoaded');
+    if (mbl) mbl.addEventListener('click', function () {
+      if (!mapStore.chunked || !mapStore.manifest) { toast('请先建设分块地图'); return; }
+      var ids = Object.keys(mapStore.chunks), ok = 0, total = 0;
+      ids.forEach(function (id) { var r = mapBakeWriteChunk(id); if (r.ok) { ok++; total += r.bytes; } });
+      renderMapCard(); toast('AOT 烘焙完成：' + ok + '/' + ids.length + ' 区块 · ' + mapFmtBytes(total));
+    });
+    var sa = $('#btnSelfApply');
+    if (sa) sa.addEventListener('click', function () {
+      if (typeof window.__yjspApplySelf !== 'function') { toast('当前环境没有自改层加载器'); return; }
+      var ok = window.__yjspApplySelf();
+      selfRenderState(); addLog('SELF', '手动应用自改层 ' + (ok ? '正常' : '失败'));
+      toast(ok ? '自改层已应用' : '自改层应用失败');
+    });
+    var sfm = $('#btnSelfSafe');
+    if (sfm) sfm.addEventListener('click', function () { setSelfSafeMode(localStorage.getItem('yjsp.safeMode') !== '1'); });
+    var sr = $('#btnSelfReset');
+    if (sr) sr.addEventListener('click', function () {
+      openModal('清空 810 自改层', 'custom.css / custom.html / custom.js 会删除，810 恢复内置原样并重新加载。', '清空并重载', function () {
+        try { if (Bridge && Bridge.selfReset) Bridge.selfReset(); } catch (e) {}
+        location.reload();
+      });
+    });
+    selfRenderState();
+    renderHubCards();
+    renderHubLore();
+    renderSexLibrary();
+    renderAchievements();
+    renderChatPlugins();
+    var slr = $('#btnSexLibReset');
+    if (slr) slr.addEventListener('click', function () {
+      openModal('清空总做爱记录', '总做爱记录与身体开发度本地缓存会清空。', '清空', function () { resetSexLibrary(); });
+    });
+    var loreAdd = $('#btnLoreAdd'); if (loreAdd) loreAdd.addEventListener('click', hubAddLore);
+    var cardImp = $('#btnCardImport'), cardImpFile = $('#cardImportInput');
+    if (cardImp && cardImpFile) {
+      cardImp.addEventListener('click', function () { cardImpFile.click(); });
+      cardImpFile.addEventListener('change', handleCardImportFile);
+    }
+    var cardExp = $('#btnCardExport'); if (cardExp) cardExp.addEventListener('click', exportActiveCard);
+    var cs = $('#hubCardSel');
+    if (cs) cs.addEventListener('change', function () { setActiveCard(cs.value); });
+    var uls = $('#hubUserLang');
+    if (uls) uls.addEventListener('change', function () { settings.userLang = uls.value === 'en' || uls.value === 'ja-JP' ? uls.value : 'zh-CN'; save(LS.set, settings); toast('用户语言：' + userLangLabel()); addLog('USER', '用户语言 ' + userLangCode()); });
+    var cadd = $('#btnCardAdd'); if (cadd) cadd.addEventListener('click', hubAddCard);
+    var usv = $('#btnHubUserSave'); if (usv) usv.addEventListener('click', hubSaveUser);
+    hubSyncUI();
+    hubRenderProviders();
+    hubRenderSchedules();
+    var mimStat = $('#mimStat'); if (mimStat && mimIndex) mimStat.textContent = (mimIndex.entries ? mimIndex.entries.length : 0) + ' 条';
+    var va = $('#vosActions');
+    if (va) $$('button', va).forEach(function (b) { b.addEventListener('click', function () { hubVosRun(b.getAttribute('data-vos')); }); });
+    var ms = $('#btnMimSearch'); if (ms) ms.addEventListener('click', function () { mimRenderResults($('#mimQuery') ? $('#mimQuery').value : ''); haptic(6); });
+    var mq = $('#mimQuery'); if (mq) mq.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); mimRenderResults(mq.value); } });
+    var mi = $('#btnMimIndex'); if (mi) mi.addEventListener('click', function () { mimBuildIndex(); mimRenderResults(mq ? mq.value : ''); toast('Library 索引已重建'); haptic(8); });
+    var ds = $('#btnDssScan'); if (ds) ds.addEventListener('click', hubDssProbe);
+    var oi = $('#btnOakInfo'); if (oi) oi.addEventListener('click', hubOakInfo);
+    var ps = $('#hubPersona'); if (ps) ps.addEventListener('change', function () { settings.persona = ps.value; save(LS.set, settings); addLog('PERSONA', '切换 ' + ps.value); toast('人格：' + (HUB_PERSONAS[ps.value] || {}).label); });
+    var ma = $('#btnHubMemAdd'); if (ma) ma.addEventListener('click', hubAddMemory);
+    var msum = $('#btnMemSummarize'); if (msum) msum.addEventListener('click', function () { summarizeRecentChat(false); });
+    var mrt = $('#btnRouteEvent'); if (mrt) mrt.addEventListener('click', function () { triggerRouteEvent(); });
+    var mmi = $('#hubMemoryInput'); if (mmi) mmi.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); hubAddMemory(); } });
+    var pa = $('#btnHubProvAdd'); if (pa) pa.addEventListener('click', hubAddProvider);
+    var sa = $('#btnHubSchedAdd'); if (sa) sa.addEventListener('click', hubAddSchedule);
+    var wsave = $('#btnHubWebhookSave'); if (wsave) wsave.addEventListener('click', function () {
+      var u = ($('#hubWebhookUrl').value || '').trim();
+      if (u && !/^https?:\/\//i.test(u)) { toast('Webhook 需要 http/https 地址'); return; }
+      settings.webhook = u; save(LS.set, settings); hubSyncUI(); addLog('WEBHOOK', u ? '已保存 ' + u.slice(0, 80) : '已清空'); toast(u ? 'Webhook 已保存' : 'Webhook 已清空');
+    });
+    var wtest = $('#btnHubWebhookTest'); if (wtest) wtest.addEventListener('click', function () {
+      if (!settings.webhook) { toast('先保存 Webhook URL'); return; }
+      hubSendWebhook('测试消息 from 810 IKSG 先輩', function (status) { toast('Webhook 测试：HTTP ' + status); });
+    });
+  }
+
+  /* ============================================================
+   *  Modal
+   * ============================================================ */
+  var modalAction = null;
+  var modalCancelAction = null;
+  function openModal(title, msg, okLabel, cb, cancelLabel, cancelCb) {
+    $('#modalTitle').textContent = title;
+    $('#modalMsg').textContent = msg;
+    $('#modalOk').textContent = okLabel || '确认';
+    var cancel = $('#modalCancel');
+    cancel.textContent = cancelLabel || '取消';
+    cancel.style.display = cancelLabel === false ? 'none' : '';
+    modalAction = cb || null;
+    modalCancelAction = cancelCb || null;
+    var m = $('#modal');
+    m.classList.add('show');
+    m.setAttribute('aria-hidden', 'false');
+  }
+  function closeModal() {
+    var m = $('#modal');
+    m.classList.remove('show');
+    m.setAttribute('aria-hidden', 'true');
+    modalAction = null;
+    modalCancelAction = null;
+  }
+  function bindModal() {
+    $('#modalCancel').addEventListener('click', function () {
+      if (modalCancelAction) { modalCancelAction(); return; }
+      closeModal();
+    });
+    $('#modalOk').addEventListener('click', function () {
+      var act = modalAction;
+      closeModal();
+      if (act) act();
+    });
+    $('#modal').addEventListener('click', function (ev) {
+      if (ev.target && ev.target.id === 'modal') closeModal();
+    });
+  }
+
+  /* ============================================================
+   *  Back button + init
+   * ============================================================ */
+  window.YJSP_APP = {
+    version: '1.9.9',
+    getSettings: function () { return JSON.parse(JSON.stringify(settings)); },
+    setSettings: function (patch) {
+      if (!patch || typeof patch !== 'object') return false;
+      Object.keys(patch).forEach(function (k) { settings[k] = patch[k]; });
+      save(LS.set, settings);
+      applySettings();
+      addLog('SELF', '设置已修改：' + Object.keys(patch).join(', '));
+      return true;
+    },
+    setTab: function (name) { switchTab(name); return true; },
+    toast: function (t) { toast(String(t == null ? '' : t)); },
+    addLog: function (level, msg) { addLog(level || 'APP', String(msg == null ? '' : msg)); },
+    sendChat: function (text) { submitChat(text); },
+    codexSend: function (task) { codexSend(task); },
+    reload: function () { location.reload(); }
+  };
+
+  window.__onBack = function () {
+    if (gameOpen) { closeGameOverlay(); return true; }
+    if (hcOpen) { hcCloseOverlay(); return true; }
+    if (galleryViewerOpen) { closeGalleryViewer(); return true; }
+    if (voiceLibOpen) { closeVoiceLib(); return true; }
+    var m = $('#modal');
+    if (m && m.classList.contains('show')) { closeModal(); return true; }
+    if (currentTab !== 'home') { switchTab('home'); return true; }
+    return false;
+  };
+
+  /* ============================================================
+   *  First-boot local compile (non-skippable onboarding)
+   * ============================================================ */
+  var APP_VERSION = '3.5.0';
+  var ONBOARD_KEY = 'yjsp.onboard.v1';
+  var COMPILE_PENDING_KEY = 'yjsp.compile.pending';
+  var ADULT_PACK = null;
+  var ONBOARD_MAX_EXPANSION = 4 * 1024 * 1024 * 1024;
+  var ONBOARD_MIN_EXPANSION = 1024 * 1024 * 1024;
+  var DEFAULT_EXPANSION_BYTES = 1181116006; // ~1.10 GiB，确保默认展开 ≥1GB 且 ≤4GB
+  var obRunning = false, obDone = false;
+  function adultPackReady() {
+    if (ADULT_PACK && ADULT_PACK.format === 'yjsp-adult-pack-v1' && ADULT_PACK.scenes && ADULT_PACK.scenes.length) return true;
+    try {
+      if (window.YJSP && typeof window.YJSP.dataRead === 'function') {
+        var r = JSON.parse(window.YJSP.dataRead('adult-pack.json', 8 * 1024 * 1024) || '{}');
+        if (r.ok && r.content) {
+          var p = JSON.parse(r.content);
+          if (p && p.format === 'yjsp-adult-pack-v1' && Array.isArray(p.scenes) && p.scenes.length) { ADULT_PACK = p; return true; }
+        }
+      }
+    } catch (e) {}
+    return false;
+  }
+  function onboardingCompleted() {
+    try { return localStorage.getItem(ONBOARD_KEY) === 'done'; } catch (e) { return false; }
+  }
+  function onboardingNeeded() { return !onboardingCompleted(); }
+  function obHash32(str) {
+    var h = 2166136261 >>> 0;
+    for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return ('00000000' + (h >>> 0).toString(16)).slice(-8);
+  }
+  function compileAdultPackLocal() {
+    var positions = ['正常位', '后背位', '骑乘位', '侧卧位', '立位', '浴室'];
+    var plays = ['接吻', '爱抚', '口交', '手交', '乳交', '素股', '肛交', '玩具', '言语羞辱'];
+    var condoms = ['无套', '有套', '避孕药'];
+    var aftercare = [
+      '先輩会替后辈整理头发，把红茶端到床边。',
+      '事后靠在後辈怀里听心跳，再一起去浴室。',
+      '先輩低声问要不要再来一次，然后把被子拉好。',
+      '结束后先輩会记录下来，并确认后辈有没有不舒服。'
+    ];
+    var scenes = [];
+    positions.forEach(function (pos, pi) {
+      plays.forEach(function (play, ji) {
+        condoms.forEach(function (cond, ci) {
+          var id = 'sc_' + pi + '_' + ji + '_' + ci;
+          scenes.push({
+            id: id, position: pos, play: play, condom: cond,
+            title: pos + '・' + play + '・' + cond,
+            pace: 1 + ((pi + ji + ci) % 3) * 0.25,
+            lines: [
+              '【本地编译场景 ' + id + '】' + pos + ' / ' + play + ' / ' + cond,
+              '先輩：「' + (cond === '有套' ? '这次会好好戴好。' : cond === '避孕药' ? '已经准备好了，放心吧。' : '这次就直接来吧。') + '」',
+              '玩法提示：' + play + '；节奏系数 ×' + (1 + ((pi + ji + ci) % 3) * 0.25).toFixed(2)
+            ],
+            aftercare: aftercare[(pi + ji + ci) % aftercare.length]
+          });
+        });
+      });
+    });
+    var pack = { format: 'yjsp-adult-pack-v1', version: 1, compiledAt: Date.now(), engine: 'local-first-boot-compiler', budget: { maxExpansionBytes: ONBOARD_MAX_EXPANSION }, positions: positions, plays: plays, condoms: condoms, aftercare: aftercare, scenes: scenes };
+    pack.hash = obHash32(JSON.stringify(scenes));
+    return pack;
+  }
+  function obSetStep(id, state, text) {
+    var el = $('#' + id); if (!el) return;
+    el.classList.remove('done', 'current', 'fail');
+    if (state) el.classList.add(state);
+    var em = el.querySelector('em'); if (em && text != null) em.textContent = text;
+  }
+  function obProgress(pct, log) {
+    var bar = $('#obBar'); if (bar) bar.style.width = Math.max(0, Math.min(100, pct)) + '%';
+    var l = $('#obLog'); if (l && log != null) l.textContent = log;
+  }
+  function obStorageShared() {
+    try { if (window.YJSP && typeof window.YJSP.storageStatus === 'function') { var ss = JSON.parse(window.YJSP.storageStatus() || '{}'); return !!ss.shared; } } catch (e) {}
+    return false;
+  }
+  function obRefreshStorage() {
+    var shared = obStorageShared();
+    var auth = $('#btnObAuth'), start = $('#btnObStart');
+    if (shared) {
+      obSetStep('obStepStorage', 'done', '已授权');
+      if (auth) auth.style.display = 'none';
+      if (start && !obRunning && !obDone) { start.disabled = false; start.textContent = '开始本地编译'; }
+    } else {
+      obSetStep('obStepStorage', 'current', '需授权');
+      if (auth) auth.style.display = '';
+      if (start && !obRunning && !obDone) { start.disabled = true; start.textContent = '等待共享存储授权'; }
+      obProgress(5, '请先点击「授权共享存储」并允许访问，返回本页后即可开始本地编译。');
+    }
+    return shared;
+  }
+  function showOnboarding() {
+    var el = $('#onboard'); if (!el) return;
+    el.style.display = 'flex'; document.body.classList.add('ob-lock');
+    hideSplash();
+    obRunning = false; obDone = false;
+    ['obStepStorage', 'obStepAdult', 'obStepMap', 'obStepDone'].forEach(function (id) { obSetStep(id, '', '等待'); });
+    obProgress(0, '首次本地编译：成人内容包与默认 3D 地图在首次安装时生成，引导不可跳过。');
+    var start = $('#btnObStart'); if (start) { start.textContent = '开始本地编译'; start.disabled = true; start.classList.remove('ghost'); start.classList.add('y'); }
+    var auth = $('#btnObAuth'); if (auth) auth.style.display = '';
+    setTimeout(obRefreshStorage, 30);
+  }
+  function hideOnboarding() {
+    var el = $('#onboard'); if (el) el.style.display = 'none';
+    document.body.classList.remove('ob-lock');
+  }
+  function obFail(err) {
+    obRunning = false;
+    obProgress(0, '本地编译失败：' + String(err && err.message || err) + '；请点击「重新本地编译」。');
+    var start = $('#btnObStart'); if (start) { start.disabled = false; start.textContent = '重新本地编译'; }
+    ['obStepAdult', 'obStepMap', 'obStepDone'].forEach(function (id) { var el = $('#' + id); if (el && el.classList.contains('current')) { el.classList.remove('current'); el.classList.add('fail'); var em = el.querySelector('em'); if (em) em.textContent = '失败'; } });
+  }
+  function startLocalCompile() {
+    if (obRunning) return;
+    if (!obRefreshStorage()) { toast('请先授权共享存储'); return; }
+    obRunning = true; obDone = false;
+    var start = $('#btnObStart'); if (start) { start.disabled = true; start.textContent = '本地编译中…'; }
+    var auth = $('#btnObAuth'); if (auth) auth.style.display = 'none';
+    obSetStep('obStepStorage', 'done', '已授权');
+    obSetStep('obStepAdult', 'current', '编译中');
+    obProgress(20, '01/03 正在本地编译成人内容包（不入包、即用即编译）…');
+    setTimeout(function () {
+      try {
+        var pack = compileAdultPackLocal();
+        var content = JSON.stringify(pack);
+        if (!window.YJSP || typeof window.YJSP.dataWrite !== 'function') throw new Error('原生桥缺少 dataWrite');
+        var w = JSON.parse(window.YJSP.dataWrite('adult-pack.json', content) || '{}');
+        if (w.ok === false) throw new Error(w.error || '写入成人内容包失败');
+        var rd = JSON.parse(window.YJSP.dataRead('adult-pack.json', 12 * 1024 * 1024) || '{}');
+        if (!rd.ok || !rd.content) throw new Error(rd.error || '校验成人内容包失败');
+        var chk = JSON.parse(rd.content);
+        if (!chk || chk.format !== 'yjsp-adult-pack-v1' || !Array.isArray(chk.scenes) || !chk.scenes.length) throw new Error('成人内容包格式校验失败');
+        ADULT_PACK = chk;
+        try { localStorage.setItem('yjsp.adult.v1', 'ready'); } catch (e) {}
+        obSetStep('obStepAdult', 'done', chk.scenes.length + ' 场景 / ' + mapFmtBytes(w.bytes || content.length));
+        obSetStep('obStepMap', 'current', '建模中');
+        obProgress(50, '02/03 正在建立默认 3D 地图并 AOT 烘焙 GMB1…');
+        setTimeout(startMapCompile, 260);
+      } catch (err) { obFail(err); }
+    }, 280);
+  }
+  function startMapCompile() {
+    try {
+      var hasMap = !!(localMap && localMap.locations && localMap.locations.length);
+      var created = false, chunks = 0, baked = 0;
+      if (!hasMap) {
+        var t = JSON.parse(window.YJSP_MAP_SDK.handle({ op: 'template' }) || '{}');
+        if (t.ok === false) throw new Error(t.error || 'template failed');
+        var b = JSON.parse(window.YJSP_MAP_SDK.handle({ op: 'build_chunks', gridSize: 40, name: '810 默认下北沢 3D' }) || '{}');
+        if (!b.ok) throw new Error(b.error || 'build_chunks failed');
+        created = true; chunks = b.chunks || 0;
+      } else if (mapStore.chunked && mapStore.manifest) chunks = Object.keys(mapStore.manifest.chunks || {}).length;
+      else {
+        var b2 = JSON.parse(window.YJSP_MAP_SDK.handle({ op: 'build_chunks', gridSize: 40, name: localMap.name || '810 默认下北沢 3D' }) || '{}');
+        if (b2.ok) chunks = b2.chunks || 0;
+      }
+      var bk = JSON.parse(window.YJSP_MAP_SDK.handle({ op: 'bake_loaded' }) || '{}');
+      if (bk.ok === false) throw new Error(bk.error || 'bake_loaded failed');
+      baked = bk.baked || 0;
+      obProgress(70, '正在后台生成真实地形 LOD 扩展包（1 GB ～ 4 GB，16 分片程序化地形）… 0%');
+      obSetStep('obStepMap', 'current', '地形 0%');
+      ensureDefaultExpansionAsync(false, function (p) {
+        var pct = Math.max(0, Math.min(100, Number(p.percent) || 0));
+        obProgress(70 + Math.round(pct * 0.22), '正在生成真实地形 LOD 扩展包：' + pct + '% · ' + mapFmtBytes(p.bytes || 0) + (p.reused ? '（复用已有）' : ' / ' + mapFmtBytes(p.total || DEFAULT_EXPANSION_BYTES)) + (p.tiles ? ' · 地形瓦片流' : ''));
+        obSetStep('obStepMap', 'current', '地形 ' + pct + '%');
+      }).then(function (ex) {
+        try {
+          if (!ex || !ex.ok) throw new Error((ex && ex.error) || '默认扩展包生成失败');
+          obSetStep('obStepMap', 'done', (created ? '新建' : '已有') + ' · ' + chunks + ' 区块 / 烘焙 ' + baked + ' / 地形LOD ' + mapFmtBytes(ex.bytes || 0) + (ex.tiles ? ' · ' + ex.tiles + ' 瓦片' : ''));
+          obSetStep('obStepDone', 'current', '校验中');
+          obProgress(94, '03/03 正在校验默认展开体积（预算 1 GB ～ 4 GB）…');
+          setTimeout(finalizeOnboarding, 240);
+        } catch (err) { obFail(err); }
+      }).catch(function (err) { obFail(err); });
+    } catch (err) { obFail(err); }
+  }
+  function finalizeOnboarding() {
+    try {
+      var mapBytes = 0, dataBytes = 0;
+      try { var ms = JSON.parse(window.YJSP.mapStat() || '{}'); if (ms.ok) mapBytes = Number(ms.bytes) || 0; } catch (e) {}
+      try { var ds = JSON.parse(window.YJSP.dataStat() || '{}'); if (ds.ok) dataBytes = Number(ds.bytes) || 0; } catch (e) {}
+      var expInfo = expansionSummary();
+      var expBytes = (expInfo && expInfo.bytes) || 0;
+      if (expBytes < ONBOARD_MIN_EXPANSION) throw new Error('默认扩展包 ' + mapFmtBytes(expBytes) + ' 低于 1 GB 下限（真实地形 LOD 扩展包未生成？）');
+      if (expBytes > ONBOARD_MAX_EXPANSION) throw new Error('默认扩展包 ' + mapFmtBytes(expBytes) + ' 超过 4 GB 预算');
+      var total = mapBytes + dataBytes;
+      try { localStorage.setItem(ONBOARD_KEY, 'done'); localStorage.setItem('yjsp.app.version', APP_VERSION); } catch (e) {}
+      try { if (window.YJSP && typeof window.YJSP.dataWrite === 'function') window.YJSP.dataWrite('onboard-complete.json', JSON.stringify({ done: true, completedAt: Date.now(), expansionBytes: expBytes, expansionTiles: expInfo ? expInfo.tiles : 0, expansionFingerprint: expInfo ? expInfo.fingerprint : '', mapBytes: mapBytes, dataBytes: dataBytes, totalBytes: total, adultScenes: ADULT_PACK ? ADULT_PACK.scenes.length : 0, minExpansionBytes: ONBOARD_MIN_EXPANSION, maxExpansionBytes: ONBOARD_MAX_EXPANSION, apkBudgetBytes: APK_BUDGET_BYTES, apkBytesSeparate: true })); } catch (e) {}
+      obSetStep('obStepDone', 'done', '扩展包 ' + mapFmtBytes(expBytes) + ' / 1–4 GB · 总展开 ' + mapFmtBytes(total));
+      obProgress(100, '本地编译完成：成人内容包 ' + (ADULT_PACK ? ADULT_PACK.scenes.length : 0) + ' 场景；默认 3D 地图已 AOT 烘焙；真实地形 LOD 扩展包 ' + mapFmtBytes(expBytes) + '（' + (expInfo ? expInfo.tiles : 0) + ' 瓦片 / 指纹 ' + (expInfo ? expInfo.fingerprint : '?') + '）；默认展开 ' + mapFmtBytes(total) + '（扩展包预算 1 GB ～ 4 GB，与 APK 包体 ≤ 810 MB 分开计算）。');
+      obRunning = false; obDone = true;
+      var start = $('#btnObStart'); if (start) { start.disabled = false; start.textContent = '进入 810'; start.classList.add('y'); }
+      addLog('ONBOARD', '首次本地编译完成 · 成人包 ' + (ADULT_PACK ? ADULT_PACK.scenes.length : 0) + ' 场景 · 默认展开 ' + mapFmtBytes(total));
+    } catch (err) { obFail(err); }
+  }
+  /* ---- real procedural terrain LOD expansion (v3.5.0, 1–4 GB, separate from APK <= 810 MB) ---- */
+  var APK_BUDGET_BYTES = 810 * 1024 * 1024;
+  function readExpansionPack() {
+    var pack = null, preview = null;
+    try { pack = mapReadJson('default-expansion/pack.json'); } catch (e) {}
+    try { preview = mapReadJson('default-expansion/preview.json'); } catch (e) {}
+    return {
+      pack: (pack && pack.format === 'yjsp-default-expansion-v2') ? pack : null,
+      preview: (preview && preview.version === 2 && Array.isArray(preview.heights) && preview.size) ? preview : null
+    };
+  }
+  function expansionSummary() {
+    var ei = readExpansionPack(), p = ei.pack;
+    if (!p) return null;
+    return {
+      format: p.format, kind: p.kind || 'procedural-terrain-lod', bytes: Number(p.bytes) || 0, shards: Number(p.shards) || 0,
+      tiles: Number(p.tiles) || 0, seed: p.seed, worldTilesX: p.worldTilesX, worldRows: p.worldRows,
+      heightMin: p.heightMin, heightMax: p.heightMax, previewSize: p.preview && p.preview.size, fingerprint: p.fingerprint || '', biomes: p.biomes || []
+    };
+  }
+  function ensureDefaultExpansion(force) {
+    if (!window.YJSP || typeof window.YJSP.buildDefaultExpansion !== 'function') return { ok: false, error: '原生桥缺少 buildDefaultExpansion' };
+    try {
+      var r = JSON.parse(window.YJSP.buildDefaultExpansion(DEFAULT_EXPANSION_BYTES, !!force) || '{}');
+      if (r.ok === undefined) r.ok = false;
+      return r;
+    } catch (e) { return { ok: false, error: String(e && e.message || e) }; }
+  }
+  var expansionWaiters = {};
+  var expansionSeq = 0;
+  window.__yjspExpansion = function (cbId, type, payload) {
+    var w = expansionWaiters[cbId]; if (!w) return;
+    var data = {}; try { data = JSON.parse(payload || '{}'); } catch (e) {}
+    if (type === 'progress') { if (w.onProgress) { try { w.onProgress(data); } catch (e) {} } return; }
+    if (type === 'done') {
+      delete expansionWaiters[cbId];
+      var res = data && typeof data === 'object' ? data : { ok: false, error: 'bad response' };
+      if (res.ok === undefined) res.ok = false;
+      try { w.resolve(res); } catch (e) {}
+    }
+  };
+  function ensureDefaultExpansionAsync(force, onProgress) {
+    force = !!force;
+    if (!window.YJSP || typeof window.YJSP.startDefaultExpansion !== 'function') {
+      // 旧原生桥回退：同步生成
+      if (onProgress) onProgress({ percent: 100, bytes: 0 });
+      try {
+        var syncRes = ensureDefaultExpansion(force);
+        return Promise.resolve(syncRes);
+      } catch (e) { return Promise.resolve({ ok: false, error: String(e && e.message || e) }); }
+    }
+    return new Promise(function (resolve) {
+      var id = 'exp' + (++expansionSeq);
+      expansionWaiters[id] = { resolve: resolve, onProgress: onProgress };
+      try { window.YJSP.startDefaultExpansion(id, DEFAULT_EXPANSION_BYTES, force); }
+      catch (e) { delete expansionWaiters[id]; resolve({ ok: false, error: String(e && e.message || e) }); }
+    });
+  }
+  function constructLog(entry) {
+    try {
+      if (!window.YJSP || typeof window.YJSP.dataWrite !== 'function') return;
+      var arr = [];
+      try { var raw = JSON.parse(window.YJSP.dataRead('construct-log.json', 1024 * 1024) || '{}'); if (raw.ok && raw.content) { var p = JSON.parse(raw.content); if (Array.isArray(p)) arr = p; } } catch (e) {}
+      arr.push(entry); arr = arr.slice(-12);
+      window.YJSP.dataWrite('construct-log.json', JSON.stringify(arr));
+    } catch (e) {}
+  }
+  function getCompilePending() {
+    try { var raw = localStorage.getItem(COMPILE_PENDING_KEY); if (!raw) return null; var p = JSON.parse(raw); return (p && typeof p === 'object') ? p : null; } catch (e) { return null; }
+  }
+  function setCompilePending(p) { try { localStorage.setItem(COMPILE_PENDING_KEY, JSON.stringify(p)); } catch (e) {} }
+  function clearCompilePending() { try { localStorage.removeItem(COMPILE_PENDING_KEY); } catch (e) {} }
+  function updateCompileNoticeUI() {
+    var p = getCompilePending();
+    var notice = $('#compileNotice'), badge = $('#tabCompileBadge'), detail = $('#compileNoticeDetail');
+    if (notice) notice.style.display = p ? 'block' : 'none';
+    if (badge) badge.style.display = p ? '' : 'none';
+    if (detail && p) {
+      var share = ''; try { var ss = JSON.parse((window.YJSP && window.YJSP.storageStatus ? window.YJSP.storageStatus() : '{}') || '{}'); share = ss.shared ? ('共享存储：' + ss.sharedRoot) : '共享存储未授权（先授权再施工）'; } catch (e) {}
+      detail.textContent = '检测到版本更新' + (p.from ? '：' + p.from + ' → ' + p.to : '：' + (p.to || APP_VERSION)) + ' · 需要进行新的编译活动（成人包校验 / 默认 3D 地图 / AOT 烘焙 / 真实地形 LOD 扩展包 1–4 GB）。' + (p.error ? ' 上次失败：' + p.error : '') + ' · ' + share + '。由用户点下方按钮，或先辈在终端运行 map_sdk {op:"construct_now"} / {op:"compile_status"}。';
+    }
+  }
+  function runImmediateConstruction(opts) {
+    opts = opts || {};
+    if (!onboardingCompleted()) return { ok: false, error: '尚未完成首次安装引导（首次引导仍然必需）' };
+    var started = Date.now();
+    var res = { ok: true, at: started, reason: opts.reason || 'terminal', from: opts.from || '', to: APP_VERSION, adultRebuilt: false, adultScenes: 0, mapCreated: false, mapChunks: 0, baked: 0, errors: [], durationMs: 0 };
+    // 1) 成人内容包：缺失 / 旧格式 / forceAdult 时本地重编译
+    try {
+      if (!adultPackReady() || opts.forceAdult) {
+        var pack = compileAdultPackLocal();
+        var content = JSON.stringify(pack);
+        if (!window.YJSP || typeof window.YJSP.dataWrite !== 'function') throw new Error('原生桥缺少 dataWrite');
+        var w = JSON.parse(window.YJSP.dataWrite('adult-pack.json', content) || '{}');
+        if (w.ok === false) throw new Error(w.error || '写入成人包失败');
+        ADULT_PACK = pack; res.adultRebuilt = true; res.adultScenes = pack.scenes.length;
+        try { localStorage.setItem('yjsp.adult.v1', 'ready'); } catch (e) {}
+      } else res.adultScenes = ADULT_PACK ? ADULT_PACK.scenes.length : 0;
+    } catch (e) { res.ok = false; res.errors.push('adult:' + String(e && e.message || e)); }
+    // 2) 默认 3D 地图：无图才新建；legacy 格式迁移为分块；缺烘焙则重新 AOT
+    try {
+      var hasMap = !!(localMap && localMap.locations && localMap.locations.length);
+      if (!hasMap) {
+        var t = JSON.parse(window.YJSP_MAP_SDK.handle({ op: 'template' }) || '{}');
+        if (t.ok === false) throw new Error(t.error || 'template failed');
+        var b = JSON.parse(window.YJSP_MAP_SDK.handle({ op: 'build_chunks', gridSize: 40, name: '810 默认下北沢 3D' }) || '{}');
+        if (!b.ok) throw new Error(b.error || 'build_chunks failed');
+        res.mapCreated = true; res.mapChunks = b.chunks || 0;
+      } else if (!mapStore.chunked) {
+        var b2 = JSON.parse(window.YJSP_MAP_SDK.handle({ op: 'build_chunks', gridSize: 40, name: localMap.name || '810 默认下北沢 3D' }) || '{}');
+        if (!b2.ok) throw new Error(b2.error || 'build_chunks failed');
+        res.mapChunks = b2.chunks || 0;
+      } else res.mapChunks = Object.keys(mapStore.manifest.chunks || {}).length;
+      var needBake = !!opts.forceBake || (mapStore.chunked && mapStore.manifest && Object.keys(mapStore.chunks).some(function (id) { return !mapStore.manifest.chunks[id] || !mapStore.manifest.chunks[id].bakedFile; }));
+      if (needBake) {
+        var bk = JSON.parse(window.YJSP_MAP_SDK.handle({ op: 'bake_loaded' }) || '{}');
+        if (bk.ok === false) throw new Error(bk.error || 'bake failed');
+        res.baked = bk.baked || 0;
+      }
+      var ex = ensureDefaultExpansion(!!opts.forceExpansion);
+      if (!ex.ok) throw new Error(ex.error || '默认扩展包生成失败');
+      res.expansionBytes = Number(ex.bytes) || 0; res.expansionReused = !!ex.reused; res.expansionTiles = Number(ex.tiles) || 0; res.expansionFormat = ex.format || '';
+    } catch (e) { res.ok = false; res.errors.push('map:' + String(e && e.message || e)); }
+    res.durationMs = Date.now() - started;
+    try { localStorage.setItem('yjsp.app.version', APP_VERSION); localStorage.setItem('yjsp.construct.v1', JSON.stringify({ at: res.at, version: APP_VERSION, ok: res.ok, adultRebuilt: res.adultRebuilt, mapCreated: res.mapCreated, baked: res.baked })); } catch (e) {}
+    constructLog(res);
+    try { renderMapCard(); renderMapCacheState(); } catch (e) {}
+    addLog('CONSTRUCT', '终端即刻施工 ' + (res.ok ? '完成' : '部分失败') + ' · ' + res.reason + ' · ' + (res.adultRebuilt ? '重建成人包 ' + res.adultScenes + ' 场景' : '成人包已最新') + ' · ' + (res.mapCreated ? '新建默认地图' : '地图保留 ' + res.mapChunks + ' 区块') + (res.baked ? ' · 烘焙 ' + res.baked : '') + ' · ' + res.durationMs + 'ms' + (res.expansionBytes ? ' · 真实地形LOD ' + mapFmtBytes(res.expansionBytes) + (res.expansionTiles ? '（' + res.expansionTiles + ' 瓦片）' : '') + (res.expansionReused ? '（复用）' : '（新建）') : ''));
+    if (!opts.silent) toast('终端即刻施工完成：' + (res.adultRebuilt ? '成人包已重建' : '成人包正常') + ' · 地图 ' + res.mapChunks + ' 区块' + (res.baked ? ' / 烘焙 ' + res.baked : ''));
+    if (res.ok) clearCompilePending(); else { var cp = getCompilePending() || { from: res.from || '', to: APP_VERSION, at: Date.now() }; cp.error = res.errors.join('；'); setCompilePending(cp); }
+    try { updateCompileNoticeUI(); } catch (e) {}
+    return res;
+  }
+
+  function bindOnboarding() {
+    var auth = $('#btnObAuth');
+    if (auth) auth.addEventListener('click', function () {
+      try {
+        if (window.YJSP && typeof window.YJSP.requestMapStorage === 'function') {
+          var r = JSON.parse(window.YJSP.requestMapStorage() || '{}');
+          if (r.method === 'settings') toast('请在系统设置允许「所有文件访问权限」，返回后自动继续');
+          else toast('请允许共享存储权限');
+        } else toast('当前环境没有共享存储授权桥');
+      } catch (e) { toast('打开授权页失败'); }
+    });
+    var start = $('#btnObStart');
+    if (start) start.addEventListener('click', function () {
+      if (obDone) { hideOnboarding(); try { updateModelGateUI(); } catch (e) {} toast('欢迎来到 810 IKSG'); return; }
+      startLocalCompile();
+    });
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) return;
+      var ob = $('#onboard');
+      if (ob && ob.style.display !== 'none' && !obRunning && !obDone) obRefreshStorage();
+    });
+    document.addEventListener('keydown', function (ev) {
+      var ob = $('#onboard');
+      if (ob && ob.style.display !== 'none' && ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); }
+    }, true);
+  }
+  window.YJSP_ADULT = {
+    ready: adultPackReady,
+    onboardingNeeded: onboardingNeeded,
+    onboardingCompleted: onboardingCompleted,
+    compile: compileAdultPackLocal,
+    construct: runImmediateConstruction,
+    showOnboarding: showOnboarding,
+    pack: function () { return ADULT_PACK; },
+    creampieDays: function () { return (sexLib.creampieDays || []).slice(); },
+    markCreampieDay: function (day) { return recordCreampieDay(day); },
+    compilePending: getCompilePending,
+    startCompile: function () { return runImmediateConstruction({ reason: 'terminal_update_compile' }); }
+  };
+
+  function init() {
+    try { setupResourceAndMapViews(); } catch (e) {}
+    applySettings();
+    initRichSdks();
+    applyAiCache();
+    applyAvatarUI();
+    bindSplash();
+
+    $$('.tab').forEach(function (tab) {
+      tab.addEventListener('click', function () { switchTab(tab.getAttribute('data-tab')); });
+    });
+    $$('#resSeg .seg-btn').forEach(function (b) {
+      b.addEventListener('click', function () { selectResourceTab(b.getAttribute('data-res')); });
+    });
+
+    try { selectResourceTab('quotes', true); } catch (e) {}
+    loadLocalMap();
+    restoreStory();
+    try { restoreActivityDialogue(); } catch (e) {}
+    renderLustPanel();
+    renderAchievements();
+    renderSexPanel();
+    renderSexLibrary();
+    try { renderSexGate(); } catch (e) {}
+    tickSenpaiState();
+    if (stats.desire >= 100 && !canIntimacy() && !(stats.sex && stats.sex.active) && !(stats.lust && stats.lust.phase)) enterLustState();
+    refreshStats();
+    renderHomeQuote(false);
+    renderChat();
+    renderGlossary();
+    renderQuotes();
+    renderPlayerEmpty();
+    renderPlaylist();
+    addPresetTracks();
+
+    bindHome();
+    try { renderGiftCard(); applyWeatherUI(); } catch (e) {}
+    bindQuotes();
+    bindVoiceLibrary();
+    bindMusic();
+    bindSettings();
+    bindModal();
+    renderGallery();
+    bindGallery();
+    bindTools();
+    bindDocs();
+    bindMelos();
+    bindCodex();
+    bindHub();
+    bindVoiceInput();
+    bindOnboarding();
+    bindModelGate();
+    try { renderRouteState(); renderScheduleLine(); updateCompileNoticeUI(); } catch (e) {}
+    setTimeout(function () { try { updateSenpaiSchedulePosition({ speed: 6.0 }); } catch (e) {} }, 900);
+    setInterval(function () { try { renderScheduleLine(); updateSenpaiSchedulePosition({ speed: 6.0 }); } catch (e) {} }, 60000);
+    if (!adultPackReady()) { if (stats.sex && stats.sex.active) { stats.sex.active = false; save(LS.stats, stats); } }
+    if (onboardingNeeded()) {
+      showOnboarding();
+    } else {
+      adultPackReady(); hideOnboarding();
+      try { updateModelGateUI(); } catch (e) {}
+      var prevVer = ''; try { prevVer = localStorage.getItem('yjsp.app.version') || ''; } catch (e) {}
+      if (prevVer !== APP_VERSION) {
+        try { localStorage.setItem('yjsp.app.version', APP_VERSION); } catch (e) {}
+        setCompilePending({ from: prevVer, to: APP_VERSION, at: Date.now(), message: '需要进行新的编译活动', reason: 'version_update' });
+        addLog('CONSTRUCT', '版本更新 ' + (prevVer || '未知') + ' → ' + APP_VERSION + '：需要进行新的编译活动（请在终端处理）');
+        try { toast('终端提示：需要进行新的编译活动'); } catch (e) {}
+      }
+      try { updateCompileNoticeUI(); } catch (e) {}
+    }
+
+    setInterval(rotateStatus, 4600);
+    setInterval(tickSenpaiState, 30000);
+    setInterval(checkSchedules, 15000);
+    setInterval(function () { var dd = null; try { dd = refreshDaily(false); } catch (e) {} if (dd && dd.changed) { try { renderGiftCard(); refreshStats(); } catch (e) {} } }, 60000);
+    setTimeout(checkSchedules, 2500);
+    buildBuiltin();
+    addLog('APP', '810 IKSG 3.5.0 初始化完成 · 头像服装系统（状态影响 / 自动换装）与真实地形 LOD 扩展包（1–4 GB 独立预算）就绪');
+
+    if (settings.notify && Bridge && Bridge.notifyLine) {
+      setTimeout(function () {
+        Bridge.notifyLine('810 IKSG · 野獣先輩', 'YAJUU IS WATCHING YOU', true);
+      }, 900);
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();

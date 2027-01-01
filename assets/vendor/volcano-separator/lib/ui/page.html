@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>volcano-separator -- ptc</title>
+<!-- the token for POST /ptc/run; filled in at request time, read by the script below -->
+<meta name="vos-token" content="{{TOKEN}}">
+<style>
+/* palette — replaced at request time with the nine roles read from bin/panel.json */
+:root {
+/*PALETTE_VARS*/
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: var(--frame-dark); color: var(--content-text); }
+body {
+  font: 12px/1.45 ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace;
+  padding: 16px;
+  image-rendering: pixelated;
+  -webkit-font-smoothing: none;
+  font-smooth: never;
+}
+.shell {
+  max-width: 1000px; margin: 0 auto;
+  background: var(--frame-dark);
+  border: 2px solid var(--frame-dark);
+  box-shadow: inset 1px 1px 0 0 var(--frame-light);
+}
+.titlebar {
+  display: flex; align-items: center; gap: 8px;
+  height: 22px; padding: 0 4px;
+  background: var(--title); color: var(--title-text);
+  border-bottom: 1px solid var(--frame-dark);
+}
+.titlebar .name { flex: 1; letter-spacing: 1px; }
+.titlebar .port { opacity: .75; }
+.close { width: 11px; height: 11px; background: var(--frame-dark); display: grid; place-items: center; }
+.close i { width: 9px; height: 9px; display: block;
+  background:
+    linear-gradient(45deg, transparent 42%, var(--close) 42%, var(--close) 58%, transparent 58%),
+    linear-gradient(-45deg, transparent 42%, var(--close) 42%, var(--close) 58%, transparent 58%);
+}
+.body { display: grid; grid-template-columns: 250px 1fr; gap: 2px; padding: 2px; background: var(--frame-dark); }
+@media (max-width: 720px) { .body { grid-template-columns: 1fr; } }
+.pane { background: var(--well); padding: 6px; min-height: 120px; }
+.pane h2 {
+  margin: 0 0 6px; font-size: 11px; font-weight: normal; letter-spacing: 1px;
+  color: var(--content-text); opacity: .7; text-transform: uppercase;
+}
+ul.bindings { list-style: none; margin: 0; padding: 0; }
+ul.bindings li {
+  padding: 2px 4px; cursor: pointer; border-left: 2px solid transparent;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+ul.bindings li:hover { background: var(--content); border-left-color: var(--frame-light); }
+ul.bindings li.denied { opacity: .45; cursor: not-allowed; text-decoration: line-through; }
+textarea {
+  width: 100%; min-height: 260px; resize: vertical;
+  background: var(--content); color: var(--content-text);
+  border: 1px solid var(--frame-dark); outline: 1px solid var(--frame-light);
+  font: inherit; padding: 6px; caret-color: var(--content-text);
+}
+.row { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+button {
+  font: inherit; padding: 3px 10px; cursor: pointer;
+  background: var(--title); color: var(--title-text);
+  border: 1px solid var(--frame-dark); outline: 1px solid var(--frame-light);
+}
+button:hover { background: var(--frame-light); }
+button:active { outline: none; background: var(--content); }
+.hint { opacity: .6; }
+.result { margin-top: 2px; }
+.result h3 {
+  margin: 8px 0 4px; font-size: 11px; font-weight: normal; letter-spacing: 1px;
+  text-transform: uppercase; opacity: .7;
+}
+pre {
+  margin: 0; padding: 6px; background: var(--content); color: var(--content-text);
+  border-left: 2px solid var(--frame-light); white-space: pre-wrap; word-break: break-word;
+  max-height: 320px; overflow: auto;
+}
+pre.err { border-left-color: var(--close); }
+.kind { color: var(--close); }
+.empty { opacity: .5; }
+.bindings li.plugin { cursor: pointer; }
+.bindings li.plugin.disabled { opacity: .45; cursor: default; }
+.bindings li.plugin .pname { margin-right: 4px; }
+input.param {
+  width: auto; padding: 0 3px; margin-left: 2px;
+  font: inherit; color: var(--content-text); background: var(--well);
+  border: 1px solid var(--frame-light);
+}
+input.param:disabled { opacity: .5; }
+.last {
+  margin-left: 6px; padding: 0 3px; cursor: pointer;
+  color: var(--content-text); background: var(--title);
+  border: 1px solid var(--frame-light); opacity: .75;
+}
+.last:hover { opacity: 1; }
+.chat { margin: 2px; padding: 6px; background: var(--well); border-top: 2px solid var(--frame-dark); }
+.chat h2 { margin: 0 0 6px; font-size: 11px; font-weight: normal; letter-spacing: 1px; color: var(--content-text); opacity: .7; text-transform: uppercase; }
+.messages { max-height: 240px; overflow: auto; display: flex; flex-direction: column; gap: 3px; }
+.msg { padding: 3px 5px; white-space: pre-wrap; word-break: break-word; background: var(--content); border-left: 2px solid var(--frame-light); }
+.msg.user { border-left-color: var(--title); }
+.msg.assistant { border-left-color: var(--close); }
+.msg .who { opacity: .55; margin-right: 6px; }
+#ask { flex: 1; font: inherit; padding: 2px 4px; background: var(--content); color: var(--content-text); border: 1px solid var(--frame-dark); outline: 1px solid var(--frame-light); }
+.chat[data-enabled="0"] #ask, .chat[data-enabled="0"] #send, .chat[data-enabled="0"] #clearChat { opacity: .4; }
+.warn { color: var(--close); }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="titlebar">
+    <span class="name">volcano-separator / ptc</span>
+    <span class="port" id="heartbeat">{{HEARTBEAT}}</span>
+    <span class="port">127.0.0.1:{{PORT}} v{{VERSION}}</span>
+    <span class="close" aria-hidden="true"><i></i></span>
+  </div>
+  <div class="body">
+    <div class="pane">
+      <h2>bindings</h2>
+      <!--PALETTE_WARN-->
+      <ul class="bindings" id="bindings"><!--TOOLS--><!--DENIED--></ul>
+      <p class="hint">click to insert at the cursor. {{DENIED_COUNT}} excluded.</p>
+      <h2>plugins</h2>
+      <ul class="bindings" id="plugins"><!--PLUGINS--></ul>
+      <p class="hint">click to load and run. A plugin needing a switched-off binding is greyed out.</p>
+      <script type="application/json" id="plugin-data"><!--PLUGIN_DATA--></script>
+    </div>
+    <div class="pane">
+      <h2>program</h2>
+      <textarea id="program" spellcheck="false">const s = await tools.volcano_status({})
+console.log("ok: " + s.ok)
+return { ok: s.ok, text: s.text }</textarea>
+      <div class="row">
+        <button id="run" type="button">run</button>
+        <label class="hint"><input type="checkbox" id="raw"> show raw JSON</label>
+        <span class="hint" id="timing"></span>
+      </div>
+      <div class="result" id="result"></div>
+    </div>
+  </div>
+  <!-- the conversation lives in this browser, not on the server: a restart does not end it and a reload
+       restores it. When the capability is off this window still appears and says so, because a window
+       that simply vanishes reads as a bug rather than as a switch somebody left off. -->
+  <div class="chat" id="chat" data-enabled="{{LLM}}">
+    <h2>agent</h2>
+    <p class="hint" id="chatOff" style="display:none">the conversation needs --allow-llm: start the server with it and this window talks.</p>
+    <div class="messages" id="messages"></div>
+    <div class="row">
+      <input id="ask" type="text" placeholder="say something…" autocomplete="off">
+      <button id="send" type="button">send</button>
+      <button id="clearChat" type="button">clear</button>
+      <span class="hint" id="chatTiming"></span>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  var program = document.getElementById('program')
+  var result = document.getElementById('result')
+  var timing = document.getElementById('timing')
+  var raw = document.getElementById('raw')
+  var NEWLINE = String.fromCharCode(10)
+
+  document.getElementById('bindings').addEventListener('click', function (ev) {
+    var li = ev.target.closest('li')
+    if (!li || li.classList.contains('denied')) return
+    var name = li.getAttribute('data-name')
+    var snippet = 'await tools.' + name + '({})'
+    var start = program.selectionStart
+    var end = program.selectionEnd
+    program.value = program.value.slice(0, start) + snippet + program.value.slice(end)
+    program.focus()
+    program.selectionStart = program.selectionEnd = start + snippet.length
+  })
+
+  function block(title, text, cls) {
+    var h = document.createElement('h3')
+    h.textContent = title
+    var pre = document.createElement('pre')
+    if (cls) pre.className = cls
+    pre.textContent = text
+    return [h, pre]
+  }
+
+  function show(data) {
+    result.innerHTML = ''
+    if (Array.isArray(data.logs) && data.logs.length) {
+      block('logs (' + data.logs.length + ')', data.logs.join(NEWLINE)).forEach(function (n) { result.appendChild(n) })
+    }
+    if ('value' in data && data.value !== undefined) {
+      block('value', JSON.stringify(data.value, null, 2)).forEach(function (n) { result.appendChild(n) })
+    } else if (!data.error) {
+      block('value', '(none -- the program ran and produced no completion value)').forEach(function (n) { result.appendChild(n) })
+    }
+    if (data.error) {
+      var h = document.createElement('h3')
+      h.textContent = 'error'
+      result.appendChild(h)
+      var pre = document.createElement('pre')
+      pre.className = 'err'
+      var kind = document.createElement('span')
+      kind.className = 'kind'
+      kind.textContent = data.error.kind
+      pre.appendChild(kind)
+      pre.appendChild(document.createTextNode(' -- ' + (data.error.message || '')))
+      result.appendChild(pre)
+    }
+    if (!result.children.length) {
+      var p = document.createElement('p')
+      p.className = 'empty'
+      p.textContent = 'nothing came back'
+      result.appendChild(p)
+    }
+  }
+
+  // `pluginId` is what makes a result rememberable: the editor has no plugin identity, so a run from this
+  // button is not attached to anything and is not stored. That is the whole difference between the two
+  // paths again, and it is on purpose -- "which plugin was this" has no answer for a program somebody
+  // typed.
+  // One place reads the credential. Two would be two chances for one of them to miss a rename, and that
+  // is exactly what happened when this file kept the header name while the server's had moved.
+  function token() {
+    return document.querySelector('meta[name="vos-token"]').getAttribute('content')
+  }
+
+  function runNow(runArgs, pluginId) {
+    var started = Date.now()
+    timing.textContent = 'running'
+    result.innerHTML = ''
+    fetch('/ptc/run', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'x-vos-token': token()
+      },
+      body: JSON.stringify({ program: program.value, args: runArgs || {} })
+    }).then(function (r) {
+      return r.json().then(function (body) { return { status: r.status, body: body } })
+    }).then(function (r) {
+      timing.textContent = r.status + ' in ' + (Date.now() - started) + ' ms'
+      show(r.body)
+      if (pluginId) remember(pluginId, r.status, r.body)
+    }).catch(function (e) {
+      timing.textContent = 'request failed'
+      var body = { error: { kind: 'exception', message: String(e && e.message ? e.message : e) } }
+      show(body)
+      if (pluginId) remember(pluginId, 0, body)
+    })
+  }
+
+  // Storage is a convenience, so every path through it is allowed to fail quietly: a page that cannot
+  // write localStorage still runs programs, it just forgets. Saying so beats a try/catch that pretends
+  // the feature exists on a browser that refused it.
+  var STORE_PREFIX = 'vos.last.'
+  var STORE_LIMIT = 200000
+
+  function remember(id, status, body) {
+    try {
+      var record = { at: new Date().toISOString(), status: status, body: body }
+      if (JSON.stringify(record).length > STORE_LIMIT) {
+        record = { at: record.at, status: status, omitted: true }
+      }
+      localStorage.setItem(STORE_PREFIX + id, JSON.stringify(record))
+    } catch (e) {
+      /* storage full or refused -- the run itself already happened */
+    }
+    paintLast()
+  }
+
+  function readLast(id) {
+    try {
+      return JSON.parse(localStorage.getItem(STORE_PREFIX + id) || 'null')
+    } catch (e) {
+      return null
+    }
+  }
+
+  // Redrawn after every run rather than appended to, so a badge never doubles up. A stale badge is worse
+  // than no badge: it claims a result that has since been replaced.
+  function paintLast() {
+    var items = document.querySelectorAll('#plugins li[data-id]')
+    for (var i = 0; i < items.length; i++) {
+      var li = items[i]
+      var old = li.querySelector('.last')
+      if (old) old.parentNode.removeChild(old)
+      var record = readLast(li.getAttribute('data-id'))
+      if (!record) continue
+      var badge = document.createElement('span')
+      badge.className = 'last'
+      var when = ''
+      try {
+        when = new Date(record.at).toLocaleTimeString()
+      } catch (e) {
+        when = ''
+      }
+      badge.textContent = (when ? when + ' ' : '') + (record.status === 200 ? 'ok' : 'fail')
+      badge.title = record.omitted
+        ? 'the result was too large to keep -- click to run again'
+        : 'click to show that result again'
+      badge.setAttribute('data-recall', li.getAttribute('data-id'))
+      li.appendChild(badge)
+    }
+  }
+
+  document.getElementById('run').addEventListener('click', function () { runNow() })
+
+  // The plugin list and its programs arrive in one document, so a click never waits for a second
+  // request. Programs live in a JSON block rather than in data attributes: a program is a hundred
+  // lines, and an attribute is not where a hundred lines belong.
+  var pluginData = []
+  try {
+    pluginData = JSON.parse(document.getElementById('plugin-data').textContent || '[]')
+  } catch (e) {
+    pluginData = []
+  }
+
+  document.getElementById('plugins').addEventListener('click', function (ev) {
+    // Recall comes first. A badge lives inside an item that may belong to a greyed-out plugin, and
+    // reading the last result of something that can no longer run is exactly when it is most useful.
+    var recall = ev.target.closest('.last')
+    if (recall) {
+      var recalled = readLast(recall.getAttribute('data-recall'))
+      if (!recalled) return
+      if (recalled.omitted) {
+        timing.textContent = 'that result was too large to keep'
+        return
+      }
+      timing.textContent = 'from ' + recalled.at
+      show(recalled.body || {})
+      return
+    }
+    var li = ev.target.closest('li')
+    if (!li || li.getAttribute('data-runnable') !== '1') return
+    // A click that landed on a parameter box is somebody typing, not somebody running. Without this the
+    // first click into the port field would fire the plugin with the old value still in it.
+    if (ev.target.closest('input')) return
+    var id = li.getAttribute('data-id')
+    var found = pluginData.filter(function (p) { return p.id === id })[0]
+    if (!found) return
+    // Asked before anything runs and before the program reaches the editor: a refused confirmation
+    // should leave the editor holding what it held, so cancelling does not look like a change.
+    var ask = li.getAttribute('data-confirm')
+    if (ask && !window.confirm(ask)) {
+      timing.textContent = 'cancelled'
+      return
+    }
+    // Parameters are read at the moment of the click, so what runs is what is on screen. There is no
+    // separate "apply" step, because a form with one field and an apply button is two clicks for one
+    // decision.
+    var runArgs = {}
+    var inputs = li.querySelectorAll('input.param')
+    for (var i = 0; i < inputs.length; i++) {
+      runArgs[inputs[i].getAttribute('data-param')] = inputs[i].value
+    }
+    // The program is put in the editor before it runs, so what just executed is still there to read or
+    // adjust. Running it invisibly would make the editor decorative on the one path that uses it most.
+    program.value = found.program
+    runNow(runArgs, id)
+  })
+
+  // --- the conversation ------------------------------------------------------- //
+  // The history lives here, in this browser, and goes up whole on every turn. The server keeps no session:
+  // a restart would otherwise end a conversation, and two tabs would fight over one list. Same reasoning as
+  // the plugin badges -- the browser is already where this page keeps what it knows.
+  var CHAT_KEY = 'vos.chat'
+  var chatBox = document.getElementById('chat')
+  var messagesEl = document.getElementById('messages')
+  var askBox = document.getElementById('ask')
+  var chatTiming = document.getElementById('chatTiming')
+
+  function chatLoad() {
+    try {
+      var raw = JSON.parse(localStorage.getItem(CHAT_KEY) || '[]')
+      if (!Array.isArray(raw)) return []
+      return raw.filter(function (m) {
+        return m && typeof m.content === 'string' && (m.role === 'user' || m.role === 'assistant')
+      })
+    } catch (e) {
+      return []
+    }
+  }
+
+  function chatSave(list) {
+    try {
+      // The last forty messages. A conversation that grows without a bound is a request that grows until
+      // the provider refuses it, and that refusal would arrive after somebody had typed six turns.
+      localStorage.setItem(CHAT_KEY, JSON.stringify(list.slice(-40)))
+    } catch (e) {
+      /* storage refused -- the conversation still works, it just forgets */
+    }
+  }
+
+  function chatPaint() {
+    var list = chatLoad()
+    messagesEl.innerHTML = ''
+    if (!list.length) {
+      var empty = document.createElement('p')
+      empty.className = 'empty'
+      empty.textContent = chatBox.getAttribute('data-enabled') === '1' ? 'nothing said yet' : 'not available on this server'
+      messagesEl.appendChild(empty)
+      return
+    }
+    for (var i = 0; i < list.length; i++) {
+      var row = document.createElement('div')
+      row.className = 'msg ' + list[i].role
+      var who = document.createElement('span')
+      who.className = 'who'
+      who.textContent = list[i].role === 'user' ? 'you' : 'agent'
+      row.appendChild(who)
+      row.appendChild(document.createTextNode(list[i].content))
+      // Which tools the reply used, kept beside it rather than folded into the text: what the agent said and
+      // what it did are two different claims, and only one of them is the model's own words.
+      if (Array.isArray(list[i].steps) && list[i].steps.length) {
+        var used = document.createElement('div')
+        used.className = 'who'
+        used.textContent = 'used: ' + list[i].steps.map(function (s) { return s.tool + '(' + s.chars + ' chars)' }).join(', ')
+        row.appendChild(used)
+      }
+      messagesEl.appendChild(row)
+    }
+    messagesEl.scrollTop = messagesEl.scrollHeight
+  }
+
+  function chatSend() {
+    if (chatBox.getAttribute('data-enabled') !== '1') return
+    var text = String(askBox.value || '').trim()
+    if (!text) return
+    var list = chatLoad()
+    list.push({ role: 'user', content: text })
+    chatSave(list)
+    chatPaint()
+    askBox.value = ''
+    chatTiming.textContent = 'thinking'
+    var started = Date.now()
+    fetch('/ptc/chat', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-vos-token': token() },
+      // Only role and content go up. The step list stays here -- it records what happened rather than what
+      // the model said, and sending it back would invite the model to read its own transcript as context.
+      body: JSON.stringify({ messages: chatLoad().map(function (m) { return { role: m.role, content: m.content } }) })
+    }).then(function (r) {
+      return r.json().then(function (b) { return { status: r.status, body: b } })
+    }).then(function (r) {
+      chatTiming.textContent = r.status + ' in ' + (Date.now() - started) + ' ms'
+      if (r.body && r.body.ok === true && typeof r.body.text === 'string') {
+        var now = chatLoad()
+        // The step list is kept beside the reply and stripped before the next request: it is a record for the
+        // person reading, not something the model said.
+        var steps = Array.isArray(r.body.steps)
+          ? r.body.steps.map(function (s) { return { tool: s.tool, chars: s.chars } })
+          : []
+        now.push({ role: 'assistant', content: r.body.text, steps: steps })
+        chatSave(now)
+        chatPaint()
+      } else {
+        // Not stored. A failure is not part of the conversation, and keeping it would send it back to the
+        // model on the next turn as though somebody had said it.
+        var kind = (r.body && r.body.kind) || (r.body && r.body.error && r.body.error.kind) || 'failed'
+        var why = (r.body && r.body.why) || (r.body && r.body.error && r.body.error.message) || ''
+        chatTiming.textContent = kind + (why ? ' -- ' + why : '')
+      }
+    }).catch(function (e) {
+      chatTiming.textContent = 'request failed: ' + String(e && e.message ? e.message : e)
+    })
+  }
+
+  function chatStart() {
+    if (chatBox.getAttribute('data-enabled') !== '1') {
+      document.getElementById('chatOff').style.display = ''
+      askBox.disabled = true
+      document.getElementById('send').disabled = true
+      document.getElementById('clearChat').disabled = true
+    }
+    document.getElementById('send').addEventListener('click', chatSend)
+    document.getElementById('clearChat').addEventListener('click', function () {
+      try {
+        localStorage.removeItem(CHAT_KEY)
+      } catch (e) {
+        /* nothing to clear */
+      }
+      chatTiming.textContent = ''
+      chatPaint()
+    })
+    // Enter sends, Shift+Enter does not. This box is one line, so there is nowhere for a second one to go.
+    askBox.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter' && !ev.shiftKey) {
+        ev.preventDefault()
+        chatSend()
+      }
+    })
+    chatPaint()
+  }
+
+  // Badges are drawn from storage at load time, so a reload shows what ran before it rather than an
+  // empty column that makes every plugin look untried.
+  paintLast()
+  chatStart()
+})()
+</script>
+</body>
+</html>

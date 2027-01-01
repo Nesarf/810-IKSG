@@ -1,0 +1,48 @@
+{
+  "locale": "zh",
+  "note": "The pool a habit is trained on: medium-length lines that put a concrete prop in front of the reader and carry no stock opener. A stock phrase count near zero is the point - these lines show what writing without one looks like.",
+  "rule": "length 15..46, at least one concrete prop, none of the stock openers listed in scripts/gen-corpus.mjs",
+  "count": 10,
+  "exemplars": [
+    {
+      "chapter": "序",
+      "text": "伊邪那岐入幽境，出显国，日月彰于洗目，浮沉海水，神祇呈于涤身。"
+    },
+    {
+      "chapter": "序",
+      "text": "允恭天皇正姓撰氏，勒于远飞鸟。"
+    },
+    {
+      "chapter": "序",
+      "text": "然天时未臻，禅蜕于南山，人事共给，虎步于东国。"
+    },
+    {
+      "chapter": "序",
+      "text": "皇舆忽驾，浚渡山川，六师雷震，三军电逝。"
+    },
+    {
+      "chapter": "上巻",
+      "text": "」虽然，久美度迩兴而生子水蛭子。"
+    },
+    {
+      "chapter": "上巻",
+      "text": "又娶大山津见神之女，名神大市比卖，生子：大年神、次宇迦之御魂（神）。"
+    },
+    {
+      "chapter": "上巻",
+      "text": "故显白其少名毗古那神，所谓久延毗古者，于今者山田之曾富腾者也。"
+    },
+    {
+      "chapter": "上巻",
+      "text": "」答白之：「大山津见神之女，名神阿多都比卖，亦名谓木花之佐久夜毗卖。"
+    },
+    {
+      "chapter": "中巻",
+      "text": "御陵在亩火山之北方白梼尾上也。"
+    },
+    {
+      "chapter": "下巻",
+      "text": "所驱使于水取司吉备国儿嶋之仕丁。"
+    }
+  ]
+}

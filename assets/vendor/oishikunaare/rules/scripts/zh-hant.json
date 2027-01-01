@@ -1,0 +1,6 @@
+{
+  "locale": "zh",
+  "version": 2,
+  "note": "Traditional-only characters: each one has a distinct Simplified form, so a Simplified conversation that carries three or more of them in one thinking block is thinking in Traditional. Deliberately short and hand-checked - a character that is identical in both scripts (for example the ones for history, direction, answer) makes the check fire on ordinary Simplified prose, which is exactly what version 1 did.",
+  "chars": "這個們來說過為時樣點裡開關實現進動從會經應該還讓給與並於後學覺頭體數總處記認識讀寫聽講辦邊間東車馬長門風飛飯隻麼幾嗎誰無沒錢發華藝樂書畫詩詞語聲義務責問題聯繫歷傳禮節溫熱雲寶銀銅鐵藥醫護傷復營養質纖礦"
+}

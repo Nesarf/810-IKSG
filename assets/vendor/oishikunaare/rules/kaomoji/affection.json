@@ -1,0 +1,2516 @@
+{
+  "name": "Oishikunaare-Moe-Moe-Kyun kaomoji library - affection (part 1)",
+  "version": 4,
+  "note": "thanking, warmth, winning together. Part 1 of one mood of the library, so a reader can take a part instead of the whole file. feelZh is the Chinese rendering of feel.",
+  "categories": [
+    {
+      "id": "affection",
+      "label": "affection",
+      "labelZh": "亲昵",
+      "use": "thanking, warmth, winning together",
+      "useZh": "道谢、温暖、一起赢了",
+      "faces": [
+        {
+          "face": "(༚^_^༚)",
+          "feel": "a tibetan mark on both sides, upturned eyes + flat mouth",
+          "feelZh": "两侧各一个藏文记号，上弯眼 + 平嘴嘴"
+        },
+        {
+          "face": "(❀^＿^❀)",
+          "feel": "a flower bud on both sides, upturned eyes + fullwidth flat mouth",
+          "feelZh": "两侧各一个花苞，上弯眼 + 全角平嘴嘴"
+        },
+        {
+          "face": "(*^。^*)",
+          "feel": "a star on both sides, upturned eyes + ideographic full stop mouth",
+          "feelZh": "两侧各一个星星，上弯眼 + 句点嘴"
+        },
+        {
+          "face": "(✿^ω^✿)",
+          "feel": "a flower on both sides, upturned eyes + omega mouth",
+          "feelZh": "两侧各一个花，上弯眼 + ω嘴"
+        },
+        {
+          "face": "(❀^▽^❀)",
+          "feel": "a flower bud on both sides, upturned eyes + down triangle mouth",
+          "feelZh": "两侧各一个花苞，上弯眼 + 下三角嘴"
+        },
+        {
+          "face": "(༚^Д^༚)",
+          "feel": "a tibetan mark on both sides, upturned eyes + cyrillic de capital mouth",
+          "feelZh": "两侧各一个藏文记号，上弯眼 + Д嘴"
+        },
+        {
+          "face": "(✿^д^✿)",
+          "feel": "a flower on both sides, upturned eyes + cyrillic de mouth",
+          "feelZh": "两侧各一个花，上弯眼 + д嘴"
+        },
+        {
+          "face": "(*^∀^*)",
+          "feel": "a star on both sides, upturned eyes + for all mouth",
+          "feelZh": "两侧各一个星星，上弯眼 + ∀嘴"
+        },
+        {
+          "face": "(♪^З^♪)",
+          "feel": "a note on both sides, upturned eyes + cyrillic ze mouth",
+          "feelZh": "两侧各一个音符，上弯眼 + З嘴"
+        },
+        {
+          "face": "(✧^ツ^✧)",
+          "feel": "a sparkle on both sides, upturned eyes + katakana tsu mouth",
+          "feelZh": "两侧各一个火花，上弯眼 + ツ嘴"
+        },
+        {
+          "face": "(༚^ツ^༚)",
+          "feel": "a tibetan mark on both sides, upturned eyes + katakana tsu mouth",
+          "feelZh": "两侧各一个藏文记号，上弯眼 + ツ嘴"
+        },
+        {
+          "face": "(✧^ﾊ^✧)",
+          "feel": "a sparkle on both sides, upturned eyes + halfwidth tsu mouth",
+          "feelZh": "两侧各一个火花，上弯眼 + 半角ツ嘴"
+        },
+        {
+          "face": "(✿^ﾊ^✿)",
+          "feel": "a flower on both sides, upturned eyes + halfwidth tsu mouth",
+          "feelZh": "两侧各一个花，上弯眼 + 半角ツ嘴"
+        },
+        {
+          "face": "(☆^ノ^☆)",
+          "feel": "a white star on both sides, upturned eyes + katakana no mouth",
+          "feelZh": "两侧各一个白星，上弯眼 + ノ嘴"
+        },
+        {
+          "face": "(❀^ノ^❀)",
+          "feel": "a flower bud on both sides, upturned eyes + katakana no mouth",
+          "feelZh": "两侧各一个花苞，上弯眼 + ノ嘴"
+        },
+        {
+          "face": "(♥^ﾝ^♥)",
+          "feel": "a heart on both sides, upturned eyes + halfwidth no mouth",
+          "feelZh": "两侧各一个心，上弯眼 + 半角ノ嘴"
+        },
+        {
+          "face": "(°^ﾝ^°)",
+          "feel": "a degree on both sides, upturned eyes + halfwidth no mouth",
+          "feelZh": "两侧各一个度号，上弯眼 + 半角ノ嘴"
+        },
+        {
+          "face": "(♡^o^♡)",
+          "feel": "a white heart on both sides, upturned eyes + round mouth",
+          "feelZh": "两侧各一个白心，上弯眼 + 圆嘴"
+        },
+        {
+          "face": "(༚＾_＾༚)",
+          "feel": "a tibetan mark on both sides, fullwidth circumflex eyes + flat mouth",
+          "feelZh": "两侧各一个藏文记号，全角抑扬眼 + 平嘴嘴"
+        },
+        {
+          "face": "(✿＾＿＾✿)",
+          "feel": "a flower on both sides, fullwidth circumflex eyes + fullwidth flat mouth",
+          "feelZh": "两侧各一个花，全角抑扬眼 + 全角平嘴嘴"
+        },
+        {
+          "face": "(*＾。＾*)",
+          "feel": "a star on both sides, fullwidth circumflex eyes + ideographic full stop mouth",
+          "feelZh": "两侧各一个星星，全角抑扬眼 + 句点嘴"
+        },
+        {
+          "face": "(༚＾ω＾༚)",
+          "feel": "a tibetan mark on both sides, fullwidth circumflex eyes + omega mouth",
+          "feelZh": "两侧各一个藏文记号，全角抑扬眼 + ω嘴"
+        },
+        {
+          "face": "(✿＾▽＾✿)",
+          "feel": "a flower on both sides, fullwidth circumflex eyes + down triangle mouth",
+          "feelZh": "两侧各一个花，全角抑扬眼 + 下三角嘴"
+        },
+        {
+          "face": "(*＾△＾*)",
+          "feel": "a star on both sides, fullwidth circumflex eyes + up triangle mouth",
+          "feelZh": "两侧各一个星星，全角抑扬眼 + 上三角嘴"
+        },
+        {
+          "face": "(༚＾д＾༚)",
+          "feel": "a tibetan mark on both sides, fullwidth circumflex eyes + cyrillic de mouth",
+          "feelZh": "两侧各一个藏文记号，全角抑扬眼 + д嘴"
+        },
+        {
+          "face": "(❀＾∀＾❀)",
+          "feel": "a flower bud on both sides, fullwidth circumflex eyes + for all mouth",
+          "feelZh": "两侧各一个花苞，全角抑扬眼 + ∀嘴"
+        },
+        {
+          "face": "(♡＾З＾♡)",
+          "feel": "a white heart on both sides, fullwidth circumflex eyes + cyrillic ze mouth",
+          "feelZh": "两侧各一个白心，全角抑扬眼 + З嘴"
+        },
+        {
+          "face": "(*＾З＾*)",
+          "feel": "a star on both sides, fullwidth circumflex eyes + cyrillic ze mouth",
+          "feelZh": "两侧各一个星星，全角抑扬眼 + З嘴"
+        },
+        {
+          "face": "(♪＾ツ＾♪)",
+          "feel": "a note on both sides, fullwidth circumflex eyes + katakana tsu mouth",
+          "feelZh": "两侧各一个音符，全角抑扬眼 + ツ嘴"
+        },
+        {
+          "face": "(✧＾ﾊ＾✧)",
+          "feel": "a sparkle on both sides, fullwidth circumflex eyes + halfwidth tsu mouth",
+          "feelZh": "两侧各一个火花，全角抑扬眼 + 半角ツ嘴"
+        },
+        {
+          "face": "(༚＾ﾊ＾༚)",
+          "feel": "a tibetan mark on both sides, fullwidth circumflex eyes + halfwidth tsu mouth",
+          "feelZh": "两侧各一个藏文记号，全角抑扬眼 + 半角ツ嘴"
+        },
+        {
+          "face": "(☆＾ノ＾☆)",
+          "feel": "a white star on both sides, fullwidth circumflex eyes + katakana no mouth",
+          "feelZh": "两侧各一个白星，全角抑扬眼 + ノ嘴"
+        },
+        {
+          "face": "(✿＾ノ＾✿)",
+          "feel": "a flower on both sides, fullwidth circumflex eyes + katakana no mouth",
+          "feelZh": "两侧各一个花，全角抑扬眼 + ノ嘴"
+        },
+        {
+          "face": "(☆＾ﾝ＾☆)",
+          "feel": "a white star on both sides, fullwidth circumflex eyes + halfwidth no mouth",
+          "feelZh": "两侧各一个白星，全角抑扬眼 + 半角ノ嘴"
+        },
+        {
+          "face": "(❀＾ﾝ＾❀)",
+          "feel": "a flower bud on both sides, fullwidth circumflex eyes + halfwidth no mouth",
+          "feelZh": "两侧各一个花苞，全角抑扬眼 + 半角ノ嘴"
+        },
+        {
+          "face": "(♥＾o＾♥)",
+          "feel": "a heart on both sides, fullwidth circumflex eyes + round mouth",
+          "feelZh": "两侧各一个心，全角抑扬眼 + 圆嘴"
+        },
+        {
+          "face": "(°＾o＾°)",
+          "feel": "a degree on both sides, fullwidth circumflex eyes + round mouth",
+          "feelZh": "两侧各一个度号，全角抑扬眼 + 圆嘴"
+        },
+        {
+          "face": "(*ˆ_ˆ*)",
+          "feel": "a star on both sides, circumflex eyes + flat mouth",
+          "feelZh": "两侧各一个星星，抑扬眼 + 平嘴嘴"
+        },
+        {
+          "face": "(✿ˆ。ˆ✿)",
+          "feel": "a flower on both sides, circumflex eyes + ideographic full stop mouth",
+          "feelZh": "两侧各一个花，抑扬眼 + 句点嘴"
+        },
+        {
+          "face": "(❀ˆ．ˆ❀)",
+          "feel": "a flower bud on both sides, circumflex eyes + fullwidth period mouth",
+          "feelZh": "两侧各一个花苞，抑扬眼 + 全角句点嘴"
+        },
+        {
+          "face": "(༚ˆ▽ˆ༚)",
+          "feel": "a tibetan mark on both sides, circumflex eyes + down triangle mouth",
+          "feelZh": "两侧各一个藏文记号，抑扬眼 + 下三角嘴"
+        },
+        {
+          "face": "(✿ˆ△ˆ✿)",
+          "feel": "a flower on both sides, circumflex eyes + up triangle mouth",
+          "feelZh": "两侧各一个花，抑扬眼 + 上三角嘴"
+        },
+        {
+          "face": "(*ˆДˆ*)",
+          "feel": "a star on both sides, circumflex eyes + cyrillic de capital mouth",
+          "feelZh": "两侧各一个星星，抑扬眼 + Д嘴"
+        },
+        {
+          "face": "(༚ˆ∀ˆ༚)",
+          "feel": "a tibetan mark on both sides, circumflex eyes + for all mouth",
+          "feelZh": "两侧各一个藏文记号，抑扬眼 + ∀嘴"
+        },
+        {
+          "face": "(☆ˆЗˆ☆)",
+          "feel": "a white star on both sides, circumflex eyes + cyrillic ze mouth",
+          "feelZh": "两侧各一个白星，抑扬眼 + З嘴"
+        },
+        {
+          "face": "(❀ˆЗˆ❀)",
+          "feel": "a flower bud on both sides, circumflex eyes + cyrillic ze mouth",
+          "feelZh": "两侧各一个花苞，抑扬眼 + З嘴"
+        },
+        {
+          "face": "(♥ˆツˆ♥)",
+          "feel": "a heart on both sides, circumflex eyes + katakana tsu mouth",
+          "feelZh": "两侧各一个心，抑扬眼 + ツ嘴"
+        },
+        {
+          "face": "(°ˆツˆ°)",
+          "feel": "a degree on both sides, circumflex eyes + katakana tsu mouth",
+          "feelZh": "两侧各一个度号，抑扬眼 + ツ嘴"
+        },
+        {
+          "face": "(♡ˆﾊˆ♡)",
+          "feel": "a white heart on both sides, circumflex eyes + halfwidth tsu mouth",
+          "feelZh": "两侧各一个白心，抑扬眼 + 半角ツ嘴"
+        },
+        {
+          "face": "(*ˆﾊˆ*)",
+          "feel": "a star on both sides, circumflex eyes + halfwidth tsu mouth",
+          "feelZh": "两侧各一个星星，抑扬眼 + 半角ツ嘴"
+        },
+        {
+          "face": "(♪ˆノˆ♪)",
+          "feel": "a note on both sides, circumflex eyes + katakana no mouth",
+          "feelZh": "两侧各一个音符，抑扬眼 + ノ嘴"
+        },
+        {
+          "face": "(✧ˆﾝˆ✧)",
+          "feel": "a sparkle on both sides, circumflex eyes + halfwidth no mouth",
+          "feelZh": "两侧各一个火花，抑扬眼 + 半角ノ嘴"
+        },
+        {
+          "face": "(༚ˆﾝˆ༚)",
+          "feel": "a tibetan mark on both sides, circumflex eyes + halfwidth no mouth",
+          "feelZh": "两侧各一个藏文记号，抑扬眼 + 半角ノ嘴"
+        },
+        {
+          "face": "(☆ˆoˆ☆)",
+          "feel": "a white star on both sides, circumflex eyes + round mouth",
+          "feelZh": "两侧各一个白星，抑扬眼 + 圆嘴"
+        },
+        {
+          "face": "(✿ˆoˆ✿)",
+          "feel": "a flower on both sides, circumflex eyes + round mouth",
+          "feelZh": "两侧各一个花，抑扬眼 + 圆嘴"
+        },
+        {
+          "face": "(✿ˇ_ˇ✿)",
+          "feel": "a flower on both sides, caron eyes + flat mouth",
+          "feelZh": "两侧各一个花，抑扬符眼 + 平嘴嘴"
+        },
+        {
+          "face": "(*ˇ＿ˇ*)",
+          "feel": "a star on both sides, caron eyes + fullwidth flat mouth",
+          "feelZh": "两侧各一个星星，抑扬符眼 + 全角平嘴嘴"
+        },
+        {
+          "face": "(༚ˇ．ˇ༚)",
+          "feel": "a tibetan mark on both sides, caron eyes + fullwidth period mouth",
+          "feelZh": "两侧各一个藏文记号，抑扬符眼 + 全角句点嘴"
+        },
+        {
+          "face": "(❀ˇωˇ❀)",
+          "feel": "a flower bud on both sides, caron eyes + omega mouth",
+          "feelZh": "两侧各一个花苞，抑扬符眼 + ω嘴"
+        },
+        {
+          "face": "(*ˇ▽ˇ*)",
+          "feel": "a star on both sides, caron eyes + down triangle mouth",
+          "feelZh": "两侧各一个星星，抑扬符眼 + 下三角嘴"
+        },
+        {
+          "face": "(✿ˇДˇ✿)",
+          "feel": "a flower on both sides, caron eyes + cyrillic de capital mouth",
+          "feelZh": "两侧各一个花，抑扬符眼 + Д嘴"
+        },
+        {
+          "face": "(❀ˇдˇ❀)",
+          "feel": "a flower bud on both sides, caron eyes + cyrillic de mouth",
+          "feelZh": "两侧各一个花苞，抑扬符眼 + д嘴"
+        },
+        {
+          "face": "(✧ˇЗˇ✧)",
+          "feel": "a sparkle on both sides, caron eyes + cyrillic ze mouth",
+          "feelZh": "两侧各一个火花，抑扬符眼 + З嘴"
+        },
+        {
+          "face": "(༚ˇЗˇ༚)",
+          "feel": "a tibetan mark on both sides, caron eyes + cyrillic ze mouth",
+          "feelZh": "两侧各一个藏文记号，抑扬符眼 + З嘴"
+        },
+        {
+          "face": "(✧ˇツˇ✧)",
+          "feel": "a sparkle on both sides, caron eyes + katakana tsu mouth",
+          "feelZh": "两侧各一个火花，抑扬符眼 + ツ嘴"
+        },
+        {
+          "face": "(✿ˇツˇ✿)",
+          "feel": "a flower on both sides, caron eyes + katakana tsu mouth",
+          "feelZh": "两侧各一个花，抑扬符眼 + ツ嘴"
+        },
+        {
+          "face": "(☆ˇﾊˇ☆)",
+          "feel": "a white star on both sides, caron eyes + halfwidth tsu mouth",
+          "feelZh": "两侧各一个白星，抑扬符眼 + 半角ツ嘴"
+        },
+        {
+          "face": "(❀ˇﾊˇ❀)",
+          "feel": "a flower bud on both sides, caron eyes + halfwidth tsu mouth",
+          "feelZh": "两侧各一个花苞，抑扬符眼 + 半角ツ嘴"
+        },
+        {
+          "face": "(♥ˇノˇ♥)",
+          "feel": "a heart on both sides, caron eyes + katakana no mouth",
+          "feelZh": "两侧各一个心，抑扬符眼 + ノ嘴"
+        },
+        {
+          "face": "(°ˇノˇ°)",
+          "feel": "a degree on both sides, caron eyes + katakana no mouth",
+          "feelZh": "两侧各一个度号，抑扬符眼 + ノ嘴"
+        },
+        {
+          "face": "(♡ˇﾝˇ♡)",
+          "feel": "a white heart on both sides, caron eyes + halfwidth no mouth",
+          "feelZh": "两侧各一个白心，抑扬符眼 + 半角ノ嘴"
+        },
+        {
+          "face": "(*ˇﾝˇ*)",
+          "feel": "a star on both sides, caron eyes + halfwidth no mouth",
+          "feelZh": "两侧各一个星星，抑扬符眼 + 半角ノ嘴"
+        },
+        {
+          "face": "(♪ˇoˇ♪)",
+          "feel": "a note on both sides, caron eyes + round mouth",
+          "feelZh": "两侧各一个音符，抑扬符眼 + 圆嘴"
+        },
+        {
+          "face": "(༚o_o༚)",
+          "feel": "a tibetan mark on both sides, round eyes + flat mouth",
+          "feelZh": "两侧各一个藏文记号，圆眼 + 平嘴嘴"
+        },
+        {
+          "face": "(❀o＿o❀)",
+          "feel": "a flower bud on both sides, round eyes + fullwidth flat mouth",
+          "feelZh": "两侧各一个花苞，圆眼 + 全角平嘴嘴"
+        },
+        {
+          "face": "(*o。o*)",
+          "feel": "a star on both sides, round eyes + ideographic full stop mouth",
+          "feelZh": "两侧各一个星星，圆眼 + 句点嘴"
+        },
+        {
+          "face": "(✿oωo✿)",
+          "feel": "a flower on both sides, round eyes + omega mouth",
+          "feelZh": "两侧各一个花，圆眼 + ω嘴"
+        },
+        {
+          "face": "(❀o▽o❀)",
+          "feel": "a flower bud on both sides, round eyes + down triangle mouth",
+          "feelZh": "两侧各一个花苞，圆眼 + 下三角嘴"
+        },
+        {
+          "face": "(༚oДo༚)",
+          "feel": "a tibetan mark on both sides, round eyes + cyrillic de capital mouth",
+          "feelZh": "两侧各一个藏文记号，圆眼 + Д嘴"
+        },
+        {
+          "face": "(✿oдo✿)",
+          "feel": "a flower on both sides, round eyes + cyrillic de mouth",
+          "feelZh": "两侧各一个花，圆眼 + д嘴"
+        },
+        {
+          "face": "(*o∀o*)",
+          "feel": "a star on both sides, round eyes + for all mouth",
+          "feelZh": "两侧各一个星星，圆眼 + ∀嘴"
+        },
+        {
+          "face": "(♪oЗo♪)",
+          "feel": "a note on both sides, round eyes + cyrillic ze mouth",
+          "feelZh": "两侧各一个音符，圆眼 + З嘴"
+        },
+        {
+          "face": "(✧oツo✧)",
+          "feel": "a sparkle on both sides, round eyes + katakana tsu mouth",
+          "feelZh": "两侧各一个火花，圆眼 + ツ嘴"
+        },
+        {
+          "face": "(༚oツo༚)",
+          "feel": "a tibetan mark on both sides, round eyes + katakana tsu mouth",
+          "feelZh": "两侧各一个藏文记号，圆眼 + ツ嘴"
+        },
+        {
+          "face": "(☆oﾊo☆)",
+          "feel": "a white star on both sides, round eyes + halfwidth tsu mouth",
+          "feelZh": "两侧各一个白星，圆眼 + 半角ツ嘴"
+        },
+        {
+          "face": "(✿oﾊo✿)",
+          "feel": "a flower on both sides, round eyes + halfwidth tsu mouth",
+          "feelZh": "两侧各一个花，圆眼 + 半角ツ嘴"
+        },
+        {
+          "face": "(☆oノo☆)",
+          "feel": "a white star on both sides, round eyes + katakana no mouth",
+          "feelZh": "两侧各一个白星，圆眼 + ノ嘴"
+        },
+        {
+          "face": "(❀oノo❀)",
+          "feel": "a flower bud on both sides, round eyes + katakana no mouth",
+          "feelZh": "两侧各一个花苞，圆眼 + ノ嘴"
+        },
+        {
+          "face": "(♥oﾝo♥)",
+          "feel": "a heart on both sides, round eyes + halfwidth no mouth",
+          "feelZh": "两侧各一个心，圆眼 + 半角ノ嘴"
+        },
+        {
+          "face": "(°oﾝo°)",
+          "feel": "a degree on both sides, round eyes + halfwidth no mouth",
+          "feelZh": "两侧各一个度号，圆眼 + 半角ノ嘴"
+        },
+        {
+          "face": "(♡ooo♡)",
+          "feel": "a white heart on both sides, round eyes + round mouth",
+          "feelZh": "两侧各一个白心，圆眼 + 圆嘴"
+        },
+        {
+          "face": "(༚ｏ_ｏ༚)",
+          "feel": "a tibetan mark on both sides, fullwidth round eyes + flat mouth",
+          "feelZh": "两侧各一个藏文记号，全角圆眼 + 平嘴嘴"
+        },
+        {
+          "face": "(✿ｏ＿ｏ✿)",
+          "feel": "a flower on both sides, fullwidth round eyes + fullwidth flat mouth",
+          "feelZh": "两侧各一个花，全角圆眼 + 全角平嘴嘴"
+        },
+        {
+          "face": "(*ｏ。ｏ*)",
+          "feel": "a star on both sides, fullwidth round eyes + ideographic full stop mouth",
+          "feelZh": "两侧各一个星星，全角圆眼 + 句点嘴"
+        },
+        {
+          "face": "(༚ｏωｏ༚)",
+          "feel": "a tibetan mark on both sides, fullwidth round eyes + omega mouth",
+          "feelZh": "两侧各一个藏文记号，全角圆眼 + ω嘴"
+        },
+        {
+          "face": "(❀ｏ▽ｏ❀)",
+          "feel": "a flower bud on both sides, fullwidth round eyes + down triangle mouth",
+          "feelZh": "两侧各一个花苞，全角圆眼 + 下三角嘴"
+        },
+        {
+          "face": "(*ｏ△ｏ*)",
+          "feel": "a star on both sides, fullwidth round eyes + up triangle mouth",
+          "feelZh": "两侧各一个星星，全角圆眼 + 上三角嘴"
+        },
+        {
+          "face": "(༚ｏдｏ༚)",
+          "feel": "a tibetan mark on both sides, fullwidth round eyes + cyrillic de mouth",
+          "feelZh": "两侧各一个藏文记号，全角圆眼 + д嘴"
+        },
+        {
+          "face": "(❀ｏ∀ｏ❀)",
+          "feel": "a flower bud on both sides, fullwidth round eyes + for all mouth",
+          "feelZh": "两侧各一个花苞，全角圆眼 + ∀嘴"
+        },
+        {
+          "face": "(♡ｏЗｏ♡)",
+          "feel": "a white heart on both sides, fullwidth round eyes + cyrillic ze mouth",
+          "feelZh": "两侧各一个白心，全角圆眼 + З嘴"
+        },
+        {
+          "face": "(*ｏЗｏ*)",
+          "feel": "a star on both sides, fullwidth round eyes + cyrillic ze mouth",
+          "feelZh": "两侧各一个星星，全角圆眼 + З嘴"
+        },
+        {
+          "face": "(♪ｏツｏ♪)",
+          "feel": "a note on both sides, fullwidth round eyes + katakana tsu mouth",
+          "feelZh": "两侧各一个音符，全角圆眼 + ツ嘴"
+        },
+        {
+          "face": "(✧ｏﾊｏ✧)",
+          "feel": "a sparkle on both sides, fullwidth round eyes + halfwidth tsu mouth",
+          "feelZh": "两侧各一个火花，全角圆眼 + 半角ツ嘴"
+        },
+        {
+          "face": "(༚ｏﾊｏ༚)",
+          "feel": "a tibetan mark on both sides, fullwidth round eyes + halfwidth tsu mouth",
+          "feelZh": "两侧各一个藏文记号，全角圆眼 + 半角ツ嘴"
+        },
+        {
+          "face": "(☆ｏノｏ☆)",
+          "feel": "a white star on both sides, fullwidth round eyes + katakana no mouth",
+          "feelZh": "两侧各一个白星，全角圆眼 + ノ嘴"
+        },
+        {
+          "face": "(✿ｏノｏ✿)",
+          "feel": "a flower on both sides, fullwidth round eyes + katakana no mouth",
+          "feelZh": "两侧各一个花，全角圆眼 + ノ嘴"
+        },
+        {
+          "face": "(♥ｏﾝｏ♥)",
+          "feel": "a heart on both sides, fullwidth round eyes + halfwidth no mouth",
+          "feelZh": "两侧各一个心，全角圆眼 + 半角ノ嘴"
+        },
+        {
+          "face": "(❀ｏﾝｏ❀)",
+          "feel": "a flower bud on both sides, fullwidth round eyes + halfwidth no mouth",
+          "feelZh": "两侧各一个花苞，全角圆眼 + 半角ノ嘴"
+        },
+        {
+          "face": "(♥ｏoｏ♥)",
+          "feel": "a heart on both sides, fullwidth round eyes + round mouth",
+          "feelZh": "两侧各一个心，全角圆眼 + 圆嘴"
+        },
+        {
+          "face": "(°ｏoｏ°)",
+          "feel": "a degree on both sides, fullwidth round eyes + round mouth",
+          "feelZh": "两侧各一个度号，全角圆眼 + 圆嘴"
+        },
+        {
+          "face": "(༚O＿O༚)",
+          "feel": "a tibetan mark on both sides, wide round eyes + fullwidth flat mouth",
+          "feelZh": "两侧各一个藏文记号，大圆眼 + 全角平嘴嘴"
+        },
+        {
+          "face": "(❀O。O❀)",
+          "feel": "a flower bud on both sides, wide round eyes + ideographic full stop mouth",
+          "feelZh": "两侧各一个花苞，大圆眼 + 句点嘴"
+        },
+        {
+          "face": "(*O．O*)",
+          "feel": "a star on both sides, wide round eyes + fullwidth period mouth",
+          "feelZh": "两侧各一个星星，大圆眼 + 全角句点嘴"
+        },
+        {
+          "face": "(✿O▽O✿)",
+          "feel": "a flower on both sides, wide round eyes + down triangle mouth",
+          "feelZh": "两侧各一个花，大圆眼 + 下三角嘴"
+        },
+        {
+          "face": "(❀O△O❀)",
+          "feel": "a flower bud on both sides, wide round eyes + up triangle mouth",
+          "feelZh": "两侧各一个花苞，大圆眼 + 上三角嘴"
+        },
+        {
+          "face": "(༚OдO༚)",
+          "feel": "a tibetan mark on both sides, wide round eyes + cyrillic de mouth",
+          "feelZh": "两侧各一个藏文记号，大圆眼 + д嘴"
+        },
+        {
+          "face": "(✿O∀O✿)",
+          "feel": "a flower on both sides, wide round eyes + for all mouth",
+          "feelZh": "两侧各一个花，大圆眼 + ∀嘴"
+        },
+        {
+          "face": "(♥OЗO♥)",
+          "feel": "a heart on both sides, wide round eyes + cyrillic ze mouth",
+          "feelZh": "两侧各一个心，大圆眼 + З嘴"
+        },
+        {
+          "face": "(°OЗO°)",
+          "feel": "a degree on both sides, wide round eyes + cyrillic ze mouth",
+          "feelZh": "两侧各一个度号，大圆眼 + З嘴"
+        },
+        {
+          "face": "(♡OツO♡)",
+          "feel": "a white heart on both sides, wide round eyes + katakana tsu mouth",
+          "feelZh": "两侧各一个白心，大圆眼 + ツ嘴"
+        },
+        {
+          "face": "(*OツO*)",
+          "feel": "a star on both sides, wide round eyes + katakana tsu mouth",
+          "feelZh": "两侧各一个星星，大圆眼 + ツ嘴"
+        },
+        {
+          "face": "(♪OﾊO♪)",
+          "feel": "a note on both sides, wide round eyes + halfwidth tsu mouth",
+          "feelZh": "两侧各一个音符，大圆眼 + 半角ツ嘴"
+        },
+        {
+          "face": "(✧OノO✧)",
+          "feel": "a sparkle on both sides, wide round eyes + katakana no mouth",
+          "feelZh": "两侧各一个火花，大圆眼 + ノ嘴"
+        },
+        {
+          "face": "(༚OノO༚)",
+          "feel": "a tibetan mark on both sides, wide round eyes + katakana no mouth",
+          "feelZh": "两侧各一个藏文记号，大圆眼 + ノ嘴"
+        },
+        {
+          "face": "(☆OﾝO☆)",
+          "feel": "a white star on both sides, wide round eyes + halfwidth no mouth",
+          "feelZh": "两侧各一个白星，大圆眼 + 半角ノ嘴"
+        },
+        {
+          "face": "(✿OﾝO✿)",
+          "feel": "a flower on both sides, wide round eyes + halfwidth no mouth",
+          "feelZh": "两侧各一个花，大圆眼 + 半角ノ嘴"
+        },
+        {
+          "face": "(♥OoO♥)",
+          "feel": "a heart on both sides, wide round eyes + round mouth",
+          "feelZh": "两侧各一个心，大圆眼 + 圆嘴"
+        },
+        {
+          "face": "(❀OoO❀)",
+          "feel": "a flower bud on both sides, wide round eyes + round mouth",
+          "feelZh": "两侧各一个花苞，大圆眼 + 圆嘴"
+        },
+        {
+          "face": "(༚0＿0༚)",
+          "feel": "a tibetan mark on both sides, zero eyes + fullwidth flat mouth",
+          "feelZh": "两侧各一个藏文记号，零眼 + 全角平嘴嘴"
+        },
+        {
+          "face": "(❀0。0❀)",
+          "feel": "a flower bud on both sides, zero eyes + ideographic full stop mouth",
+          "feelZh": "两侧各一个花苞，零眼 + 句点嘴"
+        },
+        {
+          "face": "(*0．0*)",
+          "feel": "a star on both sides, zero eyes + fullwidth period mouth",
+          "feelZh": "两侧各一个星星，零眼 + 全角句点嘴"
+        },
+        {
+          "face": "(✿0▽0✿)",
+          "feel": "a flower on both sides, zero eyes + down triangle mouth",
+          "feelZh": "两侧各一个花，零眼 + 下三角嘴"
+        },
+        {
+          "face": "(❀0△0❀)",
+          "feel": "a flower bud on both sides, zero eyes + up triangle mouth",
+          "feelZh": "两侧各一个花苞，零眼 + 上三角嘴"
+        },
+        {
+          "face": "(༚0д0༚)",
+          "feel": "a tibetan mark on both sides, zero eyes + cyrillic de mouth",
+          "feelZh": "两侧各一个藏文记号，零眼 + д嘴"
+        },
+        {
+          "face": "(✿0∀0✿)",
+          "feel": "a flower on both sides, zero eyes + for all mouth",
+          "feelZh": "两侧各一个花，零眼 + ∀嘴"
+        },
+        {
+          "face": "(♡0З0♡)",
+          "feel": "a white heart on both sides, zero eyes + cyrillic ze mouth",
+          "feelZh": "两侧各一个白心，零眼 + З嘴"
+        },
+        {
+          "face": "(°0З0°)",
+          "feel": "a degree on both sides, zero eyes + cyrillic ze mouth",
+          "feelZh": "两侧各一个度号，零眼 + З嘴"
+        },
+        {
+          "face": "(♪0ツ0♪)",
+          "feel": "a note on both sides, zero eyes + katakana tsu mouth",
+          "feelZh": "两侧各一个音符，零眼 + ツ嘴"
+        },
+        {
+          "face": "(*0ツ0*)",
+          "feel": "a star on both sides, zero eyes + katakana tsu mouth",
+          "feelZh": "两侧各一个星星，零眼 + ツ嘴"
+        },
+        {
+          "face": "(♪0ﾊ0♪)",
+          "feel": "a note on both sides, zero eyes + halfwidth tsu mouth",
+          "feelZh": "两侧各一个音符，零眼 + 半角ツ嘴"
+        },
+        {
+          "face": "(✧0ノ0✧)",
+          "feel": "a sparkle on both sides, zero eyes + katakana no mouth",
+          "feelZh": "两侧各一个火花，零眼 + ノ嘴"
+        },
+        {
+          "face": "(༚0ノ0༚)",
+          "feel": "a tibetan mark on both sides, zero eyes + katakana no mouth",
+          "feelZh": "两侧各一个藏文记号，零眼 + ノ嘴"
+        },
+        {
+          "face": "(☆0ﾝ0☆)",
+          "feel": "a white star on both sides, zero eyes + halfwidth no mouth",
+          "feelZh": "两侧各一个白星，零眼 + 半角ノ嘴"
+        },
+        {
+          "face": "(✿0ﾝ0✿)",
+          "feel": "a flower on both sides, zero eyes + halfwidth no mouth",
+          "feelZh": "两侧各一个花，零眼 + 半角ノ嘴"
+        },
+        {
+          "face": "(♥0o0♥)",
+          "feel": "a heart on both sides, zero eyes + round mouth",
+          "feelZh": "两侧各一个心，零眼 + 圆嘴"
+        },
+        {
+          "face": "(❀0o0❀)",
+          "feel": "a flower bud on both sides, zero eyes + round mouth",
+          "feelZh": "两侧各一个花苞，零眼 + 圆嘴"
+        },
+        {
+          "face": "(༚д＿д༚)",
+          "feel": "a tibetan mark on both sides, cyrillic de eyes + fullwidth flat mouth",
+          "feelZh": "两侧各一个藏文记号，西里尔 d眼 + 全角平嘴嘴"
+        },
+        {
+          "face": "(✿д。д✿)",
+          "feel": "a flower on both sides, cyrillic de eyes + ideographic full stop mouth",
+          "feelZh": "两侧各一个花，西里尔 d眼 + 句点嘴"
+        },
+        {
+          "face": "(*д．д*)",
+          "feel": "a star on both sides, cyrillic de eyes + fullwidth period mouth",
+          "feelZh": "两侧各一个星星，西里尔 d眼 + 全角句点嘴"
+        },
+        {
+          "face": "(༚д▽д༚)",
+          "feel": "a tibetan mark on both sides, cyrillic de eyes + down triangle mouth",
+          "feelZh": "两侧各一个藏文记号，西里尔 d眼 + 下三角嘴"
+        },
+        {
+          "face": "(✿д△д✿)",
+          "feel": "a flower on both sides, cyrillic de eyes + up triangle mouth",
+          "feelZh": "两侧各一个花，西里尔 d眼 + 上三角嘴"
+        },
+        {
+          "face": "(*дДд*)",
+          "feel": "a star on both sides, cyrillic de eyes + cyrillic de capital mouth",
+          "feelZh": "两侧各一个星星，西里尔 d眼 + Д嘴"
+        },
+        {
+          "face": "(༚д∀д༚)",
+          "feel": "a tibetan mark on both sides, cyrillic de eyes + for all mouth",
+          "feelZh": "两侧各一个藏文记号，西里尔 d眼 + ∀嘴"
+        },
+        {
+          "face": "(♥дЗд♥)",
+          "feel": "a heart on both sides, cyrillic de eyes + cyrillic ze mouth",
+          "feelZh": "两侧各一个心，西里尔 d眼 + З嘴"
+        },
+        {
+          "face": "(❀дЗд❀)",
+          "feel": "a flower bud on both sides, cyrillic de eyes + cyrillic ze mouth",
+          "feelZh": "两侧各一个花苞，西里尔 d眼 + З嘴"
+        },
+        {
+          "face": "(♡дツд♡)",
+          "feel": "a white heart on both sides, cyrillic de eyes + katakana tsu mouth",
+          "feelZh": "两侧各一个白心，西里尔 d眼 + ツ嘴"
+        },
+        {
+          "face": "(°дツд°)",
+          "feel": "a degree on both sides, cyrillic de eyes + katakana tsu mouth",
+          "feelZh": "两侧各一个度号，西里尔 d眼 + ツ嘴"
+        },
+        {
+          "face": "(♪дﾊд♪)",
+          "feel": "a note on both sides, cyrillic de eyes + halfwidth tsu mouth",
+          "feelZh": "两侧各一个音符，西里尔 d眼 + 半角ツ嘴"
+        },
+        {
+          "face": "(*дﾊд*)",
+          "feel": "a star on both sides, cyrillic de eyes + halfwidth tsu mouth",
+          "feelZh": "两侧各一个星星，西里尔 d眼 + 半角ツ嘴"
+        },
+        {
+          "face": "(༚дノд༚)",
+          "feel": "a tibetan mark on both sides, cyrillic de eyes + katakana no mouth",
+          "feelZh": "两侧各一个藏文记号，西里尔 d眼 + ノ嘴"
+        },
+        {
+          "face": "(✧дﾝд✧)",
+          "feel": "a sparkle on both sides, cyrillic de eyes + halfwidth no mouth",
+          "feelZh": "两侧各一个火花，西里尔 d眼 + 半角ノ嘴"
+        },
+        {
+          "face": "(༚дﾝд༚)",
+          "feel": "a tibetan mark on both sides, cyrillic de eyes + halfwidth no mouth",
+          "feelZh": "两侧各一个藏文记号，西里尔 d眼 + 半角ノ嘴"
+        },
+        {
+          "face": "(☆дoд☆)",
+          "feel": "a white star on both sides, cyrillic de eyes + round mouth",
+          "feelZh": "两侧各一个白星，西里尔 d眼 + 圆嘴"
+        },
+        {
+          "face": "(✿дoд✿)",
+          "feel": "a flower on both sides, cyrillic de eyes + round mouth",
+          "feelZh": "两侧各一个花，西里尔 d眼 + 圆嘴"
+        },
+        {
+          "face": "(❀ω_ω❀)",
+          "feel": "a flower bud on both sides, omega eyes + flat mouth",
+          "feelZh": "两侧各一个花苞，ω眼 + 平嘴嘴"
+        },
+        {
+          "face": "(*ω＿ω*)",
+          "feel": "a star on both sides, omega eyes + fullwidth flat mouth",
+          "feelZh": "两侧各一个星星，ω眼 + 全角平嘴嘴"
+        },
+        {
+          "face": "(✿ω．ω✿)",
+          "feel": "a flower on both sides, omega eyes + fullwidth period mouth",
+          "feelZh": "两侧各一个花，ω眼 + 全角句点嘴"
+        },
+        {
+          "face": "(❀ωωω❀)",
+          "feel": "a flower bud on both sides, omega eyes + omega mouth",
+          "feelZh": "两侧各一个花苞，ω眼 + ω嘴"
+        },
+        {
+          "face": "(༚ω△ω༚)",
+          "feel": "a tibetan mark on both sides, omega eyes + up triangle mouth",
+          "feelZh": "两侧各一个藏文记号，ω眼 + 上三角嘴"
+        },
+        {
+          "face": "(✿ωДω✿)",
+          "feel": "a flower on both sides, omega eyes + cyrillic de capital mouth",
+          "feelZh": "两侧各一个花，ω眼 + Д嘴"
+        },
+        {
+          "face": "(❀ωдω❀)",
+          "feel": "a flower bud on both sides, omega eyes + cyrillic de mouth",
+          "feelZh": "两侧各一个花苞，ω眼 + д嘴"
+        },
+        {
+          "face": "(✧ωЗω✧)",
+          "feel": "a sparkle on both sides, omega eyes + cyrillic ze mouth",
+          "feelZh": "两侧各一个火花，ω眼 + З嘴"
+        },
+        {
+          "face": "(༚ωЗω༚)",
+          "feel": "a tibetan mark on both sides, omega eyes + cyrillic ze mouth",
+          "feelZh": "两侧各一个藏文记号，ω眼 + З嘴"
+        },
+        {
+          "face": "(☆ωツω☆)",
+          "feel": "a white star on both sides, omega eyes + katakana tsu mouth",
+          "feelZh": "两侧各一个白星，ω眼 + ツ嘴"
+        },
+        {
+          "face": "(✿ωツω✿)",
+          "feel": "a flower on both sides, omega eyes + katakana tsu mouth",
+          "feelZh": "两侧各一个花，ω眼 + ツ嘴"
+        },
+        {
+          "face": "(♥ωﾊω♥)",
+          "feel": "a heart on both sides, omega eyes + halfwidth tsu mouth",
+          "feelZh": "两侧各一个心，ω眼 + 半角ツ嘴"
+        },
+        {
+          "face": "(❀ωﾊω❀)",
+          "feel": "a flower bud on both sides, omega eyes + halfwidth tsu mouth",
+          "feelZh": "两侧各一个花苞，ω眼 + 半角ツ嘴"
+        },
+        {
+          "face": "(♡ωノω♡)",
+          "feel": "a white heart on both sides, omega eyes + katakana no mouth",
+          "feelZh": "两侧各一个白心，ω眼 + ノ嘴"
+        },
+        {
+          "face": "(°ωノω°)",
+          "feel": "a degree on both sides, omega eyes + katakana no mouth",
+          "feelZh": "两侧各一个度号，ω眼 + ノ嘴"
+        },
+        {
+          "face": "(♪ωﾝω♪)",
+          "feel": "a note on both sides, omega eyes + halfwidth no mouth",
+          "feelZh": "两侧各一个音符，ω眼 + 半角ノ嘴"
+        },
+        {
+          "face": "(*ωﾝω*)",
+          "feel": "a star on both sides, omega eyes + halfwidth no mouth",
+          "feelZh": "两侧各一个星星，ω眼 + 半角ノ嘴"
+        },
+        {
+          "face": "(♪ωoω♪)",
+          "feel": "a note on both sides, omega eyes + round mouth",
+          "feelZh": "两侧各一个音符，ω眼 + 圆嘴"
+        },
+        {
+          "face": "(༚μ_μ༚)",
+          "feel": "a tibetan mark on both sides, mu eyes + flat mouth",
+          "feelZh": "两侧各一个藏文记号，μ眼 + 平嘴嘴"
+        },
+        {
+          "face": "(✿μ＿μ✿)",
+          "feel": "a flower on both sides, mu eyes + fullwidth flat mouth",
+          "feelZh": "两侧各一个花，μ眼 + 全角平嘴嘴"
+        },
+        {
+          "face": "(*μ。μ*)",
+          "feel": "a star on both sides, mu eyes + ideographic full stop mouth",
+          "feelZh": "两侧各一个星星，μ眼 + 句点嘴"
+        },
+        {
+          "face": "(༚μωμ༚)",
+          "feel": "a tibetan mark on both sides, mu eyes + omega mouth",
+          "feelZh": "两侧各一个藏文记号，μ眼 + ω嘴"
+        },
+        {
+          "face": "(❀μ▽μ❀)",
+          "feel": "a flower bud on both sides, mu eyes + down triangle mouth",
+          "feelZh": "两侧各一个花苞，μ眼 + 下三角嘴"
+        },
+        {
+          "face": "(*μ△μ*)",
+          "feel": "a star on both sides, mu eyes + up triangle mouth",
+          "feelZh": "两侧各一个星星，μ眼 + 上三角嘴"
+        },
+        {
+          "face": "(✿μдμ✿)",
+          "feel": "a flower on both sides, mu eyes + cyrillic de mouth",
+          "feelZh": "两侧各一个花，μ眼 + д嘴"
+        },
+        {
+          "face": "(❀μ∀μ❀)",
+          "feel": "a flower bud on both sides, mu eyes + for all mouth",
+          "feelZh": "两侧各一个花苞，μ眼 + ∀嘴"
+        },
+        {
+          "face": "(♪μЗμ♪)",
+          "feel": "a note on both sides, mu eyes + cyrillic ze mouth",
+          "feelZh": "两侧各一个音符，μ眼 + З嘴"
+        },
+        {
+          "face": "(*μЗμ*)",
+          "feel": "a star on both sides, mu eyes + cyrillic ze mouth",
+          "feelZh": "两侧各一个星星，μ眼 + З嘴"
+        },
+        {
+          "face": "(♪μツμ♪)",
+          "feel": "a note on both sides, mu eyes + katakana tsu mouth",
+          "feelZh": "两侧各一个音符，μ眼 + ツ嘴"
+        },
+        {
+          "face": "(✧μﾊμ✧)",
+          "feel": "a sparkle on both sides, mu eyes + halfwidth tsu mouth",
+          "feelZh": "两侧各一个火花，μ眼 + 半角ツ嘴"
+        },
+        {
+          "face": "(༚μﾊμ༚)",
+          "feel": "a tibetan mark on both sides, mu eyes + halfwidth tsu mouth",
+          "feelZh": "两侧各一个藏文记号，μ眼 + 半角ツ嘴"
+        },
+        {
+          "face": "(☆μノμ☆)",
+          "feel": "a white star on both sides, mu eyes + katakana no mouth",
+          "feelZh": "两侧各一个白星，μ眼 + ノ嘴"
+        },
+        {
+          "face": "(✿μノμ✿)",
+          "feel": "a flower on both sides, mu eyes + katakana no mouth",
+          "feelZh": "两侧各一个花，μ眼 + ノ嘴"
+        },
+        {
+          "face": "(♥μﾝμ♥)",
+          "feel": "a heart on both sides, mu eyes + halfwidth no mouth",
+          "feelZh": "两侧各一个心，μ眼 + 半角ノ嘴"
+        },
+        {
+          "face": "(❀μﾝμ❀)",
+          "feel": "a flower bud on both sides, mu eyes + halfwidth no mouth",
+          "feelZh": "两侧各一个花苞，μ眼 + 半角ノ嘴"
+        },
+        {
+          "face": "(♡μoμ♡)",
+          "feel": "a white heart on both sides, mu eyes + round mouth",
+          "feelZh": "两侧各一个白心，μ眼 + 圆嘴"
+        },
+        {
+          "face": "(°μoμ°)",
+          "feel": "a degree on both sides, mu eyes + round mouth",
+          "feelZh": "两侧各一个度号，μ眼 + 圆嘴"
+        },
+        {
+          "face": "(༚ε＿ε༚)",
+          "feel": "a tibetan mark on both sides, epsilon eyes + fullwidth flat mouth",
+          "feelZh": "两侧各一个藏文记号，ε眼 + 全角平嘴嘴"
+        },
+        {
+          "face": "(✿ε。ε✿)",
+          "feel": "a flower on both sides, epsilon eyes + ideographic full stop mouth",
+          "feelZh": "两侧各一个花，ε眼 + 句点嘴"
+        },
+        {
+          "face": "(❀ε．ε❀)",
+          "feel": "a flower bud on both sides, epsilon eyes + fullwidth period mouth",
+          "feelZh": "两侧各一个花苞，ε眼 + 全角句点嘴"
+        },
+        {
+          "face": "(༚ε▽ε༚)",
+          "feel": "a tibetan mark on both sides, epsilon eyes + down triangle mouth",
+          "feelZh": "两侧各一个藏文记号，ε眼 + 下三角嘴"
+        },
+        {
+          "face": "(✿ε△ε✿)",
+          "feel": "a flower on both sides, epsilon eyes + up triangle mouth",
+          "feelZh": "两侧各一个花，ε眼 + 上三角嘴"
+        },
+        {
+          "face": "(*εДε*)",
+          "feel": "a star on both sides, epsilon eyes + cyrillic de capital mouth",
+          "feelZh": "两侧各一个星星，ε眼 + Д嘴"
+        },
+        {
+          "face": "(༚ε∀ε༚)",
+          "feel": "a tibetan mark on both sides, epsilon eyes + for all mouth",
+          "feelZh": "两侧各一个藏文记号，ε眼 + ∀嘴"
+        },
+        {
+          "face": "(♥εЗε♥)",
+          "feel": "a heart on both sides, epsilon eyes + cyrillic ze mouth",
+          "feelZh": "两侧各一个心，ε眼 + З嘴"
+        },
+        {
+          "face": "(❀εЗε❀)",
+          "feel": "a flower bud on both sides, epsilon eyes + cyrillic ze mouth",
+          "feelZh": "两侧各一个花苞，ε眼 + З嘴"
+        },
+        {
+          "face": "(♡εツε♡)",
+          "feel": "a white heart on both sides, epsilon eyes + katakana tsu mouth",
+          "feelZh": "两侧各一个白心，ε眼 + ツ嘴"
+        },
+        {
+          "face": "(°εツε°)",
+          "feel": "a degree on both sides, epsilon eyes + katakana tsu mouth",
+          "feelZh": "两侧各一个度号，ε眼 + ツ嘴"
+        },
+        {
+          "face": "(♪εﾊε♪)",
+          "feel": "a note on both sides, epsilon eyes + halfwidth tsu mouth",
+          "feelZh": "两侧各一个音符，ε眼 + 半角ツ嘴"
+        },
+        {
+          "face": "(*εﾊε*)",
+          "feel": "a star on both sides, epsilon eyes + halfwidth tsu mouth",
+          "feelZh": "两侧各一个星星，ε眼 + 半角ツ嘴"
+        },
+        {
+          "face": "(♪εノε♪)",
+          "feel": "a note on both sides, epsilon eyes + katakana no mouth",
+          "feelZh": "两侧各一个音符，ε眼 + ノ嘴"
+        },
+        {
+          "face": "(✧εﾝε✧)",
+          "feel": "a sparkle on both sides, epsilon eyes + halfwidth no mouth",
+          "feelZh": "两侧各一个火花，ε眼 + 半角ノ嘴"
+        },
+        {
+          "face": "(༚εﾝε༚)",
+          "feel": "a tibetan mark on both sides, epsilon eyes + halfwidth no mouth",
+          "feelZh": "两侧各一个藏文记号，ε眼 + 半角ノ嘴"
+        },
+        {
+          "face": "(☆εoε☆)",
+          "feel": "a white star on both sides, epsilon eyes + round mouth",
+          "feelZh": "两侧各一个白星，ε眼 + 圆嘴"
+        },
+        {
+          "face": "(✿εoε✿)",
+          "feel": "a flower on both sides, epsilon eyes + round mouth",
+          "feelZh": "两侧各一个花，ε眼 + 圆嘴"
+        },
+        {
+          "face": "(❀ﾟ_ﾟ❀)",
+          "feel": "a flower bud on both sides, halfwidth circle eyes + flat mouth",
+          "feelZh": "两侧各一个花苞，半角圆眼 + 平嘴嘴"
+        },
+        {
+          "face": "(*ﾟ＿ﾟ*)",
+          "feel": "a star on both sides, halfwidth circle eyes + fullwidth flat mouth",
+          "feelZh": "两侧各一个星星，半角圆眼 + 全角平嘴嘴"
+        },
+        {
+          "face": "(✿ﾟ．ﾟ✿)",
+          "feel": "a flower on both sides, halfwidth circle eyes + fullwidth period mouth",
+          "feelZh": "两侧各一个花，半角圆眼 + 全角句点嘴"
+        },
+        {
+          "face": "(❀ﾟωﾟ❀)",
+          "feel": "a flower bud on both sides, halfwidth circle eyes + omega mouth",
+          "feelZh": "两侧各一个花苞，半角圆眼 + ω嘴"
+        },
+        {
+          "face": "(*ﾟ▽ﾟ*)",
+          "feel": "a star on both sides, halfwidth circle eyes + down triangle mouth",
+          "feelZh": "两侧各一个星星，半角圆眼 + 下三角嘴"
+        },
+        {
+          "face": "(✿ﾟДﾟ✿)",
+          "feel": "a flower on both sides, halfwidth circle eyes + cyrillic de capital mouth",
+          "feelZh": "两侧各一个花，半角圆眼 + Д嘴"
+        },
+        {
+          "face": "(❀ﾟдﾟ❀)",
+          "feel": "a flower bud on both sides, halfwidth circle eyes + cyrillic de mouth",
+          "feelZh": "两侧各一个花苞，半角圆眼 + д嘴"
+        },
+        {
+          "face": "(✧ﾟЗﾟ✧)",
+          "feel": "a sparkle on both sides, halfwidth circle eyes + cyrillic ze mouth",
+          "feelZh": "两侧各一个火花，半角圆眼 + З嘴"
+        },
+        {
+          "face": "(༚ﾟЗﾟ༚)",
+          "feel": "a tibetan mark on both sides, halfwidth circle eyes + cyrillic ze mouth",
+          "feelZh": "两侧各一个藏文记号，半角圆眼 + З嘴"
+        },
+        {
+          "face": "(☆ﾟツﾟ☆)",
+          "feel": "a white star on both sides, halfwidth circle eyes + katakana tsu mouth",
+          "feelZh": "两侧各一个白星，半角圆眼 + ツ嘴"
+        },
+        {
+          "face": "(✿ﾟツﾟ✿)",
+          "feel": "a flower on both sides, halfwidth circle eyes + katakana tsu mouth",
+          "feelZh": "两侧各一个花，半角圆眼 + ツ嘴"
+        },
+        {
+          "face": "(♥ﾟﾊﾟ♥)",
+          "feel": "a heart on both sides, halfwidth circle eyes + halfwidth tsu mouth",
+          "feelZh": "两侧各一个心，半角圆眼 + 半角ツ嘴"
+        },
+        {
+          "face": "(❀ﾟﾊﾟ❀)",
+          "feel": "a flower bud on both sides, halfwidth circle eyes + halfwidth tsu mouth",
+          "feelZh": "两侧各一个花苞，半角圆眼 + 半角ツ嘴"
+        },
+        {
+          "face": "(♡ﾟノﾟ♡)",
+          "feel": "a white heart on both sides, halfwidth circle eyes + katakana no mouth",
+          "feelZh": "两侧各一个白心，半角圆眼 + ノ嘴"
+        },
+        {
+          "face": "(°ﾟノﾟ°)",
+          "feel": "a degree on both sides, halfwidth circle eyes + katakana no mouth",
+          "feelZh": "两侧各一个度号，半角圆眼 + ノ嘴"
+        },
+        {
+          "face": "(♡ﾟﾝﾟ♡)",
+          "feel": "a white heart on both sides, halfwidth circle eyes + halfwidth no mouth",
+          "feelZh": "两侧各一个白心，半角圆眼 + 半角ノ嘴"
+        },
+        {
+          "face": "(*ﾟﾝﾟ*)",
+          "feel": "a star on both sides, halfwidth circle eyes + halfwidth no mouth",
+          "feelZh": "两侧各一个星星，半角圆眼 + 半角ノ嘴"
+        },
+        {
+          "face": "(♪ﾟoﾟ♪)",
+          "feel": "a note on both sides, halfwidth circle eyes + round mouth",
+          "feelZh": "两侧各一个音符，半角圆眼 + 圆嘴"
+        },
+        {
+          "face": "(༚•_•༚)",
+          "feel": "a tibetan mark on both sides, bullet eyes + flat mouth",
+          "feelZh": "两侧各一个藏文记号，点眼 + 平嘴嘴"
+        },
+        {
+          "face": "(✿•＿•✿)",
+          "feel": "a flower on both sides, bullet eyes + fullwidth flat mouth",
+          "feelZh": "两侧各一个花，点眼 + 全角平嘴嘴"
+        },
+        {
+          "face": "(*•。•*)",
+          "feel": "a star on both sides, bullet eyes + ideographic full stop mouth",
+          "feelZh": "两侧各一个星星，点眼 + 句点嘴"
+        },
+        {
+          "face": "(༚•ω•༚)",
+          "feel": "a tibetan mark on both sides, bullet eyes + omega mouth",
+          "feelZh": "两侧各一个藏文记号，点眼 + ω嘴"
+        },
+        {
+          "face": "(❀•▽•❀)",
+          "feel": "a flower bud on both sides, bullet eyes + down triangle mouth",
+          "feelZh": "两侧各一个花苞，点眼 + 下三角嘴"
+        },
+        {
+          "face": "(*•△•*)",
+          "feel": "a star on both sides, bullet eyes + up triangle mouth",
+          "feelZh": "两侧各一个星星，点眼 + 上三角嘴"
+        },
+        {
+          "face": "(✿•д•✿)",
+          "feel": "a flower on both sides, bullet eyes + cyrillic de mouth",
+          "feelZh": "两侧各一个花，点眼 + д嘴"
+        },
+        {
+          "face": "(❀•∀•❀)",
+          "feel": "a flower bud on both sides, bullet eyes + for all mouth",
+          "feelZh": "两侧各一个花苞，点眼 + ∀嘴"
+        },
+        {
+          "face": "(♡•З•♡)",
+          "feel": "a white heart on both sides, bullet eyes + cyrillic ze mouth",
+          "feelZh": "两侧各一个白心，点眼 + З嘴"
+        },
+        {
+          "face": "(*•З•*)",
+          "feel": "a star on both sides, bullet eyes + cyrillic ze mouth",
+          "feelZh": "两侧各一个星星，点眼 + З嘴"
+        },
+        {
+          "face": "(♪•ツ•♪)",
+          "feel": "a note on both sides, bullet eyes + katakana tsu mouth",
+          "feelZh": "两侧各一个音符，点眼 + ツ嘴"
+        },
+        {
+          "face": "(✧•ﾊ•✧)",
+          "feel": "a sparkle on both sides, bullet eyes + halfwidth tsu mouth",
+          "feelZh": "两侧各一个火花，点眼 + 半角ツ嘴"
+        },
+        {
+          "face": "(༚•ﾊ•༚)",
+          "feel": "a tibetan mark on both sides, bullet eyes + halfwidth tsu mouth",
+          "feelZh": "两侧各一个藏文记号，点眼 + 半角ツ嘴"
+        },
+        {
+          "face": "(☆•ノ•☆)",
+          "feel": "a white star on both sides, bullet eyes + katakana no mouth",
+          "feelZh": "两侧各一个白星，点眼 + ノ嘴"
+        },
+        {
+          "face": "(✿•ノ•✿)",
+          "feel": "a flower on both sides, bullet eyes + katakana no mouth",
+          "feelZh": "两侧各一个花，点眼 + ノ嘴"
+        },
+        {
+          "face": "(♥•ﾝ•♥)",
+          "feel": "a heart on both sides, bullet eyes + halfwidth no mouth",
+          "feelZh": "两侧各一个心，点眼 + 半角ノ嘴"
+        },
+        {
+          "face": "(❀•ﾝ•❀)",
+          "feel": "a flower bud on both sides, bullet eyes + halfwidth no mouth",
+          "feelZh": "两侧各一个花苞，点眼 + 半角ノ嘴"
+        },
+        {
+          "face": "(♡•o•♡)",
+          "feel": "a white heart on both sides, bullet eyes + round mouth",
+          "feelZh": "两侧各一个白心，点眼 + 圆嘴"
+        },
+        {
+          "face": "(°•o•°)",
+          "feel": "a degree on both sides, bullet eyes + round mouth",
+          "feelZh": "两侧各一个度号，点眼 + 圆嘴"
+        },
+        {
+          "face": "(*·_·*)",
+          "feel": "a star on both sides, middle dot eyes + flat mouth",
+          "feelZh": "两侧各一个星星，中点眼 + 平嘴嘴"
+        },
+        {
+          "face": "(✿·。·✿)",
+          "feel": "a flower on both sides, middle dot eyes + ideographic full stop mouth",
+          "feelZh": "两侧各一个花，中点眼 + 句点嘴"
+        },
+        {
+          "face": "(❀·．·❀)",
+          "feel": "a flower bud on both sides, middle dot eyes + fullwidth period mouth",
+          "feelZh": "两侧各一个花苞，中点眼 + 全角句点嘴"
+        },
+        {
+          "face": "(༚·▽·༚)",
+          "feel": "a tibetan mark on both sides, middle dot eyes + down triangle mouth",
+          "feelZh": "两侧各一个藏文记号，中点眼 + 下三角嘴"
+        },
+        {
+          "face": "(✿·△·✿)",
+          "feel": "a flower on both sides, middle dot eyes + up triangle mouth",
+          "feelZh": "两侧各一个花，中点眼 + 上三角嘴"
+        },
+        {
+          "face": "(*·Д·*)",
+          "feel": "a star on both sides, middle dot eyes + cyrillic de capital mouth",
+          "feelZh": "两侧各一个星星，中点眼 + Д嘴"
+        },
+        {
+          "face": "(༚·∀·༚)",
+          "feel": "a tibetan mark on both sides, middle dot eyes + for all mouth",
+          "feelZh": "两侧各一个藏文记号，中点眼 + ∀嘴"
+        },
+        {
+          "face": "(♥·З·♥)",
+          "feel": "a heart on both sides, middle dot eyes + cyrillic ze mouth",
+          "feelZh": "两侧各一个心，中点眼 + З嘴"
+        },
+        {
+          "face": "(❀·З·❀)",
+          "feel": "a flower bud on both sides, middle dot eyes + cyrillic ze mouth",
+          "feelZh": "两侧各一个花苞，中点眼 + З嘴"
+        },
+        {
+          "face": "(♡·ツ·♡)",
+          "feel": "a white heart on both sides, middle dot eyes + katakana tsu mouth",
+          "feelZh": "两侧各一个白心，中点眼 + ツ嘴"
+        },
+        {
+          "face": "(°·ツ·°)",
+          "feel": "a degree on both sides, middle dot eyes + katakana tsu mouth",
+          "feelZh": "两侧各一个度号，中点眼 + ツ嘴"
+        },
+        {
+          "face": "(♡·ﾊ·♡)",
+          "feel": "a white heart on both sides, middle dot eyes + halfwidth tsu mouth",
+          "feelZh": "两侧各一个白心，中点眼 + 半角ツ嘴"
+        },
+        {
+          "face": "(*·ﾊ·*)",
+          "feel": "a star on both sides, middle dot eyes + halfwidth tsu mouth",
+          "feelZh": "两侧各一个星星，中点眼 + 半角ツ嘴"
+        },
+        {
+          "face": "(♪·ノ·♪)",
+          "feel": "a note on both sides, middle dot eyes + katakana no mouth",
+          "feelZh": "两侧各一个音符，中点眼 + ノ嘴"
+        },
+        {
+          "face": "(✧·ﾝ·✧)",
+          "feel": "a sparkle on both sides, middle dot eyes + halfwidth no mouth",
+          "feelZh": "两侧各一个火花，中点眼 + 半角ノ嘴"
+        },
+        {
+          "face": "(༚·ﾝ·༚)",
+          "feel": "a tibetan mark on both sides, middle dot eyes + halfwidth no mouth",
+          "feelZh": "两侧各一个藏文记号，中点眼 + 半角ノ嘴"
+        },
+        {
+          "face": "(☆·o·☆)",
+          "feel": "a white star on both sides, middle dot eyes + round mouth",
+          "feelZh": "两侧各一个白星，中点眼 + 圆嘴"
+        },
+        {
+          "face": "(✿·o·✿)",
+          "feel": "a flower on both sides, middle dot eyes + round mouth",
+          "feelZh": "两侧各一个花，中点眼 + 圆嘴"
+        },
+        {
+          "face": "(❀・_・❀)",
+          "feel": "a flower bud on both sides, katakana middle dot eyes + flat mouth",
+          "feelZh": "两侧各一个花苞，中黑点眼 + 平嘴嘴"
+        },
+        {
+          "face": "(*・＿・*)",
+          "feel": "a star on both sides, katakana middle dot eyes + fullwidth flat mouth",
+          "feelZh": "两侧各一个星星，中黑点眼 + 全角平嘴嘴"
+        },
+        {
+          "face": "(༚・．・༚)",
+          "feel": "a tibetan mark on both sides, katakana middle dot eyes + fullwidth period mouth",
+          "feelZh": "两侧各一个藏文记号，中黑点眼 + 全角句点嘴"
+        },
+        {
+          "face": "(❀・ω・❀)",
+          "feel": "a flower bud on both sides, katakana middle dot eyes + omega mouth",
+          "feelZh": "两侧各一个花苞，中黑点眼 + ω嘴"
+        },
+        {
+          "face": "(*・▽・*)",
+          "feel": "a star on both sides, katakana middle dot eyes + down triangle mouth",
+          "feelZh": "两侧各一个星星，中黑点眼 + 下三角嘴"
+        },
+        {
+          "face": "(✿・Д・✿)",
+          "feel": "a flower on both sides, katakana middle dot eyes + cyrillic de capital mouth",
+          "feelZh": "两侧各一个花，中黑点眼 + Д嘴"
+        },
+        {
+          "face": "(❀・д・❀)",
+          "feel": "a flower bud on both sides, katakana middle dot eyes + cyrillic de mouth",
+          "feelZh": "两侧各一个花苞，中黑点眼 + д嘴"
+        },
+        {
+          "face": "(✧・З・✧)",
+          "feel": "a sparkle on both sides, katakana middle dot eyes + cyrillic ze mouth",
+          "feelZh": "两侧各一个火花，中黑点眼 + З嘴"
+        },
+        {
+          "face": "(༚・З・༚)",
+          "feel": "a tibetan mark on both sides, katakana middle dot eyes + cyrillic ze mouth",
+          "feelZh": "两侧各一个藏文记号，中黑点眼 + З嘴"
+        },
+        {
+          "face": "(☆・ツ・☆)",
+          "feel": "a white star on both sides, katakana middle dot eyes + katakana tsu mouth",
+          "feelZh": "两侧各一个白星，中黑点眼 + ツ嘴"
+        },
+        {
+          "face": "(✿・ツ・✿)",
+          "feel": "a flower on both sides, katakana middle dot eyes + katakana tsu mouth",
+          "feelZh": "两侧各一个花，中黑点眼 + ツ嘴"
+        },
+        {
+          "face": "(♥・ﾊ・♥)",
+          "feel": "a heart on both sides, katakana middle dot eyes + halfwidth tsu mouth",
+          "feelZh": "两侧各一个心，中黑点眼 + 半角ツ嘴"
+        },
+        {
+          "face": "(❀・ﾊ・❀)",
+          "feel": "a flower bud on both sides, katakana middle dot eyes + halfwidth tsu mouth",
+          "feelZh": "两侧各一个花苞，中黑点眼 + 半角ツ嘴"
+        },
+        {
+          "face": "(♥・ノ・♥)",
+          "feel": "a heart on both sides, katakana middle dot eyes + katakana no mouth",
+          "feelZh": "两侧各一个心，中黑点眼 + ノ嘴"
+        },
+        {
+          "face": "(°・ノ・°)",
+          "feel": "a degree on both sides, katakana middle dot eyes + katakana no mouth",
+          "feelZh": "两侧各一个度号，中黑点眼 + ノ嘴"
+        },
+        {
+          "face": "(♡・ﾝ・♡)",
+          "feel": "a white heart on both sides, katakana middle dot eyes + halfwidth no mouth",
+          "feelZh": "两侧各一个白心，中黑点眼 + 半角ノ嘴"
+        },
+        {
+          "face": "(*・ﾝ・*)",
+          "feel": "a star on both sides, katakana middle dot eyes + halfwidth no mouth",
+          "feelZh": "两侧各一个星星，中黑点眼 + 半角ノ嘴"
+        },
+        {
+          "face": "(♪・o・♪)",
+          "feel": "a note on both sides, katakana middle dot eyes + round mouth",
+          "feelZh": "两侧各一个音符，中黑点眼 + 圆嘴"
+        },
+        {
+          "face": "(༚°_°༚)",
+          "feel": "a tibetan mark on both sides, degree eyes + flat mouth",
+          "feelZh": "两侧各一个藏文记号，度眼 + 平嘴嘴"
+        },
+        {
+          "face": "(✿°＿°✿)",
+          "feel": "a flower on both sides, degree eyes + fullwidth flat mouth",
+          "feelZh": "两侧各一个花，度眼 + 全角平嘴嘴"
+        },
+        {
+          "face": "(*°。°*)",
+          "feel": "a star on both sides, degree eyes + ideographic full stop mouth",
+          "feelZh": "两侧各一个星星，度眼 + 句点嘴"
+        },
+        {
+          "face": "(༚°ω°༚)",
+          "feel": "a tibetan mark on both sides, degree eyes + omega mouth",
+          "feelZh": "两侧各一个藏文记号，度眼 + ω嘴"
+        },
+        {
+          "face": "(❀°▽°❀)",
+          "feel": "a flower bud on both sides, degree eyes + down triangle mouth",
+          "feelZh": "两侧各一个花苞，度眼 + 下三角嘴"
+        },
+        {
+          "face": "(*°△°*)",
+          "feel": "a star on both sides, degree eyes + up triangle mouth",
+          "feelZh": "两侧各一个星星，度眼 + 上三角嘴"
+        },
+        {
+          "face": "(༚°д°༚)",
+          "feel": "a tibetan mark on both sides, degree eyes + cyrillic de mouth",
+          "feelZh": "两侧各一个藏文记号，度眼 + д嘴"
+        },
+        {
+          "face": "(❀°∀°❀)",
+          "feel": "a flower bud on both sides, degree eyes + for all mouth",
+          "feelZh": "两侧各一个花苞，度眼 + ∀嘴"
+        },
+        {
+          "face": "(♡°З°♡)",
+          "feel": "a white heart on both sides, degree eyes + cyrillic ze mouth",
+          "feelZh": "两侧各一个白心，度眼 + З嘴"
+        },
+        {
+          "face": "(*°З°*)",
+          "feel": "a star on both sides, degree eyes + cyrillic ze mouth",
+          "feelZh": "两侧各一个星星，度眼 + З嘴"
+        },
+        {
+          "face": "(♪°ツ°♪)",
+          "feel": "a note on both sides, degree eyes + katakana tsu mouth",
+          "feelZh": "两侧各一个音符，度眼 + ツ嘴"
+        },
+        {
+          "face": "(✧°ﾊ°✧)",
+          "feel": "a sparkle on both sides, degree eyes + halfwidth tsu mouth",
+          "feelZh": "两侧各一个火花，度眼 + 半角ツ嘴"
+        },
+        {
+          "face": "(༚°ﾊ°༚)",
+          "feel": "a tibetan mark on both sides, degree eyes + halfwidth tsu mouth",
+          "feelZh": "两侧各一个藏文记号，度眼 + 半角ツ嘴"
+        },
+        {
+          "face": "(☆°ノ°☆)",
+          "feel": "a white star on both sides, degree eyes + katakana no mouth",
+          "feelZh": "两侧各一个白星，度眼 + ノ嘴"
+        },
+        {
+          "face": "(✿°ノ°✿)",
+          "feel": "a flower on both sides, degree eyes + katakana no mouth",
+          "feelZh": "两侧各一个花，度眼 + ノ嘴"
+        },
+        {
+          "face": "(♥°ﾝ°♥)",
+          "feel": "a heart on both sides, degree eyes + halfwidth no mouth",
+          "feelZh": "两侧各一个心，度眼 + 半角ノ嘴"
+        },
+        {
+          "face": "(❀°ﾝ°❀)",
+          "feel": "a flower bud on both sides, degree eyes + halfwidth no mouth",
+          "feelZh": "两侧各一个花苞，度眼 + 半角ノ嘴"
+        },
+        {
+          "face": "(♥°o°♥)",
+          "feel": "a heart on both sides, degree eyes + round mouth",
+          "feelZh": "两侧各一个心，度眼 + 圆嘴"
+        },
+        {
+          "face": "(°°o°°)",
+          "feel": "a degree on both sides, degree eyes + round mouth",
+          "feelZh": "两侧各一个度号，度眼 + 圆嘴"
+        },
+        {
+          "face": "(༚*＿*༚)",
+          "feel": "a tibetan mark on both sides, star eyes + fullwidth flat mouth",
+          "feelZh": "两侧各一个藏文记号，星眼 + 全角平嘴嘴"
+        },
+        {
+          "face": "(❀*。*❀)",
+          "feel": "a flower bud on both sides, star eyes + ideographic full stop mouth",
+          "feelZh": "两侧各一个花苞，星眼 + 句点嘴"
+        },
+        {
+          "face": "(**．**)",
+          "feel": "a star on both sides, star eyes + fullwidth period mouth",
+          "feelZh": "两侧各一个星星，星眼 + 全角句点嘴"
+        },
+        {
+          "face": "(✿*▽*✿)",
+          "feel": "a flower on both sides, star eyes + down triangle mouth",
+          "feelZh": "两侧各一个花，星眼 + 下三角嘴"
+        },
+        {
+          "face": "(❀*△*❀)",
+          "feel": "a flower bud on both sides, star eyes + up triangle mouth",
+          "feelZh": "两侧各一个花苞，星眼 + 上三角嘴"
+        },
+        {
+          "face": "(༚*д*༚)",
+          "feel": "a tibetan mark on both sides, star eyes + cyrillic de mouth",
+          "feelZh": "两侧各一个藏文记号，星眼 + д嘴"
+        },
+        {
+          "face": "(✿*∀*✿)",
+          "feel": "a flower on both sides, star eyes + for all mouth",
+          "feelZh": "两侧各一个花，星眼 + ∀嘴"
+        },
+        {
+          "face": "(♡*З*♡)",
+          "feel": "a white heart on both sides, star eyes + cyrillic ze mouth",
+          "feelZh": "两侧各一个白心，星眼 + З嘴"
+        },
+        {
+          "face": "(°*З*°)",
+          "feel": "a degree on both sides, star eyes + cyrillic ze mouth",
+          "feelZh": "两侧各一个度号，星眼 + З嘴"
+        },
+        {
+          "face": "(♡*ツ*♡)",
+          "feel": "a white heart on both sides, star eyes + katakana tsu mouth",
+          "feelZh": "两侧各一个白心，星眼 + ツ嘴"
+        },
+        {
+          "face": "(**ツ**)",
+          "feel": "a star on both sides, star eyes + katakana tsu mouth",
+          "feelZh": "两侧各一个星星，星眼 + ツ嘴"
+        },
+        {
+          "face": "(♪*ﾊ*♪)",
+          "feel": "a note on both sides, star eyes + halfwidth tsu mouth",
+          "feelZh": "两侧各一个音符，星眼 + 半角ツ嘴"
+        },
+        {
+          "face": "(✧*ノ*✧)",
+          "feel": "a sparkle on both sides, star eyes + katakana no mouth",
+          "feelZh": "两侧各一个火花，星眼 + ノ嘴"
+        },
+        {
+          "face": "(༚*ノ*༚)",
+          "feel": "a tibetan mark on both sides, star eyes + katakana no mouth",
+          "feelZh": "两侧各一个藏文记号，星眼 + ノ嘴"
+        },
+        {
+          "face": "(☆*ﾝ*☆)",
+          "feel": "a white star on both sides, star eyes + halfwidth no mouth",
+          "feelZh": "两侧各一个白星，星眼 + 半角ノ嘴"
+        },
+        {
+          "face": "(✿*ﾝ*✿)",
+          "feel": "a flower on both sides, star eyes + halfwidth no mouth",
+          "feelZh": "两侧各一个花，星眼 + 半角ノ嘴"
+        },
+        {
+          "face": "(♥*o*♥)",
+          "feel": "a heart on both sides, star eyes + round mouth",
+          "feelZh": "两侧各一个心，星眼 + 圆嘴"
+        },
+        {
+          "face": "(❀*o*❀)",
+          "feel": "a flower bud on both sides, star eyes + round mouth",
+          "feelZh": "两侧各一个花苞，星眼 + 圆嘴"
+        },
+        {
+          "face": "(༚+＿+༚)",
+          "feel": "a tibetan mark on both sides, plus eyes + fullwidth flat mouth",
+          "feelZh": "两侧各一个藏文记号，十眼 + 全角平嘴嘴"
+        },
+        {
+          "face": "(❀+。+❀)",
+          "feel": "a flower bud on both sides, plus eyes + ideographic full stop mouth",
+          "feelZh": "两侧各一个花苞，十眼 + 句点嘴"
+        },
+        {
+          "face": "(*+．+*)",
+          "feel": "a star on both sides, plus eyes + fullwidth period mouth",
+          "feelZh": "两侧各一个星星，十眼 + 全角句点嘴"
+        },
+        {
+          "face": "(✿+▽+✿)",
+          "feel": "a flower on both sides, plus eyes + down triangle mouth",
+          "feelZh": "两侧各一个花，十眼 + 下三角嘴"
+        },
+        {
+          "face": "(❀+△+❀)",
+          "feel": "a flower bud on both sides, plus eyes + up triangle mouth",
+          "feelZh": "两侧各一个花苞，十眼 + 上三角嘴"
+        },
+        {
+          "face": "(༚+д+༚)",
+          "feel": "a tibetan mark on both sides, plus eyes + cyrillic de mouth",
+          "feelZh": "两侧各一个藏文记号，十眼 + д嘴"
+        },
+        {
+          "face": "(✿+∀+✿)",
+          "feel": "a flower on both sides, plus eyes + for all mouth",
+          "feelZh": "两侧各一个花，十眼 + ∀嘴"
+        },
+        {
+          "face": "(♡+З+♡)",
+          "feel": "a white heart on both sides, plus eyes + cyrillic ze mouth",
+          "feelZh": "两侧各一个白心，十眼 + З嘴"
+        },
+        {
+          "face": "(°+З+°)",
+          "feel": "a degree on both sides, plus eyes + cyrillic ze mouth",
+          "feelZh": "两侧各一个度号，十眼 + З嘴"
+        },
+        {
+          "face": "(♪+ツ+♪)",
+          "feel": "a note on both sides, plus eyes + katakana tsu mouth",
+          "feelZh": "两侧各一个音符，十眼 + ツ嘴"
+        },
+        {
+          "face": "(*+ツ+*)",
+          "feel": "a star on both sides, plus eyes + katakana tsu mouth",
+          "feelZh": "两侧各一个星星，十眼 + ツ嘴"
+        },
+        {
+          "face": "(♪+ﾊ+♪)",
+          "feel": "a note on both sides, plus eyes + halfwidth tsu mouth",
+          "feelZh": "两侧各一个音符，十眼 + 半角ツ嘴"
+        },
+        {
+          "face": "(✧+ノ+✧)",
+          "feel": "a sparkle on both sides, plus eyes + katakana no mouth",
+          "feelZh": "两侧各一个火花，十眼 + ノ嘴"
+        },
+        {
+          "face": "(༚+ノ+༚)",
+          "feel": "a tibetan mark on both sides, plus eyes + katakana no mouth",
+          "feelZh": "两侧各一个藏文记号，十眼 + ノ嘴"
+        },
+        {
+          "face": "(☆+ﾝ+☆)",
+          "feel": "a white star on both sides, plus eyes + halfwidth no mouth",
+          "feelZh": "两侧各一个白星，十眼 + 半角ノ嘴"
+        },
+        {
+          "face": "(✿+ﾝ+✿)",
+          "feel": "a flower on both sides, plus eyes + halfwidth no mouth",
+          "feelZh": "两侧各一个花，十眼 + 半角ノ嘴"
+        },
+        {
+          "face": "(♥+o+♥)",
+          "feel": "a heart on both sides, plus eyes + round mouth",
+          "feelZh": "两侧各一个心，十眼 + 圆嘴"
+        },
+        {
+          "face": "(❀+o+❀)",
+          "feel": "a flower bud on both sides, plus eyes + round mouth",
+          "feelZh": "两侧各一个花苞，十眼 + 圆嘴"
+        },
+        {
+          "face": "(✿x＿x✿)",
+          "feel": "a flower on both sides, lowercase x eyes + fullwidth flat mouth",
+          "feelZh": "两侧各一个花，小叉眼 + 全角平嘴嘴"
+        },
+        {
+          "face": "(❀x。x❀)",
+          "feel": "a flower bud on both sides, lowercase x eyes + ideographic full stop mouth",
+          "feelZh": "两侧各一个花苞，小叉眼 + 句点嘴"
+        },
+        {
+          "face": "(༚xωx༚)",
+          "feel": "a tibetan mark on both sides, lowercase x eyes + omega mouth",
+          "feelZh": "两侧各一个藏文记号，小叉眼 + ω嘴"
+        },
+        {
+          "face": "(✿x▽x✿)",
+          "feel": "a flower on both sides, lowercase x eyes + down triangle mouth",
+          "feelZh": "两侧各一个花，小叉眼 + 下三角嘴"
+        },
+        {
+          "face": "(❀x△x❀)",
+          "feel": "a flower bud on both sides, lowercase x eyes + up triangle mouth",
+          "feelZh": "两侧各一个花苞，小叉眼 + 上三角嘴"
+        },
+        {
+          "face": "(༚xдx༚)",
+          "feel": "a tibetan mark on both sides, lowercase x eyes + cyrillic de mouth",
+          "feelZh": "两侧各一个藏文记号，小叉眼 + д嘴"
+        },
+        {
+          "face": "(✿x∀x✿)",
+          "feel": "a flower on both sides, lowercase x eyes + for all mouth",
+          "feelZh": "两侧各一个花，小叉眼 + ∀嘴"
+        },
+        {
+          "face": "(♡xЗx♡)",
+          "feel": "a white heart on both sides, lowercase x eyes + cyrillic ze mouth",
+          "feelZh": "两侧各一个白心，小叉眼 + З嘴"
+        },
+        {
+          "face": "(°xЗx°)",
+          "feel": "a degree on both sides, lowercase x eyes + cyrillic ze mouth",
+          "feelZh": "两侧各一个度号，小叉眼 + З嘴"
+        },
+        {
+          "face": "(♪xツx♪)",
+          "feel": "a note on both sides, lowercase x eyes + katakana tsu mouth",
+          "feelZh": "两侧各一个音符，小叉眼 + ツ嘴"
+        },
+        {
+          "face": "(*xツx*)",
+          "feel": "a star on both sides, lowercase x eyes + katakana tsu mouth",
+          "feelZh": "两侧各一个星星，小叉眼 + ツ嘴"
+        },
+        {
+          "face": "(༚xﾊx༚)",
+          "feel": "a tibetan mark on both sides, lowercase x eyes + halfwidth tsu mouth",
+          "feelZh": "两侧各一个藏文记号，小叉眼 + 半角ツ嘴"
+        },
+        {
+          "face": "(✧xノx✧)",
+          "feel": "a sparkle on both sides, lowercase x eyes + katakana no mouth",
+          "feelZh": "两侧各一个火花，小叉眼 + ノ嘴"
+        },
+        {
+          "face": "(✿xノx✿)",
+          "feel": "a flower on both sides, lowercase x eyes + katakana no mouth",
+          "feelZh": "两侧各一个花，小叉眼 + ノ嘴"
+        },
+        {
+          "face": "(☆xﾝx☆)",
+          "feel": "a white star on both sides, lowercase x eyes + halfwidth no mouth",
+          "feelZh": "两侧各一个白星，小叉眼 + 半角ノ嘴"
+        },
+        {
+          "face": "(✿xﾝx✿)",
+          "feel": "a flower on both sides, lowercase x eyes + halfwidth no mouth",
+          "feelZh": "两侧各一个花，小叉眼 + 半角ノ嘴"
+        },
+        {
+          "face": "(♥xox♥)",
+          "feel": "a heart on both sides, lowercase x eyes + round mouth",
+          "feelZh": "两侧各一个心，小叉眼 + 圆嘴"
+        },
+        {
+          "face": "(❀xox❀)",
+          "feel": "a flower bud on both sides, lowercase x eyes + round mouth",
+          "feelZh": "两侧各一个花苞，小叉眼 + 圆嘴"
+        },
+        {
+          "face": "(✿X＿X✿)",
+          "feel": "a flower on both sides, uppercase x eyes + fullwidth flat mouth",
+          "feelZh": "两侧各一个花，大叉眼 + 全角平嘴嘴"
+        },
+        {
+          "face": "(❀X。X❀)",
+          "feel": "a flower bud on both sides, uppercase x eyes + ideographic full stop mouth",
+          "feelZh": "两侧各一个花苞，大叉眼 + 句点嘴"
+        },
+        {
+          "face": "(༚XωX༚)",
+          "feel": "a tibetan mark on both sides, uppercase x eyes + omega mouth",
+          "feelZh": "两侧各一个藏文记号，大叉眼 + ω嘴"
+        },
+        {
+          "face": "(✿X▽X✿)",
+          "feel": "a flower on both sides, uppercase x eyes + down triangle mouth",
+          "feelZh": "两侧各一个花，大叉眼 + 下三角嘴"
+        },
+        {
+          "face": "(*X△X*)",
+          "feel": "a star on both sides, uppercase x eyes + up triangle mouth",
+          "feelZh": "两侧各一个星星，大叉眼 + 上三角嘴"
+        },
+        {
+          "face": "(༚XдX༚)",
+          "feel": "a tibetan mark on both sides, uppercase x eyes + cyrillic de mouth",
+          "feelZh": "两侧各一个藏文记号，大叉眼 + д嘴"
+        },
+        {
+          "face": "(❀X∀X❀)",
+          "feel": "a flower bud on both sides, uppercase x eyes + for all mouth",
+          "feelZh": "两侧各一个花苞，大叉眼 + ∀嘴"
+        },
+        {
+          "face": "(♡XЗX♡)",
+          "feel": "a white heart on both sides, uppercase x eyes + cyrillic ze mouth",
+          "feelZh": "两侧各一个白心，大叉眼 + З嘴"
+        },
+        {
+          "face": "(°XЗX°)",
+          "feel": "a degree on both sides, uppercase x eyes + cyrillic ze mouth",
+          "feelZh": "两侧各一个度号，大叉眼 + З嘴"
+        },
+        {
+          "face": "(♪XツX♪)",
+          "feel": "a note on both sides, uppercase x eyes + katakana tsu mouth",
+          "feelZh": "两侧各一个音符，大叉眼 + ツ嘴"
+        },
+        {
+          "face": "(*XツX*)",
+          "feel": "a star on both sides, uppercase x eyes + katakana tsu mouth",
+          "feelZh": "两侧各一个星星，大叉眼 + ツ嘴"
+        },
+        {
+          "face": "(༚XﾊX༚)",
+          "feel": "a tibetan mark on both sides, uppercase x eyes + halfwidth tsu mouth",
+          "feelZh": "两侧各一个藏文记号，大叉眼 + 半角ツ嘴"
+        },
+        {
+          "face": "(✧XノX✧)",
+          "feel": "a sparkle on both sides, uppercase x eyes + katakana no mouth",
+          "feelZh": "两侧各一个火花，大叉眼 + ノ嘴"
+        },
+        {
+          "face": "(✿XノX✿)",
+          "feel": "a flower on both sides, uppercase x eyes + katakana no mouth",
+          "feelZh": "两侧各一个花，大叉眼 + ノ嘴"
+        },
+        {
+          "face": "(☆XﾝX☆)",
+          "feel": "a white star on both sides, uppercase x eyes + halfwidth no mouth",
+          "feelZh": "两侧各一个白星，大叉眼 + 半角ノ嘴"
+        },
+        {
+          "face": "(❀XﾝX❀)",
+          "feel": "a flower bud on both sides, uppercase x eyes + halfwidth no mouth",
+          "feelZh": "两侧各一个花苞，大叉眼 + 半角ノ嘴"
+        },
+        {
+          "face": "(♥XoX♥)",
+          "feel": "a heart on both sides, uppercase x eyes + round mouth",
+          "feelZh": "两侧各一个心，大叉眼 + 圆嘴"
+        },
+        {
+          "face": "(❀XoX❀)",
+          "feel": "a flower bud on both sides, uppercase x eyes + round mouth",
+          "feelZh": "两侧各一个花苞，大叉眼 + 圆嘴"
+        },
+        {
+          "face": "(༚×＿×༚)",
+          "feel": "a tibetan mark on both sides, multiplication eyes + fullwidth flat mouth",
+          "feelZh": "两侧各一个藏文记号，乘号眼 + 全角平嘴嘴"
+        },
+        {
+          "face": "(✿×。×✿)",
+          "feel": "a flower on both sides, multiplication eyes + ideographic full stop mouth",
+          "feelZh": "两侧各一个花，乘号眼 + 句点嘴"
+        },
+        {
+          "face": "(*×．×*)",
+          "feel": "a star on both sides, multiplication eyes + fullwidth period mouth",
+          "feelZh": "两侧各一个星星，乘号眼 + 全角句点嘴"
+        },
+        {
+          "face": "(༚×▽×༚)",
+          "feel": "a tibetan mark on both sides, multiplication eyes + down triangle mouth",
+          "feelZh": "两侧各一个藏文记号，乘号眼 + 下三角嘴"
+        },
+        {
+          "face": "(❀×△×❀)",
+          "feel": "a flower bud on both sides, multiplication eyes + up triangle mouth",
+          "feelZh": "两侧各一个花苞，乘号眼 + 上三角嘴"
+        },
+        {
+          "face": "(*×Д×*)",
+          "feel": "a star on both sides, multiplication eyes + cyrillic de capital mouth",
+          "feelZh": "两侧各一个星星，乘号眼 + Д嘴"
+        },
+        {
+          "face": "(✿×∀×✿)",
+          "feel": "a flower on both sides, multiplication eyes + for all mouth",
+          "feelZh": "两侧各一个花，乘号眼 + ∀嘴"
+        },
+        {
+          "face": "(♥×З×♥)",
+          "feel": "a heart on both sides, multiplication eyes + cyrillic ze mouth",
+          "feelZh": "两侧各一个心，乘号眼 + З嘴"
+        },
+        {
+          "face": "(°×З×°)",
+          "feel": "a degree on both sides, multiplication eyes + cyrillic ze mouth",
+          "feelZh": "两侧各一个度号，乘号眼 + З嘴"
+        },
+        {
+          "face": "(♡×ツ×♡)",
+          "feel": "a white heart on both sides, multiplication eyes + katakana tsu mouth",
+          "feelZh": "两侧各一个白心，乘号眼 + ツ嘴"
+        },
+        {
+          "face": "(°×ツ×°)",
+          "feel": "a degree on both sides, multiplication eyes + katakana tsu mouth",
+          "feelZh": "两侧各一个度号，乘号眼 + ツ嘴"
+        },
+        {
+          "face": "(♪×ﾊ×♪)",
+          "feel": "a note on both sides, multiplication eyes + halfwidth tsu mouth",
+          "feelZh": "两侧各一个音符，乘号眼 + 半角ツ嘴"
+        },
+        {
+          "face": "(*×ﾊ×*)",
+          "feel": "a star on both sides, multiplication eyes + halfwidth tsu mouth",
+          "feelZh": "两侧各一个星星，乘号眼 + 半角ツ嘴"
+        },
+        {
+          "face": "(༚×ノ×༚)",
+          "feel": "a tibetan mark on both sides, multiplication eyes + katakana no mouth",
+          "feelZh": "两侧各一个藏文记号，乘号眼 + ノ嘴"
+        },
+        {
+          "face": "(✧×ﾝ×✧)",
+          "feel": "a sparkle on both sides, multiplication eyes + halfwidth no mouth",
+          "feelZh": "两侧各一个火花，乘号眼 + 半角ノ嘴"
+        },
+        {
+          "face": "(✿×ﾝ×✿)",
+          "feel": "a flower on both sides, multiplication eyes + halfwidth no mouth",
+          "feelZh": "两侧各一个花，乘号眼 + 半角ノ嘴"
+        },
+        {
+          "face": "(☆×o×☆)",
+          "feel": "a white star on both sides, multiplication eyes + round mouth",
+          "feelZh": "两侧各一个白星，乘号眼 + 圆嘴"
+        },
+        {
+          "face": "(❀×o×❀)",
+          "feel": "a flower bud on both sides, multiplication eyes + round mouth",
+          "feelZh": "两侧各一个花苞，乘号眼 + 圆嘴"
+        },
+        {
+          "face": "(❀>_<❀)",
+          "feel": "a flower bud on both sides, narrow eyes + flat mouth",
+          "feelZh": "两侧各一个花苞，窄眼 + 平嘴嘴"
+        },
+        {
+          "face": "(✿>。<✿)",
+          "feel": "a flower on both sides, narrow eyes + ideographic full stop mouth",
+          "feelZh": "两侧各一个花，窄眼 + 句点嘴"
+        },
+        {
+          "face": "(❀>．<❀)",
+          "feel": "a flower bud on both sides, narrow eyes + fullwidth period mouth",
+          "feelZh": "两侧各一个花苞，窄眼 + 全角句点嘴"
+        },
+        {
+          "face": "(*>ω<*)",
+          "feel": "a star on both sides, narrow eyes + omega mouth",
+          "feelZh": "两侧各一个星星，窄眼 + ω嘴"
+        },
+        {
+          "face": "(✿>△<✿)",
+          "feel": "a flower on both sides, narrow eyes + up triangle mouth",
+          "feelZh": "两侧各一个花，窄眼 + 上三角嘴"
+        },
+        {
+          "face": "(❀>Д<❀)",
+          "feel": "a flower bud on both sides, narrow eyes + cyrillic de capital mouth",
+          "feelZh": "两侧各一个花苞，窄眼 + Д嘴"
+        },
+        {
+          "face": "(༚>∀<༚)",
+          "feel": "a tibetan mark on both sides, narrow eyes + for all mouth",
+          "feelZh": "两侧各一个藏文记号，窄眼 + ∀嘴"
+        },
+        {
+          "face": "(☆>З<☆)",
+          "feel": "a white star on both sides, narrow eyes + cyrillic ze mouth",
+          "feelZh": "两侧各一个白星，窄眼 + З嘴"
+        },
+        {
+          "face": "(❀>З<❀)",
+          "feel": "a flower bud on both sides, narrow eyes + cyrillic ze mouth",
+          "feelZh": "两侧各一个花苞，窄眼 + З嘴"
+        },
+        {
+          "face": "(♥>ツ<♥)",
+          "feel": "a heart on both sides, narrow eyes + katakana tsu mouth",
+          "feelZh": "两侧各一个心，窄眼 + ツ嘴"
+        },
+        {
+          "face": "(°>ツ<°)",
+          "feel": "a degree on both sides, narrow eyes + katakana tsu mouth",
+          "feelZh": "两侧各一个度号，窄眼 + ツ嘴"
+        },
+        {
+          "face": "(♡>ﾊ<♡)",
+          "feel": "a white heart on both sides, narrow eyes + halfwidth tsu mouth",
+          "feelZh": "两侧各一个白心，窄眼 + 半角ツ嘴"
+        },
+        {
+          "face": "(*>ﾊ<*)",
+          "feel": "a star on both sides, narrow eyes + halfwidth tsu mouth",
+          "feelZh": "两侧各一个星星，窄眼 + 半角ツ嘴"
+        },
+        {
+          "face": "(♪>ノ<♪)",
+          "feel": "a note on both sides, narrow eyes + katakana no mouth",
+          "feelZh": "两侧各一个音符，窄眼 + ノ嘴"
+        },
+        {
+          "face": "(*>ノ<*)",
+          "feel": "a star on both sides, narrow eyes + katakana no mouth",
+          "feelZh": "两侧各一个星星，窄眼 + ノ嘴"
+        },
+        {
+          "face": "(༚>ﾝ<༚)",
+          "feel": "a tibetan mark on both sides, narrow eyes + halfwidth no mouth",
+          "feelZh": "两侧各一个藏文记号，窄眼 + 半角ノ嘴"
+        },
+        {
+          "face": "(✧>o<✧)",
+          "feel": "a sparkle on both sides, narrow eyes + round mouth",
+          "feelZh": "两侧各一个火花，窄眼 + 圆嘴"
+        },
+        {
+          "face": "(✿>o<✿)",
+          "feel": "a flower on both sides, narrow eyes + round mouth",
+          "feelZh": "两侧各一个花，窄眼 + 圆嘴"
+        },
+        {
+          "face": "(❀<_>❀)",
+          "feel": "a flower bud on both sides, inverted narrow eyes + flat mouth",
+          "feelZh": "两侧各一个花苞，外窄眼 + 平嘴嘴"
+        },
+        {
+          "face": "(✿<。>✿)",
+          "feel": "a flower on both sides, inverted narrow eyes + ideographic full stop mouth",
+          "feelZh": "两侧各一个花，外窄眼 + 句点嘴"
+        },
+        {
+          "face": "(❀<．>❀)",
+          "feel": "a flower bud on both sides, inverted narrow eyes + fullwidth period mouth",
+          "feelZh": "两侧各一个花苞，外窄眼 + 全角句点嘴"
+        },
+        {
+          "face": "(༚<▽>༚)",
+          "feel": "a tibetan mark on both sides, inverted narrow eyes + down triangle mouth",
+          "feelZh": "两侧各一个藏文记号，外窄眼 + 下三角嘴"
+        },
+        {
+          "face": "(✿<△>✿)",
+          "feel": "a flower on both sides, inverted narrow eyes + up triangle mouth",
+          "feelZh": "两侧各一个花，外窄眼 + 上三角嘴"
+        },
+        {
+          "face": "(*<Д>*)",
+          "feel": "a star on both sides, inverted narrow eyes + cyrillic de capital mouth",
+          "feelZh": "两侧各一个星星，外窄眼 + Д嘴"
+        },
+        {
+          "face": "(༚<∀>༚)",
+          "feel": "a tibetan mark on both sides, inverted narrow eyes + for all mouth",
+          "feelZh": "两侧各一个藏文记号，外窄眼 + ∀嘴"
+        },
+        {
+          "face": "(☆<З>☆)",
+          "feel": "a white star on both sides, inverted narrow eyes + cyrillic ze mouth",
+          "feelZh": "两侧各一个白星，外窄眼 + З嘴"
+        },
+        {
+          "face": "(❀<З>❀)",
+          "feel": "a flower bud on both sides, inverted narrow eyes + cyrillic ze mouth",
+          "feelZh": "两侧各一个花苞，外窄眼 + З嘴"
+        },
+        {
+          "face": "(♥<ツ>♥)",
+          "feel": "a heart on both sides, inverted narrow eyes + katakana tsu mouth",
+          "feelZh": "两侧各一个心，外窄眼 + ツ嘴"
+        },
+        {
+          "face": "(°<ツ>°)",
+          "feel": "a degree on both sides, inverted narrow eyes + katakana tsu mouth",
+          "feelZh": "两侧各一个度号，外窄眼 + ツ嘴"
+        },
+        {
+          "face": "(♡<ﾊ>♡)",
+          "feel": "a white heart on both sides, inverted narrow eyes + halfwidth tsu mouth",
+          "feelZh": "两侧各一个白心，外窄眼 + 半角ツ嘴"
+        },
+        {
+          "face": "(*<ﾊ>*)",
+          "feel": "a star on both sides, inverted narrow eyes + halfwidth tsu mouth",
+          "feelZh": "两侧各一个星星，外窄眼 + 半角ツ嘴"
+        },
+        {
+          "face": "(♪<ノ>♪)",
+          "feel": "a note on both sides, inverted narrow eyes + katakana no mouth",
+          "feelZh": "两侧各一个音符，外窄眼 + ノ嘴"
+        },
+        {
+          "face": "(✧<ﾝ>✧)",
+          "feel": "a sparkle on both sides, inverted narrow eyes + halfwidth no mouth",
+          "feelZh": "两侧各一个火花，外窄眼 + 半角ノ嘴"
+        },
+        {
+          "face": "(༚<ﾝ>༚)",
+          "feel": "a tibetan mark on both sides, inverted narrow eyes + halfwidth no mouth",
+          "feelZh": "两侧各一个藏文记号，外窄眼 + 半角ノ嘴"
+        },
+        {
+          "face": "(✧<o>✧)",
+          "feel": "a sparkle on both sides, inverted narrow eyes + round mouth",
+          "feelZh": "两侧各一个火花，外窄眼 + 圆嘴"
+        },
+        {
+          "face": "(✿<o>✿)",
+          "feel": "a flower on both sides, inverted narrow eyes + round mouth",
+          "feelZh": "两侧各一个花，外窄眼 + 圆嘴"
+        },
+        {
+          "face": "(❀＞_＜❀)",
+          "feel": "a flower bud on both sides, fullwidth narrow eyes + flat mouth",
+          "feelZh": "两侧各一个花苞，全角窄眼 + 平嘴嘴"
+        },
+        {
+          "face": "(༚＞。＜༚)",
+          "feel": "a tibetan mark on both sides, fullwidth narrow eyes + ideographic full stop mouth",
+          "feelZh": "两侧各一个藏文记号，全角窄眼 + 句点嘴"
+        },
+        {
+          "face": "(✿＞．＜✿)",
+          "feel": "a flower on both sides, fullwidth narrow eyes + fullwidth period mouth",
+          "feelZh": "两侧各一个花，全角窄眼 + 全角句点嘴"
+        },
+        {
+          "face": "(*＞ω＜*)",
+          "feel": "a star on both sides, fullwidth narrow eyes + omega mouth",
+          "feelZh": "两侧各一个星星，全角窄眼 + ω嘴"
+        },
+        {
+          "face": "(༚＞△＜༚)",
+          "feel": "a tibetan mark on both sides, fullwidth narrow eyes + up triangle mouth",
+          "feelZh": "两侧各一个藏文记号，全角窄眼 + 上三角嘴"
+        },
+        {
+          "face": "(❀＞Д＜❀)",
+          "feel": "a flower bud on both sides, fullwidth narrow eyes + cyrillic de capital mouth",
+          "feelZh": "两侧各一个花苞，全角窄眼 + Д嘴"
+        },
+        {
+          "face": "(*＞д＜*)",
+          "feel": "a star on both sides, fullwidth narrow eyes + cyrillic de mouth",
+          "feelZh": "两侧各一个星星，全角窄眼 + д嘴"
+        },
+        {
+          "face": "(☆＞З＜☆)",
+          "feel": "a white star on both sides, fullwidth narrow eyes + cyrillic ze mouth",
+          "feelZh": "两侧各一个白星，全角窄眼 + З嘴"
+        },
+        {
+          "face": "(✿＞З＜✿)",
+          "feel": "a flower on both sides, fullwidth narrow eyes + cyrillic ze mouth",
+          "feelZh": "两侧各一个花，全角窄眼 + З嘴"
+        },
+        {
+          "face": "(☆＞ツ＜☆)",
+          "feel": "a white star on both sides, fullwidth narrow eyes + katakana tsu mouth",
+          "feelZh": "两侧各一个白星，全角窄眼 + ツ嘴"
+        },
+        {
+          "face": "(❀＞ツ＜❀)",
+          "feel": "a flower bud on both sides, fullwidth narrow eyes + katakana tsu mouth",
+          "feelZh": "两侧各一个花苞，全角窄眼 + ツ嘴"
+        },
+        {
+          "face": "(♥＞ﾊ＜♥)",
+          "feel": "a heart on both sides, fullwidth narrow eyes + halfwidth tsu mouth",
+          "feelZh": "两侧各一个心，全角窄眼 + 半角ツ嘴"
+        },
+        {
+          "face": "(°＞ﾊ＜°)",
+          "feel": "a degree on both sides, fullwidth narrow eyes + halfwidth tsu mouth",
+          "feelZh": "两侧各一个度号，全角窄眼 + 半角ツ嘴"
+        },
+        {
+          "face": "(♡＞ノ＜♡)",
+          "feel": "a white heart on both sides, fullwidth narrow eyes + katakana no mouth",
+          "feelZh": "两侧各一个白心，全角窄眼 + ノ嘴"
+        },
+        {
+          "face": "(*＞ノ＜*)",
+          "feel": "a star on both sides, fullwidth narrow eyes + katakana no mouth",
+          "feelZh": "两侧各一个星星，全角窄眼 + ノ嘴"
+        },
+        {
+          "face": "(♪＞ﾝ＜♪)",
+          "feel": "a note on both sides, fullwidth narrow eyes + halfwidth no mouth",
+          "feelZh": "两侧各一个音符，全角窄眼 + 半角ノ嘴"
+        },
+        {
+          "face": "(✧＞o＜✧)",
+          "feel": "a sparkle on both sides, fullwidth narrow eyes + round mouth",
+          "feelZh": "两侧各一个火花，全角窄眼 + 圆嘴"
+        },
+        {
+          "face": "(༚＞o＜༚)",
+          "feel": "a tibetan mark on both sides, fullwidth narrow eyes + round mouth",
+          "feelZh": "两侧各一个藏文记号，全角窄眼 + 圆嘴"
+        },
+        {
+          "face": "(✿T_T✿)",
+          "feel": "a flower on both sides, latin tee eyes + flat mouth",
+          "feelZh": "两侧各一个花，T眼 + 平嘴嘴"
+        },
+        {
+          "face": "(*T＿T*)",
+          "feel": "a star on both sides, latin tee eyes + fullwidth flat mouth",
+          "feelZh": "两侧各一个星星，T眼 + 全角平嘴嘴"
+        },
+        {
+          "face": "(༚T．T༚)",
+          "feel": "a tibetan mark on both sides, latin tee eyes + fullwidth period mouth",
+          "feelZh": "两侧各一个藏文记号，T眼 + 全角句点嘴"
+        },
+        {
+          "face": "(❀TωT❀)",
+          "feel": "a flower bud on both sides, latin tee eyes + omega mouth",
+          "feelZh": "两侧各一个花苞，T眼 + ω嘴"
+        },
+        {
+          "face": "(*T▽T*)",
+          "feel": "a star on both sides, latin tee eyes + down triangle mouth",
+          "feelZh": "两侧各一个星星，T眼 + 下三角嘴"
+        },
+        {
+          "face": "(✿TДT✿)",
+          "feel": "a flower on both sides, latin tee eyes + cyrillic de capital mouth",
+          "feelZh": "两侧各一个花，T眼 + Д嘴"
+        },
+        {
+          "face": "(❀TдT❀)",
+          "feel": "a flower bud on both sides, latin tee eyes + cyrillic de mouth",
+          "feelZh": "两侧各一个花苞，T眼 + д嘴"
+        },
+        {
+          "face": "(✧TЗT✧)",
+          "feel": "a sparkle on both sides, latin tee eyes + cyrillic ze mouth",
+          "feelZh": "两侧各一个火花，T眼 + З嘴"
+        },
+        {
+          "face": "(༚TЗT༚)",
+          "feel": "a tibetan mark on both sides, latin tee eyes + cyrillic ze mouth",
+          "feelZh": "两侧各一个藏文记号，T眼 + З嘴"
+        },
+        {
+          "face": "(☆TツT☆)",
+          "feel": "a white star on both sides, latin tee eyes + katakana tsu mouth",
+          "feelZh": "两侧各一个白星，T眼 + ツ嘴"
+        },
+        {
+          "face": "(✿TツT✿)",
+          "feel": "a flower on both sides, latin tee eyes + katakana tsu mouth",
+          "feelZh": "两侧各一个花，T眼 + ツ嘴"
+        },
+        {
+          "face": "(♥TﾊT♥)",
+          "feel": "a heart on both sides, latin tee eyes + halfwidth tsu mouth",
+          "feelZh": "两侧各一个心，T眼 + 半角ツ嘴"
+        },
+        {
+          "face": "(❀TﾊT❀)",
+          "feel": "a flower bud on both sides, latin tee eyes + halfwidth tsu mouth",
+          "feelZh": "两侧各一个花苞，T眼 + 半角ツ嘴"
+        },
+        {
+          "face": "(♥TノT♥)",
+          "feel": "a heart on both sides, latin tee eyes + katakana no mouth",
+          "feelZh": "两侧各一个心，T眼 + ノ嘴"
+        },
+        {
+          "face": "(°TノT°)",
+          "feel": "a degree on both sides, latin tee eyes + katakana no mouth",
+          "feelZh": "两侧各一个度号，T眼 + ノ嘴"
+        },
+        {
+          "face": "(♡TﾝT♡)",
+          "feel": "a white heart on both sides, latin tee eyes + halfwidth no mouth",
+          "feelZh": "两侧各一个白心，T眼 + 半角ノ嘴"
+        },
+        {
+          "face": "(*TﾝT*)",
+          "feel": "a star on both sides, latin tee eyes + halfwidth no mouth",
+          "feelZh": "两侧各一个星星，T眼 + 半角ノ嘴"
+        },
+        {
+          "face": "(♪ToT♪)",
+          "feel": "a note on both sides, latin tee eyes + round mouth",
+          "feelZh": "两侧各一个音符，T眼 + 圆嘴"
+        },
+        {
+          "face": "(✿Т_Т✿)",
+          "feel": "a flower on both sides, cyrillic te eyes + flat mouth",
+          "feelZh": "两侧各一个花，西里尔 T眼 + 平嘴嘴"
+        },
+        {
+          "face": "(❀Т＿Т❀)",
+          "feel": "a flower bud on both sides, cyrillic te eyes + fullwidth flat mouth",
+          "feelZh": "两侧各一个花苞，西里尔 T眼 + 全角平嘴嘴"
+        },
+        {
+          "face": "(༚Т．Т༚)",
+          "feel": "a tibetan mark on both sides, cyrillic te eyes + fullwidth period mouth",
+          "feelZh": "两侧各一个藏文记号，西里尔 T眼 + 全角句点嘴"
+        },
+        {
+          "face": "(✿ТωТ✿)",
+          "feel": "a flower on both sides, cyrillic te eyes + omega mouth",
+          "feelZh": "两侧各一个花，西里尔 T眼 + ω嘴"
+        },
+        {
+          "face": "(*Т▽Т*)",
+          "feel": "a star on both sides, cyrillic te eyes + down triangle mouth",
+          "feelZh": "两侧各一个星星，西里尔 T眼 + 下三角嘴"
+        },
+        {
+          "face": "(༚ТДТ༚)",
+          "feel": "a tibetan mark on both sides, cyrillic te eyes + cyrillic de capital mouth",
+          "feelZh": "两侧各一个藏文记号，西里尔 T眼 + Д嘴"
+        },
+        {
+          "face": "(✿ТдТ✿)",
+          "feel": "a flower on both sides, cyrillic te eyes + cyrillic de mouth",
+          "feelZh": "两侧各一个花，西里尔 T眼 + д嘴"
+        },
+        {
+          "face": "(*Т∀Т*)",
+          "feel": "a star on both sides, cyrillic te eyes + for all mouth",
+          "feelZh": "两侧各一个星星，西里尔 T眼 + ∀嘴"
+        },
+        {
+          "face": "(♪ТЗТ♪)",
+          "feel": "a note on both sides, cyrillic te eyes + cyrillic ze mouth",
+          "feelZh": "两侧各一个音符，西里尔 T眼 + З嘴"
+        },
+        {
+          "face": "(✧ТツТ✧)",
+          "feel": "a sparkle on both sides, cyrillic te eyes + katakana tsu mouth",
+          "feelZh": "两侧各一个火花，西里尔 T眼 + ツ嘴"
+        },
+        {
+          "face": "(༚ТツТ༚)",
+          "feel": "a tibetan mark on both sides, cyrillic te eyes + katakana tsu mouth",
+          "feelZh": "两侧各一个藏文记号，西里尔 T眼 + ツ嘴"
+        },
+        {
+          "face": "(☆ТﾊТ☆)",
+          "feel": "a white star on both sides, cyrillic te eyes + halfwidth tsu mouth",
+          "feelZh": "两侧各一个白星，西里尔 T眼 + 半角ツ嘴"
+        },
+        {
+          "face": "(✿ТﾊТ✿)",
+          "feel": "a flower on both sides, cyrillic te eyes + halfwidth tsu mouth",
+          "feelZh": "两侧各一个花，西里尔 T眼 + 半角ツ嘴"
+        },
+        {
+          "face": "(♥ТノТ♥)",
+          "feel": "a heart on both sides, cyrillic te eyes + katakana no mouth",
+          "feelZh": "两侧各一个心，西里尔 T眼 + ノ嘴"
+        },
+        {
+          "face": "(❀ТノТ❀)",
+          "feel": "a flower bud on both sides, cyrillic te eyes + katakana no mouth",
+          "feelZh": "两侧各一个花苞，西里尔 T眼 + ノ嘴"
+        },
+        {
+          "face": "(♥ТﾝТ♥)",
+          "feel": "a heart on both sides, cyrillic te eyes + halfwidth no mouth",
+          "feelZh": "两侧各一个心，西里尔 T眼 + 半角ノ嘴"
+        },
+        {
+          "face": "(°ТﾝТ°)",
+          "feel": "a degree on both sides, cyrillic te eyes + halfwidth no mouth",
+          "feelZh": "两侧各一个度号，西里尔 T眼 + 半角ノ嘴"
+        },
+        {
+          "face": "(♡ТoТ♡)",
+          "feel": "a white heart on both sides, cyrillic te eyes + round mouth",
+          "feelZh": "两侧各一个白心，西里尔 T眼 + 圆嘴"
+        },
+        {
+          "face": "(*ТoТ*)",
+          "feel": "a star on both sides, cyrillic te eyes + round mouth",
+          "feelZh": "两侧各一个星星，西里尔 T眼 + 圆嘴"
+        },
+        {
+          "face": "(༚ʕ＿ʕ༚)",
+          "feel": "a tibetan mark on both sides, inverted glottal eyes + fullwidth flat mouth",
+          "feelZh": "两侧各一个藏文记号，倒撇眼 + 全角平嘴嘴"
+        },
+        {
+          "face": "(❀ʕ。ʕ❀)",
+          "feel": "a flower bud on both sides, inverted glottal eyes + ideographic full stop mouth",
+          "feelZh": "两侧各一个花苞，倒撇眼 + 句点嘴"
+        },
+        {
+          "face": "(*ʕ．ʕ*)",
+          "feel": "a star on both sides, inverted glottal eyes + fullwidth period mouth",
+          "feelZh": "两侧各一个星星，倒撇眼 + 全角句点嘴"
+        },
+        {
+          "face": "(✿ʕ▽ʕ✿)",
+          "feel": "a flower on both sides, inverted glottal eyes + down triangle mouth",
+          "feelZh": "两侧各一个花，倒撇眼 + 下三角嘴"
+        },
+        {
+          "face": "(❀ʕ△ʕ❀)",
+          "feel": "a flower bud on both sides, inverted glottal eyes + up triangle mouth",
+          "feelZh": "两侧各一个花苞，倒撇眼 + 上三角嘴"
+        },
+        {
+          "face": "(༚ʕдʕ༚)",
+          "feel": "a tibetan mark on both sides, inverted glottal eyes + cyrillic de mouth",
+          "feelZh": "两侧各一个藏文记号，倒撇眼 + д嘴"
+        },
+        {
+          "face": "(✿ʕ∀ʕ✿)",
+          "feel": "a flower on both sides, inverted glottal eyes + for all mouth",
+          "feelZh": "两侧各一个花，倒撇眼 + ∀嘴"
+        },
+        {
+          "face": "(♥ʕЗʕ♥)",
+          "feel": "a heart on both sides, inverted glottal eyes + cyrillic ze mouth",
+          "feelZh": "两侧各一个心，倒撇眼 + З嘴"
+        }
+      ]
+    }
+  ]
+}
