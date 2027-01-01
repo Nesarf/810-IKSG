@@ -13,29 +13,35 @@ Overview of the Project and Blueprints. One page, read before the index.
 - **玩法层（3.5.0）**：先輩实时状态（好感 / 心情 / 性欲 / 精力 / 信赖 / 占有欲）随聊天、一般行动、地点行动、持续活动、自主行动、约会与做爱事件变化；地图同步引擎把对话、一般行动、地点行动、先輩邀请、约会与先輩自主活动映射到地点与先輩位置；季节天气（10 种天气 / 7 时段）、礼物店与零花钱、2–4 站约会行程、34 个成就、告白三阶段演出与恋人 / 知音路线。
 - **头像即服装（3.5.0）**：12 个头像 = 6 套服装（常服、比基尼、女仆装、兔女郎、剑道服、宅家连体衣）× 立绘版 / 场景版。每套有每分钟状态变化、换装反应（同头像 10 分钟冷却，场景版 +1）与互动数值缩放；`autoOutfitForContext()` 按地点 / 活动 / 天气 / 约会 / 做爱场合自动换装，設定里可关「自动换装」。
 - **成人内容与模型门禁**：`#modelGate` 要求先接入本地模型或 API 并通过 `/chat/completions` 验证；未接入只能浏览资源与地图。設定 → 成人内容用「不可以色色！/ 可以色色~」两个互斥按钮控制做爱事件、意外缠绵、色欲缠身、成人记录与成人向提示词；成人包未本地编译时同样不可用。
-- **默认展开（独立于 APK 包体）**：APK 预算 ≤ 810 MB（当前约 142 MB），与共享存储的默认展开分开计算。首次引导 / 升级施工生成：成人内容包 `810-data/adult-pack.json`（162 个场景模板）、默认 3D 地图（42 地点，分块 manifest + GMB1 烘焙）、以及 `TerrainLod` 生成的 **真实程序化地形 LOD 扩展包 v2**（1 GB ～ 4 GB，默认 1,181,116,006 字节 ≈ 1.10 GiB）：16 个分片、64×64 瓦片、每采样 uint16 高度 + 8 位生物群系 + 8 位坡度阴影、分片 CRC32 / 整包指纹、48×48 预览（3D 地图地形叠加）。
-- **未完成 / 下一步**：把终端施工的扩展包生成也异步化（当前终端按钮走同步 `buildDefaultExpansion`，重建 1.10 GB 约数秒）；天气 / 节日事件与约会分支事件扩展；模型接入中心健康检查与流式输出。
+- **默认展开（独立于 APK 包体）**：APK 预算 ≤ 810 MB（当前约 142 MB），与共享存储的默认展开分开计算。首次引导 / 升级施工生成：成人内容包 `810-data/adult-pack.json`（162 个场景模板）、默认 3D 地图（43 地点，含海滩，分块 manifest + GMB1 烘焙）、以及 `TerrainLod` 生成的 **真实程序化地形 LOD 扩展包 v2**（1 GB ～ 4 GB，默认 1,181,116,006 字节 ≈ 1.10 GiB）：16 个分片、64×64 瓦片、每采样 uint16 高度 + 8 位生物群系 + 8 位坡度阴影、分片 CRC32 / 整包指纹、48×48 预览（3D 地图地形叠加）。
+- **界面主题（3.7.0）**：默认主题为黑黄暗色（`--bg:#09090b` / `--panel:#131317` / `--panel2:#1b1b21` / `--ink:#f4f0e4` / `--y:#ffd400`），不允许白色或浅色板块；成人主题 `body.sex-theme` 为暗粉黑底（#1b1218 面板 + #ff9cc4 强调，按钮 #a62a58 白字）；每次改 CSS 后跑 `tests/test_ikskg_theme.mjs`，要求 white=0、lowContrast=0、errors=0。
+- **音频资产（3.6.1）**：223 条语音按台词命名 `assets/audio/beast/bv<NNN>_<台词>.ogg`（`voice-lib.js` 第 4 项存文件名），两首内置曲 `INMU-KING.mp3` / `YAJU-U.mp3`；225 个音频文件的元数据统一 `inm`（Ogg vendor + artist/albumartist/composer/album/comment/copyright/encoder；MP3 ID3v2.3 TPE1/TPE2/TCOM/TALB/TCOP/TENC/COMM + TIT2 曲名），无站点残留，`tests/check_audio.py` 守护。
+- **测试与施工（3.6.1）**：`tests/` 收录 `check_audio.py`、`run.sh` 与 7 套 Playwright（306 项断言）；终端「开始编译活动 / 终端即刻施工」走 `runImmediateConstructionAsync`（后台 `startDefaultExpansion` + 进度），`map_sdk construct_now` 与 `YJSP_ADULT.construct` 保持同步。
+- **未完成 / 下一步**：模型接入中心健康检查与流式输出；存档导出 / 导入与地图包导入导出；真机验收 3.7.0；远端 main 推送 3.7.0 与完整音频资产（3.6.1 提交 b500701 因 SSH 上传中断未到达，改用 HTTPS 令牌推送）。
 
 ## Where it stands
 
-v3.6.0 可安装运行：APK 148,999,004 字节、versionCode 58、v2+v3 YJSP 签名。已通过 Playwright 测试 291 项（v3.3.0 104、v3.3.1 47、v3.4.0 58、v3.5.0 头像 27 + 扩展包 22、v3.6.0 地图文本框 33）与桌面 Java 地形生成器测试（8 MB 精确分片、64 MB 基准约 199 MB/s）。已完成：模型门槛 / 模型列表 / 自动回退与详细错误；地图与对话 / 活动 / 约会 / 先輩位置同步与 `/go`、`/where`、重建默认 42 地点地图；季节天气、礼物店、约会行程；成人内容互斥开关；头像服装系统；真实地形 LOD 扩展包与预算分离；地图底部视觉小说文本框（剧情 / 对话 / 行动 / 聊天）与文字速度设置；WebGL 渲染异常自动回退 2D。GitHub 远端 `main` 已启用 classic 分支保护（PR 1 人批准、dismiss stale reviews、线性历史、禁止强推与删除、enforce admins），由 Termux 中已登录的 `gh` 设置并验证 `protected=true`。已知限制：`TerrainLod` 首次升级施工会在 WebView 同步跑约 6–10 秒；本机默认地图若仍是旧 8 地点，需要在中枢点「重建默认地图（42 地点）」；`assets/www/ai-cache.js` 的内置 Key 不进公开仓库。
+v3.7.0 可安装运行：APK 149,341,573 字节、versionCode 60、v2+v3 YJSP 签名。已通过仓库内 `tests/run.sh` 音频检查 + 主题对比度审计（white=0 / lowContrast=0 / errors=0）+ Playwright 测试 348 项（v3.3.0 104、v3.3.1 47、v3.4.0 58、v3.5.0 头像 27 + 扩展包 22、v3.6.0 地图文本框 33、v3.6.1 异步施工 15、v3.7.0 节日/约会 2.0/聊天联动/海滩/宅家服 42）与桌面 Java 地形生成器测试（8 MB 精确分片、64 MB 基准约 199 MB/s）。已完成：模型门槛 / 模型列表 / 自动回退与详细错误；地图与对话 / 活动 / 约会 / 先輩位置同步与 `/go`、`/where`、重建默认 43 地点地图；季节天气、礼物店、约会行程；成人内容互斥开关；头像服装系统；真实地形 LOD 扩展包与预算分离；地图底部视觉小说文本框（剧情 / 对话 / 行动 / 聊天）与文字速度设置；WebGL 渲染异常自动回退 2D；225 个音频按台词重命名（`bv<NNN>_<台词>.ogg` / `INMU-KING.mp3` / `YAJU-U.mp3`）、Ogg/MP3 署名与 vendor 统一 `inm`、清除 `(online-audio-converter.com)` 残留；终端施工按钮改为后台异步生成扩展包；测试与音频守护脚本入库 `tests/`。 v3.7.0 新增：五大节日与天气小报、约会 2.0（分支 / S–C 评分 / 回忆相册 / 天气改道 / 夜间送回家）、先輩心愿礼物回礼与礼物图鉴、聊天情境栏与动态情境短语（聊天直接联动活动 / 数值 / 节日 / 服装 / 地图）、43 号默认地点「海滩」与 4 个海滩行动、比基尼海滩加成、宅家连体衣拉链幻想（两种、8 分钟冷却、受成人开关限制）、Love Hotel 兔女郎；默认黑黄主题全站暗色化并去除白色面板，成人主题改暗粉，主题对比度审计脚本入库。GitHub 远端 `main` 已启用 classic 分支保护（PR 1 人批准、dismiss stale reviews、线性历史、禁止强推与删除、enforce admins），由 Termux 中已登录的 `gh` 设置并验证 `protected=true`。已知限制：升级后首次重建 1.10 GB 真实地形扩展包后台约需数秒（终端按钮异步显示进度，`map_sdk construct_now` 仍同步）；本机默认地图若仍是旧 8 地点，需要在中枢点「重建默认地图（43 地点）」；`assets/www/ai-cache.js` 的内置 Key 不进公开仓库；`assets/vosk/` 与 `libvosk.so` 仍不入库。
 
 ## Conventions
 
 - **回复语言与文风**：面向用户用简体中文、简洁手机友好；不用 emoji 与勾叉 / 判断符号；颜文字 1–2 个、避免连续重复；思考写清决定。项目内文案避免「不能 / 无法 / 抱歉 / 拒绝」等措辞。
 - **版本同步点**：改版本号时必须同时改 `assets/www/app.js` 的 `APP_VERSION`、`AndroidManifest.xml` 的 versionCode / versionName、`build.sh` 的 `OUT_NAME`、`src/jp/yjsp/ikskg/MainActivity.java` 的 `info()` 版本、`assets/www/index.html` 的 `#aboutVersion` / 页脚 / 历史段落，以及 `README.md` 顶部与构建产物路径；`APP_VERSION` 与 `yjsp.app.version` 不一致会触发终端「需要进行新的编译活动」。
 - **签名与发布**：keystore `yjsp.keystore`、alias / 口令 `YJSP` / `yjsp810`；证书 `CN=YJSP, OU=810-IKSG, O=YJSP, L=INMU, ST=Tokyo, C=JP`；新版构建成功后清理 `/sdcard/Download/DSH-Go/` 的旧 APK，并把新 APK 放进该目录。
-- **秘密与仓库**：`assets/www/ai-cache.js`（含内置 API Key）与 `PROJECT INDEX-L1-*.json`（MIM 机器索引）在 `.gitignore` 中，不进公开仓库；`ai-cache.example.js` 提供占位模板。 另外 `assets/audio/`（约 38 MB 语音与音乐）、`assets/vosk/`（约 90 MB 离线语音模型）与 `libs/arm64-v8a/libvosk.so`（约 10 MB）同样不随公开仓库推送；完整 APK 在 `/sdcard/Download/DSH-Go/810-IKSG-3.5.0.apk`，本地仓库可随时把这三处放回后提交。
+- **秘密与仓库**：`assets/www/ai-cache.js`（含内置 API Key）与 `PROJECT INDEX-L1-*.json`（MIM 机器索引）在 `.gitignore` 中，不进公开仓库；`ai-cache.example.js` 提供占位模板，`tests/fixtures/ai-cache.test.js` 是 116 字符假 Key 测试夹具。`assets/audio/`（225 个已重命名/署名 `inm` 的音频）自 3.6.1 起随仓库提交；`assets/vosk/`（约 90 MB）与 `libs/arm64-v8a/libvosk.so`（约 10 MB）仍在 `.gitignore`。
+- **音频规范（3.6.1）**：语音文件名 `bv<NNN>_<台词>.ogg`（去行号、去站点残留、非法字符转 `_`、44 字符截断加 `…`、`bv` 前缀保唯一），内置曲 `INMU-KING.mp3` / `YAJU-U.mp3`；所有 Ogg vendor 与标签、MP3 ID3 统一 `inm`；`voice-lib.js` 行结构 `[id, name, seconds, filename]`；改音频名必须同步 `app.js` 的 `beast/...` 与 `../audio/...` 引用并跑 `python3 tests/check_audio.py`。
+- **构建陷阱（3.6.1）**：`aapt2 link -A assets` 会把非 ASCII 文件名按 CP437 重编码写坏；`build.sh` 已去掉 `-A assets`，由 `tools/align_apk.py` 从文件系统按原始 UTF-8 名字写 assets 条目（非 ASCII 设 zip UTF-8 标志 0x0800），音频 / Vosk / lib 强制 STORED，不得把 zip 通用标志写回含 bit 5 的 0x0021。
 - **预算口径**：APK 包体 ≤ 810 MB（`APK_BUDGET_BYTES`）；默认展开的扩展包必须在 1 GiB ～ 4 GiB（`ONBOARD_MIN_EXPANSION` / `ONBOARD_MAX_EXPANSION`），两者分开计算，`finalizeOnboarding` 直接校验 `pack.json` 的 `bytes`。
 - **地图数据**：`/sdcard/Download/DSH-Go/810-map` 优先共享存储；默认地图以代码里的 `defaultMapWorld()`（42 地点）为准；版本更新施工只补缺、不覆盖已有地图，所以旧 8 地点地图要显式调用 `rebuild_default_map` / 中枢按钮重建。
-- **测试**：Playwright 脚本放在 `/tmp/test_ikskg_*.mjs`，Chromium 路径 `/root/.cache/ms-playwright/chromium-1260/chrome-linux-arm64/chrome`，WebGL 需 `--use-gl=swiftshader --enable-webgl --ignore-gpu-blocklist`；mock 原生桥（`window.YJSP`）驱动页面，不连真实网络，只有真实 API 验证例外。
+- **测试**：3.6.1 起 7 套 Playwright 与 `check_audio.py` 收入仓库 `tests/`，统一入口 `bash tests/run.sh`；Chromium 默认 `/root/.cache/ms-playwright/chromium-1260/chrome-linux-arm64/chrome`（`CHROME_PATH` 可覆盖），`PLAYWRIGHT_CORE` 默认 `/root/workspace/node_modules/playwright-core/index.mjs`（可覆盖）；WebGL 需 `--use-gl=swiftshader --enable-webgl --ignore-gpu-blocklist`；mock 原生桥（`window.YJSP`）驱动页面，不连真实网络，只有真实 API 验证例外。
 - **模型接入陷阱**：Base URL 只写到 `/v1`，`aiNormBase()` 会去掉误填的 `/chat/completions`、`/models` 并补全协议；Key 会去掉 `Bearer ` 前缀；远端地址自动按 API 模式并强制 Key；检测请求 `max_tokens=16`；HTTP→HTTPS 失败自动重试。
 
 ## How it is judged
 
 - `./build.sh`：aapt2 编译资源 → javac → D8 → 对齐 → YJSP 签名并校验，产物 `build/810-IKSG-3.5.0.apk`。
 - `javac --release 11 -d /tmp/tlclasses src/jp/yjsp/ikskg/TerrainLod.java tools/TerrainLodTest.java && java -cp /tmp/tlclasses TestTerrainLod`：校验扩展包字节精确、16 分片、CRC32 / 指纹、预览、复用与损坏重建、64 MB 生成耗时。
-- Playwright 套件（全部需 pass=全部、fail=0）：`/tmp/test_ikskg_v330.mjs`（104）、`/tmp/test_ikskg_v331.mjs`（47，API 归一化 / HTTPS 重试 / 恢复内置）、`/tmp/test_ikskg_v340.mjs`（58，地图同步）、`/tmp/test_ikskg_v350_avatar.mjs`（27，服装系统）、`/tmp/test_ikskg_v350_expansion.mjs`（22，扩展包预算与地形叠加）。这些脚本依赖工作区外的 `/root/workspace` 与 `/tmp`，未随仓库提交；回归时按上面的命令重建。
+- `python3 tests/check_audio.py`：校验 223 条语音 + 2 首曲子的文件名、voice-lib 四元组、`inm` 署名（Ogg vendor/标签、MP3 ID3）与无站点残留。
+- `bash tests/run.sh`：音频检查 + 主题审计（`test_ikskg_theme.mjs`：white=0 / lowContrast=0 / errors=0）+ 8 套 Playwright（`v330` 104、`v331` 47、`v340` 58、`v350_avatar` 27、`v350_expansion` 22、`v360_vn` 33、`v361_construct` 15、`v370_festival` 42，共 348 项断言）；全部 pass 时输出 `ALL TESTS PASSED`。
 
 ## Where to start reading
 
@@ -44,7 +50,8 @@ v3.6.0 可安装运行：APK 148,999,004 字节、versionCode 58、v2+v3 YJSP �
 3. `src/jp/yjsp/ikskg/MainActivity.java`：WebView 壳、`Bridge`（http、map、fs、data、expansion、shell 等 JS 接口）与权限。
 4. `src/jp/yjsp/ikskg/TerrainLod.java`：真实地形 LOD 扩展包 v2 的格式、生成、校验与预览。
 5. `assets/www/app.js`（约 10,500 行）：从顶部状态 / 天气、地图与同步引擎、约会 / 礼物 / 成人开关、模型接入，到画廊 / 头像服装 / 设置 / 首次引导。
-6. `assets/www/index.html` + `assets/www/app.css`：五个 Tab 的 DOM 结构、模型门槛、首次引导与样式。
+6. `tests/run.sh` + `tests/check_audio.py`：一键回归入口与音频命名/署名守护。
+7. `assets/www/index.html` + `assets/www/app.css`：五个 Tab 的 DOM 结构、模型门槛、首次引导与样式。
 
 <!-- plan-fingerprint: 140bedbf9c3f6d56 - which goals this page was written against.
      Leave it as it is when you edit the prose; the tool reports a plan that moved since. -->

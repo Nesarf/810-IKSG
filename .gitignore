@@ -14,7 +14,6 @@ assets/www/ai-cache.js
 # misc
 *.log
 .DS_Store
-# large binary media assets kept out of the public git repo (restore from the APK/assets bundle locally)
-assets/audio/
+# large binary voice models kept out of the public git repo (restore from the APK/assets bundle locally)
 assets/vosk/
 libs/arm64-v8a/libvosk.so

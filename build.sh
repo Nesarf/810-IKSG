@@ -13,7 +13,7 @@ JDK=/usr/lib/jvm/java-21-openjdk-arm64
 KS="$PWD/yjsp.keystore"
 KS_PASS=yjsp810
 KS_ALIAS=YJSP
-OUT_NAME=810-IKSG-3.6.0.apk
+OUT_NAME=810-IKSG-3.7.0.apk
 DEST=/sdcard/Download/DSH-Go
 
 rm -rf build
@@ -25,7 +25,7 @@ mkdir -p build/gen build/classes build/dex "$DEST"
 # 2) link manifest + resources + assets (the web app lives in assets/www)
 /usr/bin/aapt2 link -o build/base.apk -I "$AJ" \
   --manifest AndroidManifest.xml -R build/res.zip \
-  --java build/gen --auto-add-overlay -A assets \
+  --java build/gen --auto-add-overlay \
   --min-sdk-version 26 --target-sdk-version 34
 
 # 3) java -> class (JDK 21; d8 must be the newer /opt/r8 build — the bundled 8.2.2 crashes on these classes)
@@ -39,7 +39,7 @@ mkdir -p build/gen build/classes build/dex "$DEST"
 
 # 5) repack + align: resources.arsc first, STORED, 4-byte aligned; classes.dex appended
 #    (the host zipalign is x86_64-only, so tools/align_apk.py does the alignment)
-/usr/bin/python3 tools/align_apk.py build/base.apk build/dex/classes.dex build/aligned.apk libs
+/usr/bin/python3 tools/align_apk.py build/base.apk build/dex/classes.dex build/aligned.apk libs assets
 
 # 6) signing key — always YJSP
 if [ ! -f "$KS" ]; then

@@ -1,7 +1,7 @@
 # 810 IKSG
 
 以「野獣先輩」（真夏の夜の淫夢 / 淫夢梗）为主题的 Android 恶搞应用，签名统一为 **YJSP**。
-名字里的 **810** 读作「やじゅう（野獣）」，**IKSG** 读作「イキスギ」。当前版本 **3.6.0**（versionCode 58）。
+名字里的 **810** 读作「やじゅう（野獣）」，**IKSG** 读作「イキスギ」。当前版本 **3.7.0**（versionCode 60）。
 
 - GitHub：<https://github.com/Nesarf/810-IKSG>（`main` 分支）；远端 `main` 已启用 classic 分支保护：要求 PR 1 人批准、dismiss stale reviews、线性历史、禁止强推与删除、enforce admins（管理员同样受限）
 - 工程地图：`OPB.md`（由 MIM / mega-index-map 0.7.2 的 `op=map` → `op=opb` 生成；机器索引 `PROJECT INDEX-L1-810-IKSG.json` 已加入 `.gitignore` 不入库）
@@ -44,10 +44,10 @@
 
 **Beast Voice v7 拆包（主音源）**：APK 取自 APKPure 直链 `https://d.apkpure.net/b/APK/com.kaede.yjsnpivoice?version=latest`（84 MB，包名 `com.kaede.yjsnpivoice`，versionCode 7，label `Beast Voice`；本机 `/data/app` 提取路线因无 root、Shizuku 在当前安卓版本不可用而未走通）。APK 是 Unity 2023.1.10f1 应用：`assets/bin/Data/data.unity3d` 含 223 个 AudioClip，音频 FSB5 数据在 `sharedassets1..17.resource`。用 `UnityPy` 读 AudioClip 的 `m_Resource`（m_Source/m_Offset/m_Size），`fsb5.FSB5(slice).rebuild_sample()` 重建 OGG；223/223 成功、0 失败、约 12.9 分钟、33.2 MB（ffmpeg 不认 FSB5，UnityPy 自带 samples 走 FMOD 报 `FmodError('FORMAT')`）。
 
-- 音声包复制/重命名进 `assets/audio/beast/bv000.ogg` … `bv222.ogg`；`assets/www/voice-lib.js` 里的 `window.YJSP_VOICE_LIB` = `[index, name, seconds]` × 223。
+- 音声包按台词重命名进 `assets/audio/beast/bv<编号>_<台词>.ogg`（如 `bv013_やりますねえ！.ogg`、`bv142_野獣「こ↑こ↓」.ogg`、`bv222_sandstorm(途中から).ogg`）；`assets/www/voice-lib.js` 里的 `window.YJSP_VOICE_LIB` = `[index, name, seconds, filename]` × 223（3.6.1 起第 4 项为新文件名，第 115 条名称中的 `(online-audio-converter.com)` 已清除）；全部 Ogg 的 vendor 与 artist / albumartist / composer / album / comment / copyright / encoder 标签统一为 `inm`。
 - 語録里 20 条带音声的映射改用 Beast Voice 对应条目（如 やりますねぇ！→ bv013、いいよ！こいよ！→ bv139、イキスギィ！→ bv156、こ↑こ↓→ bv142、これもうわかんねえな→ bv135）；网页版旧的 20 条语音文件已移除。
-- 保留 KAEDE Games 音声站 <https://yaju.gaba81914.workers.dev/> 的两首曲子 `inmu-king.mp3`（3:41）、`yaju-u.mp3`（0:20），与本地合成的 `810 (IKSG Theme)` 一起作为音楽室的内置曲。
-- 播放策略：`settings.voiceLocal` 默认开启；有音频的语录/聊天回复优先走 `Bridge.playSfx('audio/beast/bvXXX.ogg')`；没有音频或关掉开关时回退系统 TTS。音声庫里点任意一行都直接走 `playVoiceFile`，不受开关影响。
+- 保留 KAEDE Games 音声站 <https://yaju.gaba81914.workers.dev/> 的两首曲子，3.6.1 起重命名为 `INMU-KING.mp3`（3:41）、`YAJU-U.mp3`（0:20），ID3v2.3 标签（TPE1 / TPE2 / TCOM / TALB / TCOP / TENC / COMM）统一 `inm`、标题保留曲名，旧 TXXX / TDRC / TSSE 残留清除；与本地合成的 `810 (IKSG Theme)` 一起作为音楽室的内置曲，应用内 artist 显示为 `inm`。
+- 播放策略：`settings.voiceLocal` 默认开启；有音频的语录/聊天回复优先走 `Bridge.playSfx('audio/beast/bvXXX_<台词>.ogg')`；没有音频或关掉开关时回退系统 TTS。音声庫里点任意一行都直接走 `playVoiceFile`，不受开关影响。
 - 音声包原始文件另存在 `/sdcard/Download/DSH-Go/BeastVoice-audio/` 与 `BeastVoice-audio.zip`，复现脚本 `/sdcard/Download/DSH-Go/BeastVoice-extract.py`。
 
 魔茶国际是 NodeBB 论坛：公开主题可直接读，站内搜索与部分板块会跳登录页。应用内「INM 小辞典」与 13 条「解读」是对论坛/维基公开内容的摘要整理，标明出处；没有整段搬运。
@@ -76,15 +76,16 @@
   assets/www/index.html        单页 WebView 前端
   assets/www/app.css           黑 + 警示黄 + 红 的日式警示带风格
   assets/www/app.js            语录、聊天、AI、音乐、辞典、设置、内置曲合成
-  assets/audio/beast/bv*.ogg   223 条 Beast Voice 原声（33 MB）
-  assets/audio/inmu-king.mp3, yaju-u.mp3   2 首内置乐曲
-  assets/www/voice-lib.js      223 条音声索引（window.YJSP_VOICE_LIB）
+  assets/audio/beast/bv<NNN>_<台词>.ogg   223 条 Beast Voice 原声（33 MB，按台词命名，vendor/标签统一 inm）
+  assets/audio/INMU-KING.mp3, YAJU-U.mp3   2 首内置乐曲（ID3 署名 inm）
+  assets/www/voice-lib.js      223 条音声索引（window.YJSP_VOICE_LIB：id, name, seconds, filename）
   assets/www/ai-cache.js       按用户要求缓存的 Bailian Key / 默认 qwen3.8-flash / fallback（含明文 Key，APK 请勿外传）
   assets/www/gallery/*.webp    6 张透明立绘（768×1024 RGBA）+ 6 张场景卡（1200×800），画廊用
   assets/www/avatars/*.webp    12 个头像备选（512×512；standee_/event_ × 6 套），主页/聊天/画廊用
   assets/vendor/               VOS(volcano-separator 1.6.0)、MIM(mega-index-map 0.7.2)、DSS(dsh-shell-surfaces 1.1.1)、Oak-Barrels(0.3.0 二进制) + manifest/LICENSE/README（2.0 MB）
   src/jp/yjsp/ikskg/MainActivity.java   WebView 壳与原生桥（window.YJSP；1.6.0 execShell/systemInfo；1.7.0 fsHome/fsList/fsRead/fsWrite）
-  tools/align_apk.py           自写重打包对齐（音频/arsc STORED 且 4 字节对齐）
+  tools/align_apk.py           自写重打包对齐 + assets 打包（保留 UTF-8 文件名与 zip UTF-8 标志；音频 / Vosk / arsc STORED 且 4 字节对齐）
+  tests/                       check_audio.py（音频命名 / inm 署名 / 无站点残留）、run.sh、8 套 Playwright 测试（含主题对比度审计）与 ai-cache 测试夹具
   build.sh                     无 Gradle 构建脚本
   yjsp.keystore                签名密钥（alias YJSP，口令 yjsp810）
 ```
@@ -96,10 +97,10 @@ cd /root/workspace/810-IKSG
 ./build.sh
 ```
 
-产物：`build/810-IKSG-3.6.0.apk` → 复制到 `/sdcard/Download/DSH-Go/810-IKSG-3.6.0.apk`。
+产物：`build/810-IKSG-3.7.0.apk` → 复制到 `/sdcard/Download/DSH-Go/810-IKSG-3.7.0.apk`。
 
 > `assets/www/ai-cache.js` 含内置 API Key，已加入 `.gitignore` 不随仓库公开；仓库提供 `assets/www/ai-cache.example.js`，本地复制为 `ai-cache.js` 并换成自己的 Key 即可启用内置配置（或直接在模型接入页填入自己的 Base / Key / 模型）。
-> 仓库不包含大体积二进制媒体：`assets/audio/`（Beast Voice 223 条 + 内置曲目，约 38 MB）、`assets/vosk/`（离线语音模型约 90 MB）与 `libs/arm64-v8a/libvosk.so`（约 10 MB）已加入 `.gitignore`；完整 APK 仍在 `/sdcard/Download/DSH-Go/810-IKSG-3.5.0.apk`。从仓库构建前，把这些资源放回对应目录即可得到与交付 APK 相同的完整包体（缺省时应用仍可构建运行，语音回放 / Vosk 离线识别不可用）。
+> 3.6.1 起 `assets/audio/`（223 条按台词命名的 Beast Voice 原声 + `INMU-KING.mp3` / `YAJU-U.mp3`，约 38 MB）已整理并随仓库提交；仓库仍不包含 `assets/vosk/`（离线语音模型约 90 MB）与 `libs/arm64-v8a/libvosk.so`（约 10 MB，均在 `.gitignore`），完整 APK 在 `/sdcard/Download/DSH-Go/810-IKSG-3.6.1.apk`。测试在仓库根执行 `bash tests/run.sh`（可用 `CHROME_PATH` / `PLAYWRIGHT_CORE` 覆盖依赖路径；缺少 `ai-cache.js` 时脚本临时复制 116 字符合成夹具，结束后清理）。
 
 沿用 MAS Go 时期验证过的 dgupb devkit 经验：无 Gradle 的 `aapt2 → javac → D8 → apksigner`，WebView 壳 + `assets/www` 前端 + `addJavascriptInterface` 原生桥。两处环境适配：
 
@@ -111,7 +112,7 @@ cd /root/workspace/810-IKSG
 - Keystore：`yjsp.keystore`（PKCS12），alias **YJSP**，口令 `yjsp810`
 - 证书主体：`CN=YJSP, OU=810-IKSG, O=YJSP, L=INMU, ST=Tokyo, C=JP`
 - SHA-256：`536ab094e0c5cb5cf34a48676a8859d35bbbafd0216b2e08df499b6a1087b602`（1.0.0 起沿用同一把 key，可覆盖升级）
-- 包名 `jp.yjsp.ikskg`，版本 `3.6.0`（versionCode 58）
+- 包名 `jp.yjsp.ikskg`，版本 `3.7.0`（versionCode 60）
 - 开屏、页脚、关于页、分享文案与 `YJSP.info()` 的 `signature` 字段都是 **YJSP**
 
 升级后可用同一条命令核对：
@@ -119,7 +120,7 @@ cd /root/workspace/810-IKSG
 ```bash
 java -cp /opt/android-sdk/bt/android-14/lib/apksigner.jar \
   com.android.apksigner.ApkSignerTool verify --print-certs \
-  build/810-IKSG-3.6.0.apk
+  build/810-IKSG-3.7.0.apk
 ```
 
 ## 同人立绘（娘化先辈 · 萌系画风 · 最终版 v5）
@@ -1059,6 +1060,44 @@ java -cp /opt/android-sdk/bt/android-14/lib/apksigner.jar \
   - 恢复：`lastStory` 较新时 init 后 VN 框 source=story / 标题=旧故事 / 2 页 / 正在逐字；`lastDialogue` 较新时 source=dialogue / 标题=新对话 / 2 页 / 说话人=先輩。
   - 回归：v3.5.0 头像 27、扩展包 22；v3.4.0 58；v3.3.1 47；v3.3.0 104，全部 pass、0 fail（合计 291 项）。
 - **3.6.0 APK**：`build/810-IKSG-3.6.0.apk` / `/sdcard/Download/DSH-Go/810-IKSG-3.6.0.apk`，148,999,004 字节（约 142 MB），versionCode 58 / 3.6.0，v2+v3 签名 `CN=YJSP`，SHA-256 `117ed1b852d8b0d73691e43a7498e351f91796e15c77096c0004b9faef0d67d7`；旧 3.5.0 包与旧构建中间产物已清理。
+
+## 3.6.1 更新（音频按台词重命名与 inm 署名 + 终端施工异步化 + 测试入库）
+
+- **音频全部重命名（225 个文件）**：
+  - 223 条语音：`assets/audio/beast/bv000.ogg` … `bv222.ogg` → `bv<编号>_<台词>.ogg`。规则：取 `voice-lib.js` 的台词名，去掉开头的行号编号，去掉 `(online-audio-converter.com)` 残留，替换 `/ \ : * ? " < > |` 与控制字符为空格，空白合并为 `_`，超过 44 字符截断并加 `…`，保留 `bv<编号>_` 前缀保证唯一（最长文件名 54 字符 / 136 字节）。例：`bv013_やりますねえ！.ogg`、`bv139_野獣「いいよ！来いよ！胸にかけて胸に！」.ogg`、`bv143_野獣「イキスギイクゥ！…_アッ…_ンアッー！」.ogg`、`bv142_野獣「こ↑こ↓」.ogg`、`bv115_あああいきすぎいくいくいく…ああああ.ogg`、`bv222_sandstorm(途中から).ogg`。
+  - 两首内置曲：`inmu-king.mp3` → `INMU-KING.mp3`、`yaju-u.mp3` → `YAJU-U.mp3`；音乐室显示 artist / album 统一为 `inm`（标题保留 `INMU KING` / `YAJU＆U`）。
+  - `assets/www/voice-lib.js` 每行改为 `[id, name, seconds, filename]`（223 行）；第 115 条名称去掉 `(online-audio-converter.com)`。`app.js` 22 处 `beast/bvNNN.ogg` 引用（19 个语录音频 + 3 处聊天默认音频）改为新文件名；音声庫用 `row[3]` 播放与显示文件名，搜索也匹配文件名。
+- **文件内署名统一为 inm + 站点残留清理**：
+  - 223 个 Ogg Vorbis 用 mutagen 重写：vendor 由 `Xiph.Org libVorbis I 20200704 (Reducing Environment)` 改为 `inm`；`title` = 台词名；`artist / albumartist / composer / album / comment / copyright / encoder` 全部 `inm`。
+  - 2 个 MP3 重写 ID3v2.3：`TPE1 / TPE2 / TCOM / TALB / TCOP / TENC / COMM` = `inm`，`TIT2` = 曲名；清除旧 `TXXX`（major_brand / minor_version / compatible_brands / com.android.version）、`TDRC`、`TSSE`。时长保持 221.856 秒 / 20.76 秒。
+  - 全量扫描：225 个音频字节、Ogg vendor/标签、MP3 ID3、`voice-lib.js`、`app.js` 中无 `online-audio-converter` / `magictea` / `apkpure` / `workers.dev` 残留（`app.js` 的语录解读对话框仍保留一条 ASCII 的 `https://magictea.cc/topic/296` 参考链接，属公开出典标注，不来自音频文件）；旧文件名 `bvNNN.ogg`、`inmu-king.mp3`、`yaju-u.mp3` 已全部不存在。
+  - 新增 `tests/check_audio.py` 守护：223 条语音 + 2 首曲子存在、voice-lib 四元组与文件一一对应、无旧名、无未登记文件、Ogg vendor / 标签与 MP3 标签均为 `inm`、无站点残留、`app.js` 全部 `beast/...ogg` 与 `../audio/...` 引用存在。运行结果：`AUDIO CHECK PASS`。
+- **终端施工异步化**：
+  - `runImmediateConstruction` 拆为 `makeConstructRes / constructPreSteps / applyExpansionResult / finishConstruct`；同步版保留给 `map_sdk {op:"construct_now"}` 与 `YJSP_ADULT.construct` / `startCompile`（旧调用方与测试继续可用）。
+  - 新增 `runImmediateConstructionAsync`：步骤 1（成人包）与步骤 2（地图 / 烘焙）保持同步快操作，扩展包改为 `ensureDefaultExpansionAsync` 后台生成，进度回调写入 `#compileNoticeDetail`（「正在生成真实地形 LOD 扩展包：25% · 281.6 MB / 1.10 GB」→ 75% → 完成）；结果带 `expansionAsync: true` 并写入 `construct-log.json` 与 CONSTRUCT 日志。
+  - `#btnCompileRun`（开始编译活动）与 `#btnMapConstructNow`（终端即刻施工）改走异步版：运行时按钮 `disabled` + 文案「施工中…」，完成后恢复原文案并 toast；`YJSP_ADULT.constructAsync` / `startCompileAsync` 暴露给控制台/测试。
+  - 测试 `v361_construct` 15 项 pass：`constructAsync` 走 `startDefaultExpansion` 且不碰 `buildDefaultExpansion`、进度文本出现 0% / 25% / 75%、返回 expansionBytes / tiles / format / expansionAsync；`#btnCompileRun` 旧版本待办 → 点按禁用 → 进度 → 恢复并清待办；`#btnMapConstructNow` 异步；同步 `construct()` 仍用 `buildDefaultExpansion` 且结果不带 expansionAsync。
+- **测试入库**：
+  - `tests/test_ikskg_v330.mjs`（104）、`v331`（47）、`v340`（58）、`v350_avatar`（27）、`v350_expansion`（22）、`v360_vn`（33）、`v361_construct`（15），共 306 项断言；路径改为相对仓库解析（`ROOT`），`CHROME_PATH` / `PLAYWRIGHT_CORE` 可由环境变量覆盖；`tests/fixtures/ai-cache.test.js` 提供 116 字符假 Key + version `2026-12-31.2`，仅在 `assets/www/ai-cache.js` 缺失时临时复制并在结束时删除。
+  - `tests/run.sh`：先跑 `python3 tests/check_audio.py`，再依次跑 7 套 Playwright；输出 `ALL TESTS PASSED`，本次实测 audio check pass + 306 项 pass、0 项 fail。
+- **构建链修正（重要）**：
+  - 发现 `aapt2 link -A assets` 会把非 ASCII 文件名按 CP437 重编码写进 APK（`bv013_やりますねえ！.ogg` 变成乱码名），导致运行时按 UTF-8 文件名找不到资源。`build.sh` 不再向 aapt2 传 `-A assets`；`tools/align_apk.py` 新增 `assets_dir` 参数，直接从文件系统按原始 UTF-8 字节写 zip 条目并为非 ASCII 名称设置 UTF-8 标志（0x0800），音频 / Vosk / lib 强制 STORED、4 字节 / 4096 字节对齐；同时修正旧脚本误设的 zip 通用标志位（原 0x0021 含 bit 5）。
+  - 校验：APK 内 225 个音频条目与本地 225 个文件一一对应、UTF-8 名正确（`bv013_やりますねえ！.ogg` 存在且带 UTF-8 标志）、全部 STORED；508 个本地 assets 全部入包、`zipfile.testzip()` 无错误；apksigner v2 + v3 验证通过。
+- **3.6.1 APK**：`build/810-IKSG-3.6.1.apk` / `/sdcard/Download/DSH-Go/810-IKSG-3.6.1.apk`，149,329,285 字节（约 142 MB），versionCode 59 / 3.6.1，v2+v3 签名 `CN=YJSP`，SHA-256 `808c0ce8c52463a59397ac55a1e69b483b9126397f856be556e66c2eabeb2016`；旧 3.6.0 包与旧构建中间产物已清理。
+
+## 3.7.0 更新（节日 + 约会 2.0 + 心愿回礼 + 聊天活动联动 + 海滩/宅家服 + 暗色主题审计）
+
+- **节日与季节小报**：按日期触发五大节日——初诣（01-01～01-03）、情人节（02-14）、夏日祭（07-20 / 07-21 / 08-15）、先輩生日（08-10）、圣诞夜（12-24～12-25）。主页新增 `#festivalBanner` 节日卡（标题 / 季节 / 天气小报 / 操作按钮），地图卡新增 `#mapFestival` 行；每个节日每日可领一次节日赠礼、一次节日限定约会、一次节日换装（映射现有 12 个头像：初诣剑道服、情人节女仆装、夏日祭比基尼、生日宅家连体衣、圣诞宅家连体衣）与初诣抽签；奖励进入状态、日志、剧情卡与地图 VN 文本框。无节日时显示当日天气小报。
+- **约会 2.0**：每到一站可三选一分支（温柔陪伴 / 微甜调侃 / 合影留念，`#dateBranchRow`）；完成后按站点 / 分支 / 改道 / 夜间送回家计算 S / A / B / C 评价与分数并写入「约会回忆相册」（`stats.dateMemories`，地图卡 `#dateMemoryLine` / `#dateMemories` 可回看，点击重新显示剧情）；雨 / 雷雨 / 雪天时下一站若为户外则自动改道到室内地点（`stats.date.reroutes` + `#dateBranchInfo`）；夜间（19:00–05:00）完成记录「夜间送回家」。
+- **先輩心愿与礼物图鉴**：礼物店新增每日心愿礼物（`#giftWishLine` / `#btnGiftWish`），送出心愿礼物后先輩回赠「手写书签」并追加好感 +15 / 信赖 +2（每日一次）；新增礼物图鉴收集进度（`stats.giftCodex` / `#giftCodexLine`，X / 13 种）。
+- **聊天与活动联动**：聊天卡「先輩と話す」不再独立——新增情境栏 `#chatContextBar`（地点 / 进行中活动与剩余时间 / 服装 / 关系 / 约会进度 / 节日 / 心情与性欲）、动态情境短语 `#chatCtxChips`（问她在做什么 / 夸今天的服装 / 邀请一起活动 / 陪她继续当前活动 / 约会心情 / 节日祝福 / 先輩在哪 / 宅家连体衣拉链）、最近活动摘要 `#chatEventFeed`（进行中 / 地点行动 / 礼物 / 约会 / 自主行动 / 最近对话）。
+  - 情境短语会在聊天中生成真实对话并同步影响数值与持续活动：夸服装 好感 +4 / 心情 +3；邀请直接开始 15 分钟持续活动（来源「聊天邀请」）；陪她继续使活动剩余时间 -45 秒并加心情 / 信赖；节日祝福、约会心情等均写入好感 / 心情与 VN 文本框。
+  - 普通聊天时若存在持续活动，也会缩短剩余时间 45 秒并追加心情 +1 / 信赖 +1（`stats.lastChatBoost`）。
+- **海滩地图（43 地点）**：默认地图在 42 地点基础上新增第 43 号地点「海滩」（`type: beach`，连接商店街 / 河堤 / 露天温泉），海滩有 4 个专属地点行动（海边散步 / 海水里嬉戏 / 沙滩垫上休息 / 给先輩拍照）与 4 段互动对话；地图移动到海滩 / 温泉 / 夏日祭自动换场景版比基尼，海滩行动穿比基尼额外追加「海滩比基尼契合：好感 +2 · 性欲 +2」；Love Hotel 保持自动换兔女郎。
+- **宅家连体衣（拉链）**：`homewear` 描述改为内里不穿内衣裤、前襟拉链可从领口一下拉到底；追加每分钟性欲 +0.14 / 占有欲 +0.04、互动加成 性欲 ×1.15 / 占有欲 ×1.10。在家穿宅家连体衣并处于「胡思乱想」（地点行动「一起发呆」/ 自主行动 / 聊天提到拉链或连体衣 / 聊天情境短语「提一下连体衣拉链」）时触发两种幻想（`stats.lastOutfitFantasy`）：① 想象后辈从前面拉开拉链与自己做爱（性欲 +8 / 占有欲 +3 / 心情 +2）；② 想象自己拉开拉链给后辈乳交（性欲 +10 / 占有欲 +2 / 心情 +3）。8 分钟冷却，受成人内容开关限制；幻想文本以剧情卡 + 地图 VN 文本框显示并写日志。
+- **暗色主题与可读性审计**：默认黑黄主题全站去除浅色 / 白色面板（状态面板、地图卡、地点按钮、成就、一般行动、故事卡、文档查看器、梅洛斯面板、礼物 / 约会 / 节日等全部改为深色面板），成人主题由粉白改为暗粉黑底；文字与背景对比度全部达标。新增 `tests/test_ikskg_theme.mjs` 自动审计（遍历 5 个 Tab / 子页 / 隐藏卡片展开 / 成人主题）：`white=0 lowContrast=0 errors=0`。
+- **验证（经仓库 `tests/run.sh`）**：音频守卫通过；主题审计通过；Playwright 8 套共 348 项断言全部 pass、0 fail——v330 104、v331 47、v340 58、v350_avatar 27、v350_expansion 22、v360_vn 33、v361_construct 15、v370_festival 42。v370 覆盖节日日期/赠礼/约会/换装/抽签、约会分支/评分/回忆相册、雨天天改道、心愿回礼（`~70` 项子检查）、聊天情境栏与快捷联动（问话 / 夸服装 / 邀请 / 陪伴 / 节日祝福 / 普通聊天加速活动）、43 地点海滩与比基尼加成、宅家连体衣两种幻想与冷却、Love Hotel 兔女郎。
+- **3.7.0 APK**：`build/810-IKSG-3.7.0.apk` / `/sdcard/Download/DSH-Go/810-IKSG-3.7.0.apk`，149,341,573 字节（约 142 MB），versionCode 60 / 3.7.0，v2+v3 签名 `CN=YJSP`，SHA-256 `86c7d2f7d40d7468a63b2d35ed79d6d1af02aaeb84eed7647bfe99e37181227d`；旧 3.6.1 包已清理。
 
 ## 已验证
 
