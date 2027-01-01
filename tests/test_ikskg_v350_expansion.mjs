@@ -33,7 +33,7 @@ async function make(seed){
     }
     window.__writeExpansionFiles = writeExpansionFiles;
     const todayS=(()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();})();
-    if(!seed.fresh){ localStorage.setItem('yjsp.onboard.v1','done'); localStorage.setItem('yjsp.app.version', seed.appVersion||'3.10.0'); }
+    if(!seed.fresh){ localStorage.setItem('yjsp.onboard.v1','done'); localStorage.setItem('yjsp.app.version', seed.appVersion||'3.11.0'); }
     if(seed.settings){ var st=Object.assign({},seed.settings); st.day=todayS; st.dailyDay=todayS; st.stateAt=Date.now(); st.activityUntil=Date.now()+1800000; st.autoNextAt=Date.now()+3600000; st.activitySetAt=0; if(st.senpaiLocId===undefined) st.senpaiLocId='home'; if(!st.outfitFxAt) st.outfitFxAt={}; localStorage.setItem('yjsp.stats.v1', JSON.stringify(st)); }
     localStorage.setItem('yjsp.settings.v1', JSON.stringify(Object.assign({}, seed.fresh?{aiEnabled:false,aiCacheVersion:'2026-12-31.2',activeCard:'senpai',memories:[],confessed:false,outfitAuto:true}:(seed.settings||{}))));
     window.__httpLog=[];

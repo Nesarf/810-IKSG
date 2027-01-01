@@ -723,3 +723,9 @@ body.sex-theme .chat-ctx-chip{background:#24161f;border-color:rgba(255,92,150,.5
 .next-steps-card .eng-meta{color:#f4f0e4}
 body.sex-theme .next-steps-card{background:linear-gradient(180deg,rgba(255,92,150,.10),rgba(255,92,150,.03));border-color:rgba(255,92,150,.42)}
 body.sex-theme .next-steps-card .card-title h3{color:#ff9cc4}
+
+/* ---------- 3.11.0 Shimokitazawa music scene ---------- */
+.music-scene-card{border:1px solid rgba(180,140,255,.45);background:linear-gradient(180deg,rgba(120,90,200,.14),rgba(40,30,70,.25));color:var(--ink)}
+.music-scene-card .card-title h3{color:#d9c3ff;letter-spacing:.4px}
+.music-scene-card .eng-meta{color:#e9e2f4}
+body.sex-theme .music-scene-card{background:linear-gradient(180deg,rgba(255,92,150,.10),rgba(255,92,150,.03));border-color:rgba(255,92,150,.45)}

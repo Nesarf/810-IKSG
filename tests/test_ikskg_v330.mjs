@@ -19,7 +19,7 @@ async function make(seed){
     function persist(){ try{ localStorage.setItem('__map',JSON.stringify(window.__map)); localStorage.setItem('__bin',JSON.stringify(window.__bin)); localStorage.setItem('__data',JSON.stringify(window.__data)); }catch(e){} }
     const nowD=new Date(); const todayS=nowD.getFullYear()+'-'+(nowD.getMonth()+1)+'-'+nowD.getDate();
     if(seed.clear && !sessionStorage.getItem('__v330cleared')){ try{ Object.keys(localStorage).forEach(function(k){ if(k.indexOf('yjsp.')===0||k==='__map'||k==='__bin'||k==='__data') localStorage.removeItem(k); }); sessionStorage.setItem('__v330cleared','1'); }catch(e){} window.__map={}; window.__bin={}; window.__data={}; }
-    if(seed.onboard!==false){ try{ localStorage.setItem('yjsp.onboard.v1','done'); localStorage.setItem('yjsp.app.version', seed.appVersion||'3.10.0'); }catch(e){} }
+    if(seed.onboard!==false){ try{ localStorage.setItem('yjsp.onboard.v1','done'); localStorage.setItem('yjsp.app.version', seed.appVersion||'3.11.0'); }catch(e){} }
     if(seed.stats){
       var st=Object.assign({},seed.stats);
       if(seed.todayDay){ st.day=st.day||todayS; st.dailyDay=st.dailyDay||todayS; }

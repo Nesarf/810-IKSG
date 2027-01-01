@@ -315,7 +315,7 @@
   }
   function defaultSexLibrary() {
     return {
-      lifetime: { events: 0, minutes: 0, orgasms: 0, squirt: 0, creampie: 0, breast: 0, anal: 0, hand: 0, sumata: 0, peak: 0, condoms: { '无套': 0, '有套': 0, '避孕药': 0 }, positions: {}, plays: {} },
+      lifetime: { events: 0, minutes: 0, steps: 0, casualEvents: 0, orgasms: 0, squirt: 0, creampie: 0, breast: 0, anal: 0, hand: 0, sumata: 0, oral: 0, peak: 0, condoms: { '无套': 0, '有套': 0, '避孕药': 0 }, positions: {}, plays: {} },
       development: { '口': 0, '乳': 0, '膣': 0, '肛': 0, '手': 0, '素股': 0, '潮吹': 0, '全身': 0 },
       creampieDays: []
     };
@@ -324,7 +324,7 @@
     var d = defaultSexLibrary();
     if (!raw || typeof raw !== 'object') return d;
     var L = raw.lifetime || {}, D = raw.development || {};
-    ['events', 'minutes', 'orgasms', 'squirt', 'creampie', 'breast', 'anal', 'hand', 'sumata', 'peak'].forEach(function (k) { d.lifetime[k] = Number(L[k]) || 0; });
+    ['events', 'minutes', 'steps', 'casualEvents', 'orgasms', 'squirt', 'creampie', 'breast', 'anal', 'hand', 'sumata', 'oral', 'peak'].forEach(function (k) { d.lifetime[k] = Number(L[k]) || 0; });
     ['无套', '有套', '避孕药'].forEach(function (k) { d.lifetime.condoms[k] = Number((L.condoms || {})[k]) || 0; });
     d.lifetime.positions = (L.positions && typeof L.positions === 'object') ? L.positions : {};
     d.lifetime.plays = (L.plays && typeof L.plays === 'object') ? L.plays : {};
@@ -354,7 +354,7 @@
     if (sexLib.creampieDays.length >= 20) {
       var newly = unlockAchievement('no_pregnancy');
       if (newly) {
-        addLog('ADULT', '隐藏成就解锁：你该不会是在期待先辈怀孕吧？ · 累计无套内射 ' + sexLib.creampieDays.length + ' 个不同日期（避孕药也计入）');
+        addLog('ADULT', '隐藏成就解锁：你该不会是在期待先辈怀孕吧？ · 累计内射 ' + sexLib.creampieDays.length + ' 个不同日期（无套或避孕药，避孕药同样计入）');
         toast('「你该不会是在期待先辈怀孕吧？」——810 是恋爱喜剧，先輩不会怀孕');
         try { renderSexLibrary(); } catch (e) {}
       }
@@ -362,7 +362,7 @@
     return { day: key, isNew: isNew, days: sexLib.creampieDays.length };
   }
   function newSexEvent() {
-    return { active: true, startedAt: Date.now(), round: 1, position: '正常位', play: '接吻', condom: '无套', climax: 0, squirt: 0, creampie: 0, breast: 0, anal: 0, hand: 0, sumata: 0, orgasms: 0, peak: 0, lastTickAt: Date.now() };
+    return { active: true, startedAt: Date.now(), round: 1, position: '正常位', play: '接吻', condom: '无套', climax: 0, squirt: 0, creampie: 0, breast: 0, anal: 0, hand: 0, sumata: 0, oral: 0, orgasms: 0, peak: 0, steps: 0, lastTickAt: Date.now() };
   }
   function renderSexPanel() {
     var active = !!(stats.sex && stats.sex.active) && adultPackReady() && sexAllowedSetting();
@@ -378,7 +378,7 @@
     var pct = Math.min(100, Math.round(sx.climax || 0));
     var pctEl = $('#sexClimaxPct'); if (pctEl) pctEl.textContent = pct + '%';
     var bar = $('#sexClimaxBar'); if (bar) bar.style.width = pct + '%';
-    var map = { sexSquirt: sx.squirt, sexCreampie: sx.creampie, sexBreast: sx.breast, sexAnal: sx.anal, sexHand: sx.hand, sexSumata: sx.sumata };
+    var map = { sexSquirt: sx.squirt, sexCreampie: sx.creampie, sexBreast: sx.breast, sexAnal: sx.anal, sexHand: sx.hand, sexSumata: sx.sumata, sexOral: sx.oral };
     Object.keys(map).forEach(function (id) { var el = $('#' + id); if (el) el.textContent = String(Math.round(map[id] || 0)); });
   }
   function startSexEvent(opts) {
@@ -411,26 +411,26 @@
     var posEl = $('#sexPosition'); if (posEl) sx.position = posEl.value;
     var playEl = $('#sexPlay'); if (playEl) sx.play = playEl.value;
     var condEl = $('#sexCondom'); if (condEl) sx.condom = condEl.value;
+    sx.steps = (Number(sx.steps) || 0) + 1;
     var playBonus = { '接吻': 4, '爱抚': 6, '口交': 8, '手交': 6, '乳交': 7, '素股': 5, '肛交': 9, '玩具': 10, '言语羞辱': 5 };
     var gain = 7 + (Number(stats.desire) || 0) * 0.14 + (playBonus[sx.play] || 5) + (sx.condom === '有套' ? -2 : 0) + Math.random() * 9;
     if (sx.position === '骑乘位' || sx.position === '后背位') gain += 2;
     sx.climax = Math.min(100, (sx.climax || 0) + gain);
     sx.peak = Math.max(sx.peak || 0, sx.climax);
     function rnd(a, b) { return Math.round(a + Math.random() * (b - a)); }
-    if (sx.play === '乳交') sx.breast += rnd(3, 10);
-    if (sx.play === '肛交') sx.anal += rnd(2, 8);
-    if (sx.play === '手交') sx.hand += rnd(3, 9);
-    if (sx.play === '素股') sx.sumata += rnd(2, 7);
+    // 玩法出液量只在「高潮结算」时写入对应计数：口交→口腔、乳交→乳交、肛交→肛交、手交→手交、素股→素股；
+    // 正常位/后背位/骑乘位/侧卧位/立位/浴室且玩法不是上述非插入玩法、避孕方式不是「有套」时→阴道内射（无套或避孕药均可）。
     if (sx.play === '玩具' && Math.random() < 0.5) sx.squirt += rnd(2, 8);
     var climaxed = sx.climax >= 100;
     if (climaxed) {
       sx.orgasms = (sx.orgasms || 0) + 1;
       sx.squirt += rnd(15, 45);
+      if (sx.play === '口交') sx.oral += rnd(8, 15);
       if (sx.play === '乳交') sx.breast += rnd(8, 18);
       if (sx.play === '肛交') sx.anal += rnd(6, 15);
       if (sx.play === '手交') sx.hand += rnd(8, 15);
       if (sx.play === '素股') sx.sumata += rnd(6, 14);
-      var canCreampie = sx.condom !== '有套' && ['正常位', '后背位', '骑乘位', '侧卧位', '立位', '浴室'].indexOf(sx.position) >= 0 && ['乳交', '手交', '素股', '肛交'].indexOf(sx.play) < 0;
+      var canCreampie = sx.condom !== '有套' && ['正常位', '后背位', '骑乘位', '侧卧位', '立位', '浴室'].indexOf(sx.position) >= 0 && ['口交', '乳交', '手交', '素股', '肛交'].indexOf(sx.play) < 0;
       if (canCreampie) { sx.creampie += rnd(12, 35); recordCreampieDay(); }
     }
     sx.lastTickAt = Date.now();
@@ -451,6 +451,8 @@
     var L = sexLib.lifetime, D = sexLib.development;
     L.events = (L.events || 0) + 1;
     L.minutes = (L.minutes || 0) + mins;
+    L.steps = (L.steps || 0) + (Number(sx.steps) || 0);
+    L.casualEvents = (L.casualEvents || 0) + (sx.casual ? 1 : 0);
     L.orgasms = (L.orgasms || 0) + (sx.orgasms || 0);
     L.squirt = (L.squirt || 0) + (sx.squirt || 0);
     L.creampie = (L.creampie || 0) + (sx.creampie || 0);
@@ -458,19 +460,22 @@
     L.anal = (L.anal || 0) + (sx.anal || 0);
     L.hand = (L.hand || 0) + (sx.hand || 0);
     L.sumata = (L.sumata || 0) + (sx.sumata || 0);
+    L.oral = (L.oral || 0) + (sx.oral || 0);
     L.peak = Math.max(L.peak || 0, sx.peak || 0);
+    // condoms / positions / plays 均按「本次事件结束时最终选择的那一项」各计 1 次（不是步骤次数）
     L.condoms[sx.condom] = (L.condoms[sx.condom] || 0) + 1;
     L.positions[sx.position] = (L.positions[sx.position] || 0) + 1;
     L.plays[sx.play] = (L.plays[sx.play] || 0) + 1;
+    // 开发度 = 0–100 的游戏内「熟练度」，每次事件结束时按固定公式增加（只增不减，封顶 100）
     function dev(k, inc) { D[k] = Math.max(0, Math.min(100, (Number(D[k]) || 0) + inc)); }
-    dev('口', (sx.play === '口交' ? 8 : 2) + (sx.play === '接吻' ? 3 : 0));
+    dev('口', sx.play === '口交' ? 8 : sx.play === '接吻' ? 3 : 0);
     dev('乳', (sx.breast || 0) / 5 + (sx.play === '乳交' ? 4 : 0));
     dev('膣', (sx.creampie || 0) / 6 + (sx.orgasms || 0) * 3);
     dev('肛', (sx.anal || 0) / 4 + (sx.play === '肛交' ? 5 : 0));
     dev('手', (sx.hand || 0) / 4 + (sx.play === '手交' ? 4 : 0));
     dev('素股', (sx.sumata || 0) / 3 + (sx.play === '素股' ? 4 : 0));
     dev('潮吹', (sx.squirt || 0) / 3 + (sx.orgasms || 0) * 2);
-    dev('全身', (sx.round || 1) * 2 + (sx.orgasms || 0));
+    dev('全身', (Number(sx.steps) || 0) * 0.5 + (sx.orgasms || 0) * 2);
     saveSexLib();
     unlockAchievement('sex_first');
     if (sx.casual) {
@@ -500,13 +505,24 @@
     }
     var L = sexLib.lifetime || {}, D = sexLib.development || {};
     if (box) {
-      box.textContent = '次数 ' + (L.events || 0) + ' · 总时长 ' + (L.minutes || 0) + ' 分 · 高潮 ' + (L.orgasms || 0) + ' 次 · 潮吹 ' + Math.round(L.squirt || 0) + 'ml · 被内射 ' + Math.round(L.creampie || 0) + 'ml · 乳交 ' + Math.round(L.breast || 0) + 'ml · 肛交 ' + Math.round(L.anal || 0) + 'ml · 手交 ' + Math.round(L.hand || 0) + 'ml · 素股 ' + Math.round(L.sumata || 0) + 'ml' + (((stats.achievements || {})['no_pregnancy']) ? ' · 无套内射日数 ' + ((sexLib.creampieDays || []).length) + '（你该不会是在期待先辈怀孕吧？）' : '');
+      box.textContent = '次数 ' + (L.events || 0) + ' · 总时长 ' + (L.minutes || 0) + ' 分 · 互动 ' + (L.steps || 0) + ' 次 · 意外缠绵 ' + (L.casualEvents || 0) + ' 次 · 高潮 ' + (L.orgasms || 0) + ' 次 · 潮吹 ' + Math.round(L.squirt || 0) + 'ml · 被内射 ' + Math.round(L.creampie || 0) + 'ml · 乳交 ' + Math.round(L.breast || 0) + 'ml · 肛交 ' + Math.round(L.anal || 0) + 'ml · 手交 ' + Math.round(L.hand || 0) + 'ml · 素股 ' + Math.round(L.sumata || 0) + 'ml · 口交 ' + Math.round(L.oral || 0) + 'ml' + (((stats.achievements || {})['no_pregnancy']) ? ' · 内射日数（无套 / 避孕药）' + ((sexLib.creampieDays || []).length) + ' 天（你该不会是在期待先辈怀孕吧？）' : '');
     }
     if (devBox) {
       devBox.innerHTML = '';
+      var devNotes = {
+        '口': '口交：每次 +8（结束时玩法为口交）；接吻 +3；其它玩法 +0',
+        '乳': '乳交：乳交出量/5 + 4（结束时玩法为乳交）',
+        '膣': '膣（阴道）：内射量/6 + 高潮次数×3',
+        '肛': '肛交：肛交出量/4 + 5（结束时玩法为肛交）',
+        '手': '手交：手交出量/4 + 4（结束时玩法为手交）',
+        '素股': '素股：素股出量/3 + 4（结束时玩法为素股）',
+        '潮吹': '潮吹：潮吹量/3 + 高潮次数×2',
+        '全身': '全身：互动次数×0.5 + 高潮次数×2'
+      };
       ['口', '乳', '膣', '肛', '手', '素股', '潮吹', '全身'].forEach(function (k) {
         var v = Math.round(D[k] || 0);
         var row = document.createElement('div'); row.className = 'sex-dev-row';
+        row.title = devNotes[k] || '';
         row.innerHTML = '<span>' + k + '开发度</span><div class="sex-dev-bar"><i style="width:' + v + '%"></i></div><b>' + v + '%</b>';
         devBox.appendChild(row);
       });
@@ -1614,7 +1630,10 @@
     startSex: startSexEvent,
     casualCheck: casualIntimacyCheck,
     adultBlock: adultContentBlock,
-    tryLust: function () { try { enterLustState(); } catch (e) {} return stats.lust ? JSON.parse(JSON.stringify(stats.lust)) : null; }
+    tryLust: function () { try { enterLustState(); } catch (e) {} return stats.lust ? JSON.parse(JSON.stringify(stats.lust)) : null; },
+    sexGet: function () { return stats.sex ? JSON.parse(JSON.stringify(stats.sex)) : null; },
+    sexLibGet: function () { return JSON.parse(JSON.stringify(sexLib)); },
+    sexStep: sexStep, sexFinish: finishSexEvent, sexResetLib: resetSexLibrary, sexRenderLib: renderSexLibrary
   };
   window.YJSP_V34 = {
     syncMapTo: syncMapTo,
@@ -1702,6 +1721,14 @@
     unlocked: function () { try { return lustUnlockedActions(Date.now()).map(function (a) { return a.id; }); } catch (e) { return []; } },
     setDesire: function (v) { stats.desire = clampDesire(Number(v) || 0); save(LS.stats, stats); refreshStats(); return stats.desire; },
     orgasm: lustTryOrgasm, scheduleTick: scheduleLustTick, countdown: startLustCountdown
+  };
+  window.YJSP_V311 = {
+    bands: function () { return MUSIC_BANDS.map(function (b) { return { id: b.id, name: b.name, genre: b.genre, songs: b.songs.slice() }; }); },
+    records: function () { return RECORD_CATALOG.map(function (r) { return Object.assign({}, r); }); },
+    vintage: function () { return VINTAGE_CATALOG.map(function (v) { return Object.assign({}, v); }); },
+    collection: ensureMusicCollection, startShow: startLiveShow, advanceShow: advanceLiveShow, buy: buyMusicItem,
+    state: function () { return stats.liveShow ? JSON.parse(JSON.stringify(stats.liveShow)) : null; },
+    weatherSynergy: weatherPlaceSynergy, render: renderMusicSceneCard
   };
   window.YJSP_V310 = {
     nextSteps: suggestNextSteps, runNextStep: runNextStep, renderNextSteps: renderNextSteps,
@@ -2192,7 +2219,7 @@
     }
     try { renderDatePlanner(); } catch (e) {}
     renderMapCanvas(); renderMapActions(); try { renderMapCacheState(); } catch (e) {} try { renderScheduleLine(); } catch (e) {}
-    try { renderFestivalUI(); renderDateExtras(); } catch (e) {}
+    try { renderFestivalUI(); renderDateExtras(); renderMusicSceneCard(); } catch (e) {}
   }
   var LOCATION_ACTIONS = {
     home: [
@@ -2416,7 +2443,11 @@
       try {
         var synLT = applySynergy(outfitSceneSynergy(cur && cur.type, a.id));
         if (synLT) resultText += synLT;
+        var wxSyn = weatherPlaceSynergy(cur && cur.type);
+        if (wxSyn) { var wxSynTxt = applyWeatherSynergy(wxSyn); if (wxSynTxt) resultText += wxSynTxt; }
         if (a.event === 'sensitive') { try { lustOnSensitiveTouch('location'); } catch (e) {} }
+        if (a.id === 'live_show' && !(stats.liveShow && stats.liveShow.active)) { try { startLiveShow(); } catch (e) {} }
+        if (a.id === 'theater_show') { try { var mcT = ensureMusicCollection(); mcT.theaterShows = (Number(mcT.theaterShows) || 0) + 1; if (mcT.theaterShows === 1) addFavor(5); save(LS.stats, stats); } catch (e) {} }
         setLastActionResult('location', a.id, placeName + ' · ' + a.label, resultText, { locId: cur && cur.id });
       } catch (e) {}
       stats.lastLocationEvent = placeName + ' · ' + a.label;
@@ -5121,7 +5152,7 @@
       sa.textContent = (stats.sex && stats.sex.active) ? (an + ' · 粉色主题') : (an + (rem > 0 ? ' · 还剩 ' + rem + ' 分' : ''));
     }
     try { applyWeatherUI(); } catch (e) {}
-    try { renderFestivalUI(); renderDateExtras(); renderGiftExtras(); renderChatContext(); renderLustProgression(); renderNextSteps(); } catch (e) {}
+    try { renderFestivalUI(); renderDateExtras(); renderGiftExtras(); renderChatContext(); renderLustProgression(); renderNextSteps(); renderMusicSceneCard(); } catch (e) {}
   }
 
   function rotateStatus() {
@@ -9025,7 +9056,7 @@
     try { if (Bridge && typeof Bridge.systemInfo === 'function') info = JSON.parse(Bridge.systemInfo() || '{}'); } catch (e) {}
     var rows = [];
     rows.push('== 810 IKSG · Volcano 监督快照 ==');
-    rows.push('version 3.10.0 · pid ' + (info.pid != null ? info.pid : '?') + ' · uptime ' + fmtDur(info.uptimeMs));
+    rows.push('version 3.11.0 · pid ' + (info.pid != null ? info.pid : '?') + ' · uptime ' + fmtDur(info.uptimeMs));
     rows.push('页面 ' + currentTab + ' / ' + toolsMode + ' · ' + (document.hidden ? '后台' : '前台'));
     rows.push('内存 PSS ' + (info.pssKb ? (Math.round(info.pssKb / 102.4) / 10) + ' MB' : '—') + ' · 系统可用 ' + (info.memAvail ? fmtBytes(info.memAvail) + ' / ' + fmtBytes(info.memTotal) : '—'));
     rows.push('线程 ' + (info.threadCount != null ? info.threadCount : '?') + ' · CPU ' + (info.cpus || '?') + ' 核');
@@ -10250,7 +10281,7 @@
   /* ============================================================
    *  First-boot local compile (non-skippable onboarding)
    * ============================================================ */
-  var APP_VERSION = '3.10.0';
+  var APP_VERSION = '3.11.0';
   var ONBOARD_KEY = 'yjsp.onboard.v1';
   var COMPILE_PENDING_KEY = 'yjsp.compile.pending';
   var ADULT_PACK = null;
@@ -11125,7 +11156,7 @@
     gentle_caress: { id: 'gentle_caress', label: '轻柔爱抚', mode: 'ongoing', tier: 0, durationMin: 5, perMin: { desire: 0.2, mood: 0.4, trust: 0.2 }, desc: '高潮中或休息时也可以继续的轻柔触碰' }
   };
   function lustPlayState() {
-    if (!stats.lustPlay || typeof stats.lustPlay !== 'object') stats.lustPlay = { instantUnlocked: false, unlockedAt: 0, state: 'idle', orgasms: 0, orgasmUntil: 0, restUntil: 0, activeAction: null, startedAt: 0, pleadedAt: 0 };
+    if (!stats.lustPlay || typeof stats.lustPlay !== 'object') stats.lustPlay = { instantUnlocked: false, unlockedAt: 0, state: 'idle', orgasms: 0, orgasmUntil: 0, restUntil: 0, activeAction: null, startedAt: 0, pleadedAt: 0, declinedAt: 0, lastOrgasmAt: 0, restStartedAt: 0, restDurationMs: 0 };
     var lp = stats.lustPlay;
     if (typeof lp.instantUnlocked !== 'boolean') lp.instantUnlocked = false;
     if (typeof lp.state !== 'string') lp.state = 'idle';
@@ -11184,7 +11215,7 @@
     if (lp.state === 'orgasming' || lp.state === 'resting' || lp.state === 'pleading') return null;
     var roll = wxHash32(String(lp.orgasms || 0) + '|' + today() + '|' + Math.floor(now / 1000)) % 100;
     if (!force && roll >= 55) return null;
-    lp.state = 'orgasming'; lp.orgasmUntil = now + 10000; lp.orgasms = (Number(lp.orgasms) || 0) + 1;
+    lp.state = 'orgasming'; lp.orgasmUntil = now + 10000; lp.orgasms = (Number(lp.orgasms) || 0) + 1; lp.lastOrgasmAt = now;
     stats.desire = clampDesire(Math.max(150, (Number(stats.desire) || 0) - 40));
     stats.lastOrgasm = { at: now, until: lp.orgasmUntil, count: lp.orgasms };
     save(LS.stats, stats);
@@ -11207,7 +11238,7 @@
     if (!sexAllowedNow()) return lp.state;
     if (lp.state === 'orgasming' && now >= lp.orgasmUntil) {
       var rest = 30000 + (wxHash32(String(lp.orgasms) + '|rest') % 30001);
-      lp.state = 'resting'; lp.restUntil = now + rest;
+      lp.state = 'resting'; lp.restUntil = now + rest; lp.restStartedAt = now; lp.restDurationMs = rest;
       addLog('LUST', '高潮结束，先輩进入余韵休息 ' + Math.round(rest / 1000) + ' 秒（可继续轻柔爱抚）');
       save(LS.stats, stats); scheduleLustTick(); startLustCountdown(); try { refreshStats(); } catch (e) {}
       return lp.state;
@@ -11241,8 +11272,9 @@
       refreshStats();
       return { ok: !!ok, action: 'continue', sexActive: !!(stats.sex && stats.sex.active) };
     }
-    lp.state = 'idle'; lp.activeAction = null; lp.declinedAt = Date.now(); save(LS.stats, stats);
+    lp.state = 'idle'; lp.activeAction = null; lp.declinedAt = Date.now();
     stats.mood = clampState((Number(stats.mood) || 0) - 2);
+    save(LS.stats, stats);
     addLog('LUST', '后辈让先輩先休息：先輩有点害羞地拉好衣服（心情 -2）');
     refreshStats();
     return { ok: true, action: 'decline' };
@@ -11550,6 +11582,196 @@
       });
     } catch (e) {}
   }
+  /* ============================================================
+   *  3.11.0: Shimokitazawa music scene — Livehouse shows, record/vintage shops, theater, weather synergy
+   * ============================================================ */
+  var MUSIC_BANDS = [
+    { id: 'shimokita_boys', name: '下北沢ボーイズ', genre: 'ガレージロック', songs: ['午後のストリート', '屋上のギター', '下北沢ブルース'] },
+    { id: 'shelter_girls', name: 'シェルター・ガールズ', genre: 'パンク', songs: ['赤いスニーカー', '午前二時のライブ', '叫べ！'] },
+    { id: 'chasawa_blues', name: '茶沢ブルースバンド', genre: 'ブルース', songs: ['茶沢の夜', '古着屋の窓', '最後の列車'] },
+    { id: 'neon_noise', name: 'ネオン・ノイズ', genre: 'シンセポップ', songs: ['ネオンの海', '午前零時の街', 'アンコール'] }
+  ];
+  var RECORD_CATALOG = MUSIC_BANDS.map(function (b, i) {
+    return { id: 'rec_' + b.id, bandId: b.id, name: b.name + '「' + b.songs[0] + '」LP', band: b.name, price: i === 3 ? 1200 : 1000, fx: { favor: 8, mood: 5, possess: 2 }, line: '……このレコード、下北沢でしか買えないやつだよ。後輩、一緒に聴こう？' };
+  });
+  var VINTAGE_CATALOG = [
+    { id: 'vin_tee_boys', name: '下北沢ボーイズ 巡演 T 恤', price: 650, fx: { mood: 6, favor: 6, possess: 2 }, line: '……この古着、昔のライブTだ。後輩、似合う？' },
+    { id: 'vin_tee_girls', name: 'シェルター・ガールズ 旧 T 恤', price: 700, fx: { mood: 7, favor: 7, desire: 2 }, line: 'パンクのTシャツ……後輩とお揃いにして着ようかな。' },
+    { id: 'vin_jacket', name: '茶沢 古着デニムジャケット', price: 980, fx: { mood: 6, trust: 5, possess: 2 }, line: 'いい色に焼けてるね。後輩が選んだなら、着てみよう。' },
+    { id: 'vin_hoodie', name: 'ネオン・ノイズ フーディ', price: 820, fx: { mood: 5, trust: 4, desire: 2 }, line: '夜の街に合いそうだね。……後輩と歩くとき、着るよ。' }
+  ];
+  function ensureMusicCollection() {
+    if (!stats.musicCollection || typeof stats.musicCollection !== 'object') stats.musicCollection = {};
+    var mc = stats.musicCollection;
+    if (!mc.records || typeof mc.records !== 'object') mc.records = {};
+    if (!mc.vintage || typeof mc.vintage !== 'object') mc.vintage = {};
+    mc.shows = Number(mc.shows) || 0; mc.theaterShows = Number(mc.theaterShows) || 0;
+    return mc;
+  }
+  function musicBandForToday(offset) {
+    var n = (Number(stats.musicCollection && stats.musicCollection.shows) || 0) + (Number(offset) || 0);
+    return MUSIC_BANDS[wxHash32(today() + '|band|' + n) % MUSIC_BANDS.length];
+  }
+  function startLiveShow() {
+    if (!requireModelConnected()) return { ok: false, error: 'model' };
+    if (activeCard().id !== 'senpai') return { ok: false, error: 'card' };
+    if (stats.liveShow && stats.liveShow.active) return { ok: false, error: 'active' };
+    var mc = ensureMusicCollection();
+    var band = musicBandForToday(0);
+    stats.liveShow = { active: true, done: false, bandId: band.id, bandName: band.name, genre: band.genre, songs: band.songs.slice(), song: 0, hype: 0, startedAt: Date.now() };
+    save(LS.stats, stats);
+    addLog('MUSIC', 'Livehouse 开演：' + band.name + '（' + band.genre + '）· 下北沢ライブハウス');
+    showStory('Livehouse · ' + band.name, '下北沢ライブハウス的地下空间挤满了人，霓虹灯牌下音箱轰响。今晚是「' + band.name + '」（' + band.genre + '），先輩把荧光棒塞到你手里：「……後輩、ちゃんとついてきてね。この街の音、最高だから！」\n（演出开始：共 3 首曲目；点击「跟着节奏」推进，完成后解锁演出纪念与后续约会）');
+    refreshStats(); renderMapCard();
+    return { ok: true, band: band.id, bandName: band.name, genre: band.genre, songs: band.songs.slice() };
+  }
+  function advanceLiveShow() {
+    var ls = stats.liveShow;
+    if (!ls || !ls.active) return { ok: false, error: 'no_show' };
+    var band = MUSIC_BANDS.filter(function (b) { return b.id === ls.bandId; })[0] || MUSIC_BANDS[0];
+    var songName = band.songs[Math.min(ls.song, band.songs.length - 1)] || band.songs[0];
+    var gainHype = 24 + (wxHash32(today() + '|hype|' + (ls.song || 0) + '|' + (ls.hype || 0)) % 9);
+    ls.hype = Math.min(100, (Number(ls.hype) || 0) + gainHype);
+    ls.song = (Number(ls.song) || 0) + 1;
+    stats.mood = clampState((Number(stats.mood) || 0) + 2);
+    stats.desire = clampDesire((Number(stats.desire) || 0) + 2);
+    addFavor(2);
+    var mc = ensureMusicCollection();
+    if (ls.song >= 3) {
+      ls.active = false; ls.done = true; ls.finishedAt = Date.now();
+      mc.shows = (Number(mc.shows) || 0) + 1;
+      mc.lastBand = band.id; mc.lastShowAt = Date.now();
+      stats.trust = Math.min(100, (Number(stats.trust) || 0) + 6);
+      stats.mood = clampState((Number(stats.mood) || 0) + 10);
+      addFavor(12);
+      stageAndSave();
+      addLog('MUSIC', 'Livehouse 演出结束：' + band.name + ' · 安可！气氛 ' + ls.hype + '% · 好感 +12 · 信赖 +6 · 心情 +10');
+      showStory('Livehouse · 安可结束', band.name + ' 的演出在全场安可声中落幕。先輩的额发被汗打湿，眼睛却亮得惊人：「……最高だったね。後輩、このバンドのレコード、下北沢レコードにあったよね？一緒に探そう。」\n（演出完成：气氛 ' + ls.hype + '% · 好感 +12 · 信赖 +6 · 心情 +10 · 共完成 Livehouse 演出 ' + mc.shows + ' 场；可前往唱片行购买这张 LP，或带先輩去约会）');
+      refreshStats(); renderMapCard();
+      return { ok: true, finished: true, band: band.id, hype: ls.hype, shows: mc.shows };
+    }
+    stageAndSave();
+    addLog('MUSIC', 'Livehouse 演出中：' + band.name + '「' + songName + '」· ' + ls.song + '/3 · 气氛 ' + ls.hype + '% · 好感 +2 · 心情 +2 · 性欲 +2');
+    refreshStats(); renderMapCard();
+    return { ok: true, finished: false, song: ls.song, songName: songName, hype: ls.hype };
+  }
+  function buyMusicItem(kind, id) {
+    if (activeCard().id !== 'senpai') return { ok: false, error: 'card' };
+    var mc = ensureMusicCollection(), item = null, bucket = kind === 'record' ? mc.records : mc.vintage;
+    var list = kind === 'record' ? RECORD_CATALOG : VINTAGE_CATALOG;
+    item = list.filter(function (x) { return x.id === id; })[0];
+    if (!item) return { ok: false, error: 'unknown_item' };
+    if (bucket[id]) return { ok: false, error: 'owned' };
+    if ((Number(stats.yen) || 0) < item.price) return { ok: false, error: 'no_money' };
+    stats.yen = (Number(stats.yen) || 0) - item.price;
+    bucket[id] = { at: Date.now(), name: item.name, price: item.price };
+    var fxx = item.fx || {}, parts = [];
+    if (fxx.favor) { addFavor(fxx.favor); parts.push('好感 +' + fxx.favor); }
+    if (fxx.mood) { stats.mood = clampState((Number(stats.mood) || 0) + fxx.mood); parts.push('心情 +' + fxx.mood); }
+    if (fxx.trust) { stats.trust = Math.min(100, (Number(stats.trust) || 0) + fxx.trust); parts.push('信赖 +' + fxx.trust); }
+    if (fxx.desire) { stats.desire = clampDesire((Number(stats.desire) || 0) + fxx.desire); parts.push('性欲 +' + fxx.desire); }
+    if (fxx.possess) { stats.possess = Math.min(100, (Number(stats.possess) || 0) + fxx.possess); parts.push('占有欲 +' + fxx.possess); }
+    stageAndSave();
+    var title = (kind === 'record' ? '下北沢レコード · ' : '下北沢古着屋 · ') + item.name;
+    showStory(title, '先輩拿起「' + item.name + '」看了看，又看向你：「' + item.line + '」\n（购入：' + item.price + ' 円 · ' + parts.join(' · ') + ' · 已收入' + (kind === 'record' ? '唱片图鉴' : '古着图鉴') + '）');
+    addLog('MUSIC', (kind === 'record' ? '购买唱片' : '购买古着') + '「' + item.name + '」：-' + item.price + ' 円 · ' + parts.join(' · '));
+    refreshStats(); renderMapCard();
+    return { ok: true, kind: kind, id: item.id, name: item.name, price: item.price, fx: item.fx, yen: stats.yen };
+  }
+  function stageAndSave() { try { save(LS.stats, stats); } catch (e) {} }
+  function weatherPlaceSynergy(locType) {
+    var w = weatherFor(), wid = w.id, out = null;
+    if ((locType === 'livehouse' || locType === 'theater') && (wid === 'rain' || wid === 'storm')) out = { label: '雨天室内演出', fx: { favor: 2, trust: 1 }, text: '雨天躲进 Livehouse / 小剧场看演出正合适' };
+    else if (locType === 'onsen' && (wid === 'snow' || wid === 'cold')) out = { label: '雪天温泉', fx: { mood: 3, trust: 2 }, text: '雪天泡温泉格外治愈' };
+    else if (locType === 'beach' && wid === 'heat') out = { label: '酷暑海滩', fx: { mood: 2, desire: 1 }, text: '酷暑的海滩与比基尼最舒服' };
+    else if (locType === 'mountain' && wid === 'sunny') out = { label: '晴天山顶', fx: { mood: 2, favor: 1 }, text: '晴天山顶视野绝佳' };
+    else if (locType === 'forest' && (wid === 'sunny' || wid === 'heat')) out = { label: '林间阳光', fx: { energy: 2, mood: 1 }, text: '林间阳光与树荫刚好，森林浴回精力' };
+    return out;
+  }
+  function applyWeatherSynergy(sy) {
+    if (!sy) return '';
+    var fx = sy.fx || {}, parts = [];
+    if (fx.favor) { addFavor(fx.favor); parts.push('好感 +' + fx.favor); }
+    if (fx.mood) { stats.mood = clampState((Number(stats.mood) || 0) + fx.mood); parts.push('心情 +' + fx.mood); }
+    if (fx.trust) { stats.trust = Math.min(100, (Number(stats.trust) || 0) + fx.trust); parts.push('信赖 +' + fx.trust); }
+    if (fx.desire) { stats.desire = clampDesire((Number(stats.desire) || 0) + fx.desire); parts.push('性欲 +' + fx.desire); }
+    if (fx.energy) { stats.energy = Math.max(0, Math.min(100, (Number(stats.energy) || 0) + fx.energy)); parts.push('精力 +' + fx.energy); }
+    save(LS.stats, stats);
+    try { addLog('WEATHER', '天气地点联动 · ' + sy.label + '：' + parts.join(' · ')); } catch (e) {}
+    return '（天气联动 · ' + sy.label + '：' + sy.text + ' · ' + parts.join(' · ') + '）';
+  }
+  function renderMusicSceneCard() {
+    try {
+      var card = $('#musicSceneCard'); if (!card) return;
+      var loc = mapCurrent(), type = loc ? loc.type : '';
+      var show = ['livehouse', 'record', 'vintage', 'theater'].indexOf(type) >= 0;
+      card.style.display = show ? 'block' : 'none';
+      if (!show) return;
+      var title = $('#musicSceneTitle'), hint = $('#musicSceneHint'), text = $('#musicSceneText'), acts = $('#musicSceneActions'), col = $('#musicCollectionLine');
+      var mc = ensureMusicCollection();
+      if (col) col.textContent = '音乐街图鉴：唱片 ' + Object.keys(mc.records).length + '/4 · 古着 ' + Object.keys(mc.vintage).length + '/4 · Livehouse 演出 ' + (mc.shows || 0) + ' 场 · 小剧场 ' + (mc.theaterShows || 0) + ' 场';
+      acts.innerHTML = '';
+      function mk(act, id, label, disabled, cls) { var b = document.createElement('button'); b.type = 'button'; b.className = 'btn small ' + (cls || 'y'); b.textContent = label; b.disabled = !!disabled; b.setAttribute('data-music-act', act); if (id) b.setAttribute('data-music-id', id); acts.appendChild(b); return b; }
+      if (type === 'livehouse') {
+        var ls = stats.liveShow;
+        if (title) title.textContent = '下北沢ライブハウス · Livehouse';
+        if (hint) hint.textContent = '乐队与地下音乐';
+        if (ls && ls.active) {
+          var band = MUSIC_BANDS.filter(function (b) { return b.id === ls.bandId; })[0] || MUSIC_BANDS[0];
+          var songName = band.songs[Math.min(ls.song, band.songs.length - 1)];
+          if (text) text.textContent = '正在演出：' + band.name + '（' + band.genre + '）· 第 ' + (ls.song + 1) + '/3 首「' + songName + '」· 气氛 ' + ls.hype + '% · 先輩正跟着鼓点看着你。';
+          mk('live_next', null, '跟着节奏 / 合唱', false, 'y');
+        } else if (ls && ls.done) {
+          var b2 = MUSIC_BANDS.filter(function (b) { return b.id === ls.bandId; })[0] || MUSIC_BANDS[0];
+          if (text) text.textContent = '上一场：' + b2.name + ' · 安可结束（气氛 ' + ls.hype + '%）。可以再去唱片行买这张 LP，或邀请先輩约会。';
+          mk('live_again', null, '再看一场', false, 'y');
+          mk('live_chat', null, '聊聊刚才的演出', false, '');
+        } else {
+          if (text) text.textContent = '下北沢ライブハウス今晚有地下乐队演出。霓虹灯、音箱墙与 3 首曲目，先輩在人群里等你一起跟着节奏。';
+          mk('live_start', null, '开始看演出', false, 'y');
+        }
+      } else if (type === 'record') {
+        if (title) title.textContent = '下北沢レコード · 唱片行';
+        if (hint) hint.textContent = '黑胶与独立厂牌';
+        if (text) text.textContent = '黑胶、CD 与独立厂牌堆到天花板；先輩在唱片架间慢慢翻找，偶尔回头看你一眼。';
+        RECORD_CATALOG.forEach(function (r) {
+          var owned = !!mc.records[r.id];
+          mk('buy_record', r.id, (owned ? '已收藏 · ' : '') + r.name + (owned ? '' : '（' + r.price + ' 円）'), owned, owned ? '' : 'y');
+        });
+      } else if (type === 'vintage') {
+        if (title) title.textContent = '下北沢古着屋 · Vintage';
+        if (hint) hint.textContent = '乐队 T 恤与古着';
+        if (text) text.textContent = '旧乐队 T 恤、牛仔与军装外套挤满衣架，先輩挑了几件在身前比了比。';
+        VINTAGE_CATALOG.forEach(function (v) {
+          var owned2 = !!mc.vintage[v.id];
+          mk('buy_vintage', v.id, (owned2 ? '已收藏 · ' : '') + v.name + (owned2 ? '' : '（' + v.price + ' 円）'), owned2, owned2 ? '' : 'y');
+        });
+      } else if (type === 'theater') {
+        if (title) title.textContent = '下北沢小劇場 · Theater';
+        if (hint) hint.textContent = '演出与后台';
+        if (text) text.textContent = '木质舞台、红丝绒座椅与小剧场特有的热度。已看 ' + (mc.theaterShows || 0) + ' 场；雨天的室内舞台尤其合适。';
+        mk('theater_show', null, '看小剧场演出', false, 'y');
+        mk('theater_backstage', null, '后台探班', false, '');
+      }
+    } catch (e) {}
+  }
+  function bindMusicScene() {
+    var acts = $('#musicSceneActions'); if (!acts || acts.__msBound) return; acts.__msBound = true;
+    acts.addEventListener('click', function (ev) {
+      var b = ev.target && ev.target.closest ? ev.target.closest('button[data-music-act]') : null;
+      if (!b || b.disabled) return;
+      var act = b.getAttribute('data-music-act'), id = b.getAttribute('data-music-id');
+      if (act === 'live_start') startLiveShow();
+      else if (act === 'live_again') { if (stats.liveShow) stats.liveShow.active = false; startLiveShow(); }
+      else if (act === 'live_next') advanceLiveShow();
+      else if (act === 'live_chat') { handleChatContextAction('ask'); }
+      else if (act === 'buy_record') buyMusicItem('record', id);
+      else if (act === 'buy_vintage') buyMusicItem('vintage', id);
+      else if (act === 'theater_show') doLocationAction('theater_show');
+      else if (act === 'theater_backstage') doLocationAction('theater_backstage');
+      try { renderMusicSceneCard(); } catch (e) {}
+    });
+  }
   function init() {
     try { setupResourceAndMapViews(); } catch (e) {}
     applySettings();
@@ -11587,7 +11809,7 @@
     addPresetTracks();
 
     bindHome();
-    try { bindChatContext(); bindFestival(); bindDate2(); bindGiftWish(); bindLustProgression(); bindDataTools(); $$('#generalActions .action-btn').forEach(function (b) { b.setAttribute('data-mode', 'instant'); }); } catch (e) {}
+    try { bindChatContext(); bindFestival(); bindDate2(); bindGiftWish(); bindLustProgression(); bindDataTools(); bindMusicScene(); $$('#generalActions .action-btn').forEach(function (b) { b.setAttribute('data-mode', 'instant'); }); } catch (e) {}
     try { renderGiftCard(); applyWeatherUI(); } catch (e) {}
     bindQuotes();
     bindVoiceLibrary();
@@ -11629,7 +11851,7 @@
     setInterval(function () { var dd = null; try { dd = refreshDaily(false); } catch (e) {} if (dd && dd.changed) { try { renderGiftCard(); refreshStats(); } catch (e) {} } }, 60000);
     setTimeout(checkSchedules, 2500);
     buildBuiltin();
-    addLog('APP', '810 IKSG 3.10.0 初始化完成 · 下一步建议卡 / 行动回溯聊天 / 服装场景契合 / 地点敏感解锁 / 持续活动与做爱收尾衔接就绪');
+    addLog('APP', '810 IKSG 3.11.0 初始化完成 · 下北泽音乐街（Livehouse 演出 / 唱片行 / 古着屋 / 小剧场 / 天气联动）就绪');
 
     if (settings.notify && Bridge && Bridge.notifyLine) {
       setTimeout(function () {
