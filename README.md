@@ -1,7 +1,7 @@
 # 810 IKSG
 
 以「野獣先輩」（真夏の夜の淫夢 / 淫夢梗）为主题的 Android 恶搞应用，签名统一为 **YJSP**。
-名字里的 **810** 读作「やじゅう（野獣）」，**IKSG** 读作「イキスギ」。当前版本 **3.7.0**（versionCode 60）。
+名字里的 **810** 读作「やじゅう（野獣）」，**IKSG** 读作「イキスギ」。当前版本 **3.8.0**（versionCode 61）。
 
 - GitHub：<https://github.com/Nesarf/810-IKSG>（`main` 分支）；远端 `main` 已启用 classic 分支保护：要求 PR 1 人批准、dismiss stale reviews、线性历史、禁止强推与删除、enforce admins（管理员同样受限）
 - 工程地图：`OPB.md`（由 MIM / mega-index-map 0.7.2 的 `op=map` → `op=opb` 生成；机器索引 `PROJECT INDEX-L1-810-IKSG.json` 已加入 `.gitignore` 不入库）
@@ -85,7 +85,7 @@
   assets/vendor/               VOS(volcano-separator 1.6.0)、MIM(mega-index-map 0.7.2)、DSS(dsh-shell-surfaces 1.1.1)、Oak-Barrels(0.3.0 二进制) + manifest/LICENSE/README（2.0 MB）
   src/jp/yjsp/ikskg/MainActivity.java   WebView 壳与原生桥（window.YJSP；1.6.0 execShell/systemInfo；1.7.0 fsHome/fsList/fsRead/fsWrite）
   tools/align_apk.py           自写重打包对齐 + assets 打包（保留 UTF-8 文件名与 zip UTF-8 标志；音频 / Vosk / arsc STORED 且 4 字节对齐）
-  tests/                       check_audio.py（音频命名 / inm 署名 / 无站点残留）、run.sh、8 套 Playwright 测试（含主题对比度审计）与 ai-cache 测试夹具
+  tests/                       check_audio.py（音频命名 / inm 署名 / 无站点残留）、run.sh、9 套 Playwright 测试（含主题对比度审计与性欲阶段）与 ai-cache 测试夹具
   build.sh                     无 Gradle 构建脚本
   yjsp.keystore                签名密钥（alias YJSP，口令 yjsp810）
 ```
@@ -97,7 +97,7 @@ cd /root/workspace/810-IKSG
 ./build.sh
 ```
 
-产物：`build/810-IKSG-3.7.0.apk` → 复制到 `/sdcard/Download/DSH-Go/810-IKSG-3.7.0.apk`。
+产物：`build/810-IKSG-3.8.0.apk` → 复制到 `/sdcard/Download/DSH-Go/810-IKSG-3.8.0.apk`。
 
 > `assets/www/ai-cache.js` 含内置 API Key，已加入 `.gitignore` 不随仓库公开；仓库提供 `assets/www/ai-cache.example.js`，本地复制为 `ai-cache.js` 并换成自己的 Key 即可启用内置配置（或直接在模型接入页填入自己的 Base / Key / 模型）。
 > 3.6.1 起 `assets/audio/`（223 条按台词命名的 Beast Voice 原声 + `INMU-KING.mp3` / `YAJU-U.mp3`，约 38 MB）已整理并随仓库提交；仓库仍不包含 `assets/vosk/`（离线语音模型约 90 MB）与 `libs/arm64-v8a/libvosk.so`（约 10 MB，均在 `.gitignore`），完整 APK 在 `/sdcard/Download/DSH-Go/810-IKSG-3.6.1.apk`。测试在仓库根执行 `bash tests/run.sh`（可用 `CHROME_PATH` / `PLAYWRIGHT_CORE` 覆盖依赖路径；缺少 `ai-cache.js` 时脚本临时复制 116 字符合成夹具，结束后清理）。
@@ -112,7 +112,7 @@ cd /root/workspace/810-IKSG
 - Keystore：`yjsp.keystore`（PKCS12），alias **YJSP**，口令 `yjsp810`
 - 证书主体：`CN=YJSP, OU=810-IKSG, O=YJSP, L=INMU, ST=Tokyo, C=JP`
 - SHA-256：`536ab094e0c5cb5cf34a48676a8859d35bbbafd0216b2e08df499b6a1087b602`（1.0.0 起沿用同一把 key，可覆盖升级）
-- 包名 `jp.yjsp.ikskg`，版本 `3.7.0`（versionCode 60）
+- 包名 `jp.yjsp.ikskg`，版本 `3.8.0`（versionCode 61）
 - 开屏、页脚、关于页、分享文案与 `YJSP.info()` 的 `signature` 字段都是 **YJSP**
 
 升级后可用同一条命令核对：
@@ -120,7 +120,7 @@ cd /root/workspace/810-IKSG
 ```bash
 java -cp /opt/android-sdk/bt/android-14/lib/apksigner.jar \
   com.android.apksigner.ApkSignerTool verify --print-certs \
-  build/810-IKSG-3.7.0.apk
+  build/810-IKSG-3.8.0.apk
 ```
 
 ## 同人立绘（娘化先辈 · 萌系画风 · 最终版 v5）
@@ -1098,6 +1098,19 @@ java -cp /opt/android-sdk/bt/android-14/lib/apksigner.jar \
 - **暗色主题与可读性审计**：默认黑黄主题全站去除浅色 / 白色面板（状态面板、地图卡、地点按钮、成就、一般行动、故事卡、文档查看器、梅洛斯面板、礼物 / 约会 / 节日等全部改为深色面板），成人主题由粉白改为暗粉黑底；文字与背景对比度全部达标。新增 `tests/test_ikskg_theme.mjs` 自动审计（遍历 5 个 Tab / 子页 / 隐藏卡片展开 / 成人主题）：`white=0 lowContrast=0 errors=0`。
 - **验证（经仓库 `tests/run.sh`）**：音频守卫通过；主题审计通过；Playwright 8 套共 348 项断言全部 pass、0 fail——v330 104、v331 47、v340 58、v350_avatar 27、v350_expansion 22、v360_vn 33、v361_construct 15、v370_festival 42。v370 覆盖节日日期/赠礼/约会/换装/抽签、约会分支/评分/回忆相册、雨天天改道、心愿回礼（`~70` 项子检查）、聊天情境栏与快捷联动（问话 / 夸服装 / 邀请 / 陪伴 / 节日祝福 / 普通聊天加速活动）、43 地点海滩与比基尼加成、宅家连体衣两种幻想与冷却、Love Hotel 兔女郎。
 - **3.7.0 APK**：`build/810-IKSG-3.7.0.apk` / `/sdcard/Download/DSH-Go/810-IKSG-3.7.0.apk`，149,341,573 字节（约 142 MB），versionCode 60 / 3.7.0，v2+v3 签名 `CN=YJSP`，SHA-256 `86c7d2f7d40d7468a63b2d35ed79d6d1af02aaeb84eed7647bfe99e37181227d`；旧 3.6.1 包已清理。
+
+## 3.8.0 更新（性欲阶段 + 即刻/持续行动分类 + 高潮/余韵/意外缠绵）
+
+- **行动分类（即刻 vs 持续）**：所有一般行动（摸头 / 牵手 / 拥抱 / 情绪 / 敏感带触碰等）与地点行动都标记 `mode: instant`（即刻行动），按钮带 `data-mode="instant"`；新增 5 个 `mode: ongoing`（持续行动）并由 `YJSP_V38.modes()` 统一查询：把玩胸部 / 逗弄乳头 / 揉捏臀部（各 10 分钟）、爱抚阴部（10 分钟）、轻柔爱抚（5 分钟）。持续行动复用 `startOngoingActivity` 按分钟累积效果并显示进行中进度条。
+- **性欲阶段**（性欲上限提高到 300，新增 `#lustProgressCard` 面板与 `window.YJSP_V38`）：
+  - 性欲超过 100 后，下一次用即刻行动触碰敏感带（有意碰胸口 / 摸臀 / 摸大腿 / 碰腿间，或普通行动中的无意触碰）→ `stats.lustPlay.instantUnlocked = true`，解锁把玩胸部 / 逗弄乳头 / 揉捏臀部（持续行动）；面板显示解锁按钮与「先触碰敏感带解锁」提示。
+  - 性欲超过 150 → 额外解锁「爱抚阴部」。
+  - 性欲超过 200 → 爱抚阴部时可能触发先輩高潮（`stats.lustPlay.state = orgasming`，持续 10 秒，`orgasmUntil`）；高潮中与随后的余韵休息（30–60 秒，`restUntil`）期间，只允许「轻柔爱抚」，其它持续行动返回 `orgasm_only_gentle` / `rest_only_gentle`。
+  - 休息完毕：按 `orgasms + 日期` 确定性掷骰 65% 概率进入 `pleading`（先輩希望后辈继续往下做）；面板出现「同意，继续往下做」（直接 `startSexEvent({casual:true})` 进入意外缠绵、粉色主题）与「先让她休息」（回到 idle、心情 -2）。
+  - 成人内容关闭时面板隐藏、`onSensitive` 返回 null、`unlocked` 返回空、持续行动返回 `sex_off`。
+- **验证**：仓库 `tests/run.sh` 全部通过——音频守卫 pass；主题审计 white=0 / lowContrast=0 / errors=0；Playwright 9 套共 366 项 pass、0 fail（v330 104、v331 47、v340 58、v350_avatar 27、v350_expansion 22、v360_vn 33、v361_construct 15、v370_festival 42、v380_lust 18）。v380 覆盖行动分类、100/150/200 阈值与解锁、持续行动创建、高潮 10 秒计时、休息 30–60 秒倒计时、仅轻柔爱抚限制、pleading 同意/拒绝、意外缠绵进入与成人开关拦截。
+- **音频与仓库**：音频已按台词重命名 / 统一 `inm` 署名 / 清除站点残留（见 3.6.1），本地与 APK 内完整包含；远端 GitHub 音频大文件因上传网络多次 408 / 断连尚未到达，代码与文档已推送，音频可稍后重试推送或从 APK 内提取。
+- **3.8.0 APK**：`build/810-IKSG-3.8.0.apk` / `/sdcard/Download/DSH-Go/810-IKSG-3.8.0.apk`，149,349,765 字节（约 142 MB），versionCode 61 / 3.8.0，v2+v3 签名 `CN=YJSP`，SHA-256 `d39ee66fd5e4828942084cd57eadf3cb35778ced6ea226f05657646b98e855c8`；旧 3.7.0 包已清理。
 
 ## 已验证
 

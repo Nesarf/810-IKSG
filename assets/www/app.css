@@ -709,3 +709,10 @@ body.calm .vn-text.typing::after{animation:none}
 .chat-event-feed b{color:#ffd98a}
 body.sex-theme .chat-context{background:rgba(255,92,150,.08);border-color:rgba(255,92,150,.35);color:#f2e6ec}
 body.sex-theme .chat-ctx-chip{background:#24161f;border-color:rgba(255,92,150,.5);color:#ffb8d4}
+
+/* ---------- 3.8.0 desire tiers / instant vs ongoing / orgasm ---------- */
+.lust-progress-card{border-color:rgba(255,92,150,.5) !important;background:linear-gradient(180deg,rgba(255,92,150,.10),rgba(255,92,150,.03)) !important;color:var(--ink)}
+.lust-progress-card .card-title h3{color:#ff9cc4}
+.lust-progress-card .eng-meta{color:#f0dbe4}
+.action-btn[data-mode="instant"]::after{content:" · 即刻";font-size:9px;opacity:.6;font-weight:700}
+.action-btn[data-mode="ongoing"]::after{content:" · 持续";font-size:9px;opacity:.75;font-weight:800;color:var(--y)}

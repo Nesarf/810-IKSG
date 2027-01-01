@@ -1691,6 +1691,13 @@
     chatContext: chatContextSummary, chatCtxAction: handleChatContextAction, renderChatCtx: renderChatContext, chatRecommend: chatRecommendedActivity,
     homewearFantasy: maybeHomewearFantasy, fantasies: function () { return HOMEWEAR_FANTASIES.map(function (f) { return { id: f.id, fx: f.fx }; }); }, clearFantasyCooldown: function () { stats.homewearFantasyAt = 0; save(LS.stats, stats); }
   };
+  window.YJSP_V38 = {
+    actions: function () { return INTIMATE_ACTIONS; }, modes: actionModeMap, tier: lustTier, state: lustPlayState,
+    onSensitive: lustOnSensitiveTouch, start: lustStart, tick: lustTick, respond: lustRespondContinue, render: renderLustProgression,
+    unlocked: function () { try { return lustUnlockedActions(Date.now()).map(function (a) { return a.id; }); } catch (e) { return []; } },
+    setDesire: function (v) { stats.desire = clampDesire(Number(v) || 0); save(LS.stats, stats); refreshStats(); return stats.desire; },
+    orgasm: lustTryOrgasm
+  };
   window.YJSP_V31 = {
     start: startOngoingActivity,
     tick: tickOngoingActivity,
@@ -2226,6 +2233,7 @@
     acts.forEach(function (a) {
       var b = document.createElement('button'); b.type = 'button'; b.className = 'action-btn' + (a.event === 'sex' ? ' intent' : '');
       b.textContent = a.label + (dating ? ' ×1.5' : '');
+      b.setAttribute('data-mode', a.mode || 'instant');
       b.addEventListener('click', function () { doLocationAction(a.id); });
       box.appendChild(b);
     });
@@ -4259,7 +4267,7 @@
   /* ============================================================
    *  Lust overflow / 色欲缠身 / 0721 / 抓包 (2.1.4)
    * ============================================================ */
-  function clampDesire(v) { return Math.max(0, Math.min(200, v)); }
+  function clampDesire(v) { return Math.max(0, Math.min(300, v)); }
   function lustPhaseTitle(phase) {
     return { restless: '坐立不安 · 想找私密地方', blocked: '无法离开 · 衣物摩擦', left: '已进入私密空间 0721', caught: '抓包成功', helped: '手奉仕' }[phase] || phase;
   }
@@ -4414,6 +4422,7 @@
       var settle = clampDesire(Math.max(beforeDesire + 10, spike - 15));
       stats.desire = settle;
       unlockAchievement('touch_intentional');
+      try { lustOnSensitiveTouch('intentional'); } catch (e) {}
       addLog('LUST', '一般行动·有意触碰' + (a.part || '敏感带') + '：性欲 ' + Math.round(beforeDesire) + ' → 峰值 ' + Math.round(spike) + ' → 回落 ' + Math.round(settle));
       if (out) out.textContent = '有意碰了先輩的' + (a.part || '敏感带') + '：性欲突然飙升，又回落到 ' + Math.round(settle) + '%（比之前更高）。';
       toast('有意触碰' + (a.part || '敏感带') + '…');
@@ -4424,6 +4433,7 @@
         var settle2 = clampDesire(Math.max(beforeDesire + 10, spike2 - 15));
         stats.desire = settle2;
         unlockAchievement('touch_accidental');
+        try { lustOnSensitiveTouch('accidental'); } catch (e) {}
         addLog('LUST', '一般行动(' + a.label + ')·无意触碰敏感带：性欲 ' + Math.round(beforeDesire) + ' → 峰值 ' + Math.round(spike2) + ' → 回落 ' + Math.round(settle2));
         if (out) out.textContent = a.label + '时不经意碰到了先輩的敏感带：性欲突然飙升，又回落到 ' + Math.round(settle2) + '%（比之前更高）。';
         toast('无意碰到了先輩的敏感带…');
@@ -4999,7 +5009,7 @@
       sa.textContent = (stats.sex && stats.sex.active) ? (an + ' · 粉色主题') : (an + (rem > 0 ? ' · 还剩 ' + rem + ' 分' : ''));
     }
     try { applyWeatherUI(); } catch (e) {}
-    try { renderFestivalUI(); renderDateExtras(); renderGiftExtras(); renderChatContext(); } catch (e) {}
+    try { renderFestivalUI(); renderDateExtras(); renderGiftExtras(); renderChatContext(); renderLustProgression(); } catch (e) {}
   }
 
   function rotateStatus() {
@@ -8899,7 +8909,7 @@
     try { if (Bridge && typeof Bridge.systemInfo === 'function') info = JSON.parse(Bridge.systemInfo() || '{}'); } catch (e) {}
     var rows = [];
     rows.push('== 810 IKSG · Volcano 监督快照 ==');
-    rows.push('version 3.7.0 · pid ' + (info.pid != null ? info.pid : '?') + ' · uptime ' + fmtDur(info.uptimeMs));
+    rows.push('version 3.8.0 · pid ' + (info.pid != null ? info.pid : '?') + ' · uptime ' + fmtDur(info.uptimeMs));
     rows.push('页面 ' + currentTab + ' / ' + toolsMode + ' · ' + (document.hidden ? '后台' : '前台'));
     rows.push('内存 PSS ' + (info.pssKb ? (Math.round(info.pssKb / 102.4) / 10) + ' MB' : '—') + ' · 系统可用 ' + (info.memAvail ? fmtBytes(info.memAvail) + ' / ' + fmtBytes(info.memTotal) : '—'));
     rows.push('线程 ' + (info.threadCount != null ? info.threadCount : '?') + ' · CPU ' + (info.cpus || '?') + ' 核');
@@ -10124,7 +10134,7 @@
   /* ============================================================
    *  First-boot local compile (non-skippable onboarding)
    * ============================================================ */
-  var APP_VERSION = '3.7.0';
+  var APP_VERSION = '3.8.0';
   var ONBOARD_KEY = 'yjsp.onboard.v1';
   var COMPILE_PENDING_KEY = 'yjsp.compile.pending';
   var ADULT_PACK = null;
@@ -10985,6 +10995,195 @@
     try { refreshStats(); } catch (e) {}
     return { id: ev.id, fx: ev.fx, text: ev.text };
   }
+  /* ============================================================
+   *  3.8.0: Desire tiers, instant vs ongoing actions, orgasm/rest/casual
+   * ============================================================ */
+  Object.keys(GENERAL_ACTIONS).forEach(function (k) { GENERAL_ACTIONS[k].mode = 'instant'; });
+  Object.keys(LOCATION_ACTIONS).forEach(function (k) { LOCATION_ACTIONS[k].forEach(function (a) { a.mode = 'instant'; }); });
+  var INTIMATE_ACTIONS = {
+    chest_play: { id: 'chest_play', label: '把玩胸部', mode: 'ongoing', tier: 100, durationMin: 10, perMin: { desire: 1.2, mood: 0.3, possess: 0.2 }, desc: '持续揉抚胸部，慢慢把先輩的呼吸弄乱' },
+    nipple_play: { id: 'nipple_play', label: '逗弄乳头', mode: 'ongoing', tier: 100, durationMin: 10, perMin: { desire: 1.5, mood: 0.4, possess: 0.2 }, desc: '指尖轻轻逗弄乳头，持续刺激' },
+    hip_knead: { id: 'hip_knead', label: '揉捏臀部', mode: 'ongoing', tier: 100, durationMin: 10, perMin: { desire: 1.1, mood: 0.3, possess: 0.2 }, desc: '隔着衣服揉捏臀部，持续施压' },
+    vulva_caress: { id: 'vulva_caress', label: '爱抚阴部', mode: 'ongoing', tier: 150, durationMin: 10, perMin: { desire: 1.8, mood: 0.5, possess: 0.3 }, desc: '持续爱抚阴部；性欲超过 200 时可能让先輩高潮' },
+    gentle_caress: { id: 'gentle_caress', label: '轻柔爱抚', mode: 'ongoing', tier: 0, durationMin: 5, perMin: { desire: 0.2, mood: 0.4, trust: 0.2 }, desc: '高潮中或休息时也可以继续的轻柔触碰' }
+  };
+  function lustPlayState() {
+    if (!stats.lustPlay || typeof stats.lustPlay !== 'object') stats.lustPlay = { instantUnlocked: false, unlockedAt: 0, state: 'idle', orgasms: 0, orgasmUntil: 0, restUntil: 0, activeAction: null, startedAt: 0, pleadedAt: 0 };
+    var lp = stats.lustPlay;
+    if (typeof lp.instantUnlocked !== 'boolean') lp.instantUnlocked = false;
+    if (typeof lp.state !== 'string') lp.state = 'idle';
+    return lp;
+  }
+  function lustTier() { var d = Number(stats.desire) || 0; return d > 200 ? 3 : d > 150 ? 2 : d > 100 ? 1 : 0; }
+  function lustUnlockedActions(now) {
+    if (!sexAllowedNow()) return [];
+    var lp = lustPlayState(), d = Number(stats.desire) || 0, list = [];
+    var resting = lp.state === 'orgasming' || lp.state === 'resting';
+    if (resting) { list.push(INTIMATE_ACTIONS.gentle_caress); return list; }
+    if (lp.state === 'pleading') return list;
+    if (!lp.instantUnlocked) return list;
+    if (d > 100) list.push(INTIMATE_ACTIONS.chest_play, INTIMATE_ACTIONS.nipple_play, INTIMATE_ACTIONS.hip_knead);
+    if (d > 150) list.push(INTIMATE_ACTIONS.vulva_caress);
+    return list;
+  }
+  function lustOnSensitiveTouch(kind) {
+    var lp = lustPlayState();
+    if (!sexAllowedNow()) return null;
+    if ((Number(stats.desire) || 0) <= 100) return null;
+    if (lp.instantUnlocked) return { already: true };
+    lp.instantUnlocked = true; lp.unlockedAt = Date.now(); lp.unlockKind = kind || 'touch'; lp.state = 'idle';
+    stats.lustPlayTouch = { at: Date.now(), kind: kind || 'touch' };
+    save(LS.stats, stats);
+    addLog('LUST', '性欲超过 100 后敏感带被触碰（' + (kind || 'touch') + '）→ 解锁持续爱抚：把玩胸部 / 逗弄乳头 / 揉捏臀部');
+    try { toast('解锁持续爱抚：把玩胸部 / 逗弄乳头 / 揉捏臀部'); } catch (e) {}
+    try { refreshStats(); } catch (e) {}
+    return { unlocked: true, actions: ['chest_play', 'nipple_play', 'hip_knead'] };
+  }
+  function lustStart(id) {
+    if (!sexAllowedNow()) { toast('不可以色色！先輩把成人内容收起来了'); return { ok: false, error: 'sex_off' }; }
+    if (activeCard().id !== 'senpai') return { ok: false, error: 'card' };
+    if (stats.sex && stats.sex.active) return { ok: false, error: 'in_sex' };
+    var lp = lustPlayState(), now = Date.now(), a = INTIMATE_ACTIONS[id];
+    if (!a) return { ok: false, error: 'unknown' };
+    if (lp.state === 'orgasming' && now < lp.orgasmUntil && id !== 'gentle_caress') return { ok: false, error: 'orgasm_only_gentle' };
+    if (lp.state === 'resting' && now < lp.restUntil && id !== 'gentle_caress') return { ok: false, error: 'rest_only_gentle' };
+    if (lp.state === 'pleading') return { ok: false, error: 'awaiting_response' };
+    if (id !== 'gentle_caress') {
+      if (!lp.instantUnlocked) return { ok: false, error: 'locked_instant_required' };
+      if ((Number(stats.desire) || 0) <= a.tier) return { ok: false, error: 'locked_desire', need: a.tier };
+    }
+    lp.activeAction = id; lp.startedAt = now;
+    try { startOngoingActivity({ id: 'lust_' + id, label: '持续爱抚 · ' + a.label, activity: '被后辈爱抚', durationMin: a.durationMin, perMin: a.perMin, source: '持续爱抚' }); } catch (e) {}
+    addLog('LUST', '开始持续行动：' + a.label + '（' + a.durationMin + ' 分钟，性欲 ' + Math.round(Number(stats.desire) || 0) + '）');
+    var org = null;
+    if (id === 'vulva_caress' && (Number(stats.desire) || 0) > 200) org = lustTryOrgasm(false);
+    save(LS.stats, stats); refreshStats();
+    return { ok: true, action: id, mode: 'ongoing', durationMin: a.durationMin, orgasm: org };
+  }
+  function lustTryOrgasm(force) {
+    var lp = lustPlayState(), now = Date.now();
+    if (!sexAllowedNow()) return null;
+    if ((Number(stats.desire) || 0) <= 200 && !force) return null;
+    if (lp.state === 'orgasming' || lp.state === 'resting' || lp.state === 'pleading') return null;
+    var roll = wxHash32(String(lp.orgasms || 0) + '|' + today() + '|' + Math.floor(now / 1000)) % 100;
+    if (!force && roll >= 55) return null;
+    lp.state = 'orgasming'; lp.orgasmUntil = now + 10000; lp.orgasms = (Number(lp.orgasms) || 0) + 1;
+    stats.desire = clampDesire(Math.max(150, (Number(stats.desire) || 0) - 40));
+    stats.lastOrgasm = { at: now, until: lp.orgasmUntil, count: lp.orgasms };
+    save(LS.stats, stats);
+    addLog('LUST', '先輩高潮了（第 ' + lp.orgasms + ' 次）：高潮持续 10 秒，之后需要休息 30 秒～1 分钟；期间可以继续轻柔爱抚');
+    try { toast('先輩高潮了… 10 秒后会进入余韵休息'); } catch (e) {}
+    scheduleLustTick(); refreshStats();
+    return { ok: true, orgasm: true, until: lp.orgasmUntil, orgasms: lp.orgasms };
+  }
+  function scheduleLustTick() {
+    var lp = lustPlayState(), now = Date.now(), delay = 0;
+    if (lp.state === 'orgasming') delay = Math.max(50, lp.orgasmUntil - now + 60);
+    else if (lp.state === 'resting') delay = Math.max(50, lp.restUntil - now + 60);
+    if (!delay) return;
+    if (scheduleLustTick._t) clearTimeout(scheduleLustTick._t);
+    scheduleLustTick._t = setTimeout(function () { scheduleLustTick._t = null; try { lustTick(Date.now()); } catch (e) {} }, Math.min(delay, 60000));
+  }
+  function lustTick(now, forcePlead) {
+    now = Number(now) || Date.now();
+    var lp = lustPlayState();
+    if (!sexAllowedNow()) return lp.state;
+    if (lp.state === 'orgasming' && now >= lp.orgasmUntil) {
+      var rest = 30000 + (wxHash32(String(lp.orgasms) + '|rest') % 30001);
+      lp.state = 'resting'; lp.restUntil = now + rest;
+      addLog('LUST', '高潮结束，先輩进入余韵休息 ' + Math.round(rest / 1000) + ' 秒（可继续轻柔爱抚）');
+      save(LS.stats, stats); scheduleLustTick(); try { refreshStats(); } catch (e) {}
+      return lp.state;
+    }
+    if (lp.state === 'resting' && now >= lp.restUntil) {
+      var roll = wxHash32(String(lp.orgasms) + '|' + today() + '|plead') % 100;
+      var plead = !!forcePlead || roll < 65;
+      if (plead) {
+        lp.state = 'pleading'; lp.pleadedAt = now;
+        addLog('LUST', '休息完毕：先輩犹豫着希望后辈继续往下做…');
+        try { toast('先輩休息好了… 她好像还想要后辈继续往下做'); } catch (e) {}
+      } else {
+        lp.state = 'idle'; lp.activeAction = null;
+        addLog('LUST', '休息完毕：先輩红着脸整理好衣服，今天先到这里…');
+      }
+      save(LS.stats, stats); try { refreshStats(); } catch (e) {}
+      return lp.state;
+    }
+    return lp.state;
+  }
+  function lustRespondContinue(agree) {
+    var lp = lustPlayState();
+    if (lp.state !== 'pleading') return { ok: false, error: 'not_pleading' };
+    if (agree) {
+      if (!sexAllowedNow()) return { ok: false, error: 'sex_off' };
+      lp.state = 'idle'; lp.activeAction = null; save(LS.stats, stats);
+      var cur = mapCurrent(), placeName = cur ? cur.name : '私密房间';
+      var ok = false;
+      try { ok = startSexEvent({ casual: true, placeName: placeName }) !== false; } catch (e) { ok = false; }
+      if (ok) { addLog('LUST', '后辈同意了先輩的请求 → 进入意外缠绵（' + placeName + '）'); try { toast('意乱情迷… 进入意外缠绵'); } catch (e) {} }
+      refreshStats();
+      return { ok: !!ok, action: 'continue', sexActive: !!(stats.sex && stats.sex.active) };
+    }
+    lp.state = 'idle'; lp.activeAction = null; lp.declinedAt = Date.now(); save(LS.stats, stats);
+    stats.mood = clampState((Number(stats.mood) || 0) - 2);
+    addLog('LUST', '后辈让先輩先休息：先輩有点害羞地拉好衣服（心情 -2）');
+    refreshStats();
+    return { ok: true, action: 'decline' };
+  }
+  function renderLustProgression() {
+    try {
+      var card = $('#lustProgressCard'); if (!card) return;
+      var lp = lustPlayState(), now = Date.now(), d = Math.round(Number(stats.desire) || 0);
+      var show = sexAllowedNow() && activeCard().id === 'senpai' && !(stats.sex && stats.sex.active) && (d > 100 || lp.instantUnlocked || lp.state !== 'idle');
+      card.style.display = show ? 'block' : 'none';
+      if (!show) return;
+      var title = $('#lpTitle'), text = $('#lpText'), acts = $('#lpActions'), status = $('#lpStatus');
+      if (title) title.textContent = '性欲阶段 · ' + (d > 200 ? '200+ 临界' : d > 150 ? '150+ 深处' : d > 100 ? '100+ 燥热' : '余韵');
+      var t = '';
+      if (lp.state === 'orgasming') t = '先輩正在高潮中… 剩余 ' + Math.max(0, Math.ceil((lp.orgasmUntil - now) / 1000)) + ' 秒（10 秒高潮）；期间可继续轻柔爱抚。';
+      else if (lp.state === 'resting') t = '高潮后的余韵休息… 剩余 ' + Math.max(0, Math.ceil((lp.restUntil - now) / 1000)) + ' 秒；期间可以继续轻柔爱抚，等先輩缓过来。';
+      else if (lp.state === 'pleading') t = '休息完毕——先輩红着脸、欲言又止地看着你，希望后辈继续往下做。';
+      else if (!lp.instantUnlocked) t = '性欲已超过 100。下一次用「即刻行动」触碰先輩的敏感部位，就会解锁持续爱抚（把玩胸部 / 逗弄乳头 / 揉捏臀部）。';
+      else t = '已解锁持续爱抚：把玩胸部 / 逗弄乳头 / 揉捏臀部' + (d > 150 ? ' · 爱抚阴部' : '（性欲超过 150 解锁爱抚阴部）') + '。' + (d > 200 ? ' 性欲已超过 200，爱抚阴部可能让先輩高潮。' : '');
+      if (text) text.textContent = t;
+      if (status) status.textContent = '持续行动：' + (lp.activeAction && INTIMATE_ACTIONS[lp.activeAction] ? INTIMATE_ACTIONS[lp.activeAction].label : '无') + ' · 已高潮 ' + (Number(lp.orgasms) || 0) + ' 次 · 持续行动按分钟累积效果';
+      if (acts) {
+        acts.innerHTML = '';
+        function btn(id, label, disabled, cls) { var b = document.createElement('button'); b.type = 'button'; b.className = 'btn small ' + (cls || 'y'); b.textContent = label; b.disabled = !!disabled; b.setAttribute('data-lust-action', id); acts.appendChild(b); return b; }
+        if (lp.state === 'pleading') {
+          btn('lpYes', '同意，继续往下做', false, 'y');
+          btn('lpNo', '先让她休息', false, '');
+        } else if (lp.state === 'orgasming' || lp.state === 'resting') {
+          var gc = INTIMATE_ACTIONS.gentle_caress;
+          btn('gentle_caress', gc.label + ' · 持续 ' + gc.durationMin + ' 分', false, 'y');
+        } else if (lp.instantUnlocked) {
+          var list = lustUnlockedActions(now);
+          list.forEach(function (a) { btn(a.id, a.label + ' · 持续 ' + a.durationMin + ' 分', false, 'y'); });
+          if (d <= 150) { var lock = document.createElement('span'); lock.className = 'eng-meta'; lock.textContent = '性欲超过 150 解锁：爱抚阴部'; acts.appendChild(lock); }
+        } else {
+          var h2 = document.createElement('span'); h2.className = 'eng-meta'; h2.textContent = '先用下方「即刻行动 · 碰胸口 / 摸臀 / 摸大腿 / 碰腿间」触碰敏感部位来解锁'; acts.appendChild(h2);
+        }
+      }
+    } catch (e) {}
+  }
+  function bindLustProgression() {
+    var acts = $('#lpActions'); if (!acts || acts.__lpBound) return; acts.__lpBound = true;
+    acts.addEventListener('click', function (ev) {
+      var b = ev.target && ev.target.closest ? ev.target.closest('button[data-lust-action]') : null;
+      if (!b || b.disabled) return;
+      var id = b.getAttribute('data-lust-action');
+      if (id === 'lpYes') lustRespondContinue(true);
+      else if (id === 'lpNo') lustRespondContinue(false);
+      else lustStart(id);
+    });
+  }
+  function actionModeMap() {
+    var out = { general: {}, location: {}, intimate: {} };
+    Object.keys(GENERAL_ACTIONS).forEach(function (k) { out.general[k] = GENERAL_ACTIONS[k].mode || 'instant'; });
+    Object.keys(LOCATION_ACTIONS).forEach(function (k) { out.location[k] = {}; LOCATION_ACTIONS[k].forEach(function (a) { out.location[k][a.id] = a.mode || 'instant'; }); });
+    Object.keys(INTIMATE_ACTIONS).forEach(function (k) { out.intimate[k] = INTIMATE_ACTIONS[k].mode; });
+    return out;
+  }
   function init() {
     try { setupResourceAndMapViews(); } catch (e) {}
     applySettings();
@@ -11022,7 +11221,7 @@
     addPresetTracks();
 
     bindHome();
-    try { bindChatContext(); bindFestival(); bindDate2(); bindGiftWish(); } catch (e) {}
+    try { bindChatContext(); bindFestival(); bindDate2(); bindGiftWish(); bindLustProgression(); $$('#generalActions .action-btn').forEach(function (b) { b.setAttribute('data-mode', 'instant'); }); } catch (e) {}
     try { renderGiftCard(); applyWeatherUI(); } catch (e) {}
     bindQuotes();
     bindVoiceLibrary();
@@ -11064,7 +11263,7 @@
     setInterval(function () { var dd = null; try { dd = refreshDaily(false); } catch (e) {} if (dd && dd.changed) { try { renderGiftCard(); refreshStats(); } catch (e) {} } }, 60000);
     setTimeout(checkSchedules, 2500);
     buildBuiltin();
-    addLog('APP', '810 IKSG 3.7.0 初始化完成 · 节日事件 / 约会 2.0（分支 · 评分 · 回忆相册 · 天气改道 · 夜间送回家）/ 先輩心愿回礼与礼物图鉴就绪');
+    addLog('APP', '810 IKSG 3.8.0 初始化完成 · 性欲阶段（即刻/持续行动 / 高潮 10 秒 / 余韵休息 / 意外缠绵）/ 节日 / 约会 2.0 / 海滩 / 宅家连体衣 / 暗色主题就绪');
 
     if (settings.notify && Bridge && Bridge.notifyLine) {
       setTimeout(function () {
