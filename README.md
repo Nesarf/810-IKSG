@@ -3,7 +3,7 @@
 以「野獣先輩」（真夏の夜の淫夢 / 淫夢梗）为主题的 Android 恶搞应用，签名统一为 **YJSP**。
 名字里的 **810** 读作「やじゅう（野獣）」，**IKSG** 读作「イキスギ」。当前版本 **3.5.0**（versionCode 57）。
 
-- GitHub：<https://github.com/Nesarf/810-IKSG>（`main` 分支）
+- GitHub：<https://github.com/Nesarf/810-IKSG>（`main` 分支）；classic 分支保护脚本 `tools/set_branch_protection.sh`（需要带 repo 管理权限的 `GITHUB_TOKEN`：要求 PR 1 人批准、线性历史、禁止强推与删除、管理员同样受限）
 - 工程地图：`OPB.md`（由 MIM / mega-index-map 0.7.2 的 `op=map` → `op=opb` 生成；机器索引 `PROJECT INDEX-L1-810-IKSG.json` 已加入 `.gitignore` 不入库）
 
 > 粉丝向恶搞作品，与任何本人、制作方或团体无关；台词与音声均为网络迷因素材，仅供娱乐。
