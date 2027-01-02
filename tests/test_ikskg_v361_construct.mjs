@@ -20,7 +20,7 @@ async function make(seed){
     window.__asyncStart=0; window.__syncStart=0; window.__asyncArgs=null;
     function persist(){ try{ localStorage.setItem('__map', JSON.stringify(window.__map)); localStorage.setItem('__bin', JSON.stringify(window.__bin)); }catch(e){} }
     const todayS=(()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();})();
-    localStorage.setItem('yjsp.onboard.v1','done'); localStorage.setItem('yjsp.app.version', seed.appVersion||'3.21.0');
+    localStorage.setItem('yjsp.onboard.v1','done'); localStorage.setItem('yjsp.app.version', seed.appVersion||'3.22.0');
     var st=Object.assign({}, seed.stats||{}); st.day=todayS; st.dailyDay=todayS; st.stateAt=Date.now(); st.activityUntil=Date.now()+1800000; st.autoNextAt=Date.now()+3600000; st.activitySetAt=0;
     if(st.senpaiLocId===undefined) st.senpaiLocId='home';
     if(!st.outfitFxAt) st.outfitFxAt={};
@@ -72,7 +72,7 @@ async function make(seed){
   check('constructAsync uses async native builder and never sync buildDefaultExpansion', res.asyncStart===1 && res.syncStart===0 && res.asyncArgs && res.asyncArgs.force===false && res.asyncArgs.target===1181116006, {async:res.asyncStart,sync:res.syncStart,args:res.asyncArgs});
   check('progress text shows background start + 25% + 75%', dl.indexOf('正在后台生成真实地形 LOD 扩展包')>=0 && dl.indexOf('正在生成真实地形 LOD 扩展包：25%')>=0 && dl.indexOf('正在生成真实地形 LOD 扩展包：75%')>=0, dl.slice(0,220));
   check('construct-log records async expansion fields', res.log && res.log.reason==='test_async' && res.log.expansionAsync===true && res.log.expansionTiles===72000 && res.log.expansionFormat==='yjsp-default-expansion-v2' && res.log.ok===true, res.log);
-  check('version stamped & pending cleared', res.ver==='3.21.0' && res.pending===null, {ver:res.ver,pending:res.pending});
+  check('version stamped & pending cleared', res.ver==='3.22.0' && res.pending===null, {ver:res.ver,pending:res.pending});
   check('C1 no page errors', errors.length===0, errors.slice(0,2));
   await page.context().close();
 }

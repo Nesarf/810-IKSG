@@ -189,3 +189,20 @@
 
 - 新增 `tests/test_ikskg_v3210_scenes_bgm_terminal.mjs`：10 项断言，覆盖 4 张新场景与 WebP 文件、19 张画廊场景、dataVersion 3 与 12 类地点映射、四支乐队专属 BGM 与唱片播放、终端补全与 ANSI 彩色输出。
 - 全量回归：24 套 Playwright 共 536 项断言，全部 pass；音频检查 pass（223 语音 + 6 曲目）；主题审计 `white=0 lowContrast=0 errors=0`。
+
+## 19. 3.22.0 默认地图紧凑自然街区布局
+
+- 默认 49 地点由 7×6 规则网格（`x=col*3, y=row*3`，坐标范围 0–18，间距 3）重排为 `DEFAULT_MAP_LAYOUT` 手工不规则坐标表：
+  - 坐标范围 `x 0.5–11.5`（跨度 11）、`y 0.3–10.8`（跨度 10.5）；整体平移 +6 保持非负坐标。
+  - 平均最近邻间距约 1.17，最大最近邻约 1.94；每个地点带独立 `rot`（19 种不同朝向，约 -16°～16°）。
+  - 关键地标按街区语义聚集：西/北为野獃邸、公寓、公园与学校；中部为车站、商店街与街机；东南为 Livehouse、唱片行、古着屋、小剧场；南侧为河堤、森林、茶沢山、温泉与海滩。
+- 道路连边改为基于坐标距离的邻近算法：每个地点连接最近 3 个邻居（距离上限 2.35），保留原有特色近道，并自动连接最近的连通分量直至全图连通；当前生成 100 条边（旧棋盘格约 71 条）。
+- 世界数据升级：`version:1, dataVersion:4, revision:4, layoutVersion:2, layout:'organic-village-v2'`，`features` 增加 `organic-layout-v2` 与 `music-district-3.22`。
+- 分块：49 个地点集中在一个 `g_0_0` 区块（gridSize 40）；小 gridSize 仍可切出多个区块供测试。
+- 旧地图升级提示：`isOldDefaultMapLayout()` 检测 chunked 默认地图缺少 `layoutVersion >= 2`，在地图卡显示 `#mapUpgradeNote` 与 `#btnMapUpgradeLayout`；点击调用 `upgradeDefaultMapLayout()` 重建默认地图为新布局，并保留当前所在地点与先辈位置。
+- 新导出 `YJSP_V322`: `mapWorld()`, `mapLayout()`（版本、范围、平均/最大最近邻、朝向数、边数）, `isOldLayout()`, `upgradeLayout()`。
+
+## 20. 3.22.0 测试
+
+- 新增 `tests/test_ikskg_v3220_map_layout.mjs`：7 项断言，覆盖 dataVersion 4 / layoutVersion 2 / organic-village-v2、紧凑坐标与朝向多样性、100 条邻近连边全图连通、旧地图升级提示条与一键升级保留当前地点。
+- `tests/test_ikskg_v340.mjs` 分块测试改用 gridSize 3 适配紧凑布局；全量回归 25 套共 543 项断言 pass，音频检查 223 语音 + 6 曲目 pass，主题审计 white=0 / lowContrast=0 / errors=0。

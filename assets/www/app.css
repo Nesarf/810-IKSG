@@ -826,3 +826,8 @@ body.sex-theme .term-out .ansi-yellow{color:#ffd6e6}
 body.sex-theme .term-out .ansi-blue{color:#a9d8ff}
 body.sex-theme .term-out .ansi-magenta{color:#f0b8ff}
 body.sex-theme .term-out .ansi-cyan{color:#8ff2ff}
+
+/* ---------- 3.22.0 old map layout upgrade notice ---------- */
+.map-upgrade-note{margin:8px 0;padding:8px 10px;border:1px solid rgba(255,212,0,.48);border-radius:12px;background:linear-gradient(180deg,rgba(255,212,0,.10),rgba(255,212,0,.03));color:var(--ink)}
+.map-upgrade-note .eng-meta{color:#f4f0e4;margin-bottom:2px}
+body.sex-theme .map-upgrade-note{border-color:rgba(255,92,150,.48);background:linear-gradient(180deg,rgba(255,92,150,.10),rgba(255,92,150,.03))}

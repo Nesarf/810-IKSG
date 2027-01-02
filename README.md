@@ -2,9 +2,9 @@
 
 以「野獣先輩」（真夏の夜の淫夢 / 淫夢梗）为主题的 Android 离线同人陪伴应用，含 NSFW / 18+ 成人内容。签名统一为 **YJSP**（包名 `jp.yjsp.ikskg`）。名字里的 **810** 读作「やじゅう（野獣）」，**IKSG** 读作「イキスギ」。
 
-- 当前版本：**3.21.0**（versionCode 77）
-- APK：`/sdcard/Download/DSH-Go/810-IKSG-3.21.0.apk`，153,037,816 字节，v2+v3 签名 `CN=YJSP`
-- SHA-256：`436fb846fdae1e92a50b14121d41b4b2e65f028bd112bdb114f7f18b0d139a4c`
+- 当前版本：**3.22.0**（versionCode 78）
+- APK：`/sdcard/Download/DSH-Go/810-IKSG-3.22.0.apk`，153,041,912 字节，v2+v3 签名 `CN=YJSP`
+- SHA-256：`97d103d16261c3152af536ac6a7d9a94e8e1b00b0c52919f39322e7aa7a2055f`
 - GitHub：<https://github.com/Nesarf/810-IKSG>（`main`，classic 保护已开启：PR 1 人批准 / dismiss stale reviews / 线性历史 / 禁止强推与删除 / enforce admins）
 - 工程地图：`OPB.md`（MIM / mega-index-map 0.7.2 生成）；`PROJECT INDEX-L1-*.json` 为机器索引，不入库
 
@@ -25,6 +25,7 @@
 - **服装系统（14 头像 = 7 套 × 立绘 / 场景）**：常服、比基尼、女仆装、兔女郎、剑道服、宅家连体衣、温泉浴衣（浅蓝底白花浴衣 + 丸子头；全新生成全身立绘 + 温泉旅馆傍晚场景卡 + 2 个头像，丰满运动身材、全身完整入画）。每套有每分钟状态变化、换装反应（10 分钟冷却，场景版 +1）、互动数值加成；按地点 / 活动 / 天气 / 约会 / 做爱自动换装（自宅→宅家连体衣、红茶馆→女仆装、海滩 / 盛夏→比基尼、温泉旅馆 / 露天温泉 / 夏日祭→浴衣、健身馆 / 学校 / 神社 / 寒冷户外→剑道服、Love Hotel / 做爱→兔女郎、外出→常服）。宅家连体衣内里不穿、前襟拉链可一拉到底，在家胡思乱想 / 聊天提到拉链会触发两种拉链幻想（8 分钟冷却）。
 - **性欲阶段（3.8.0）**：性欲上限 300；一般 / 地点行动为「即刻行动」（`data-mode=instant`），新增持续行动（`data-mode=ongoing`）：把玩胸部 / 逗弄乳头 / 揉捏臀部（10 分钟）、爱抚阴部（10 分钟）、轻柔爱抚（5 分钟）。
   - 性欲 >100 后用即刻行动触碰敏感带 → 解锁前三种持续行动；>150 解锁爱抚阴部；>200 爱抚阴部可能触发高潮（10 秒）；随后余韵休息 30–60 秒，仅可轻柔爱抚；休息结束后 65% 概率先輩希望继续，同意则进入意外缠绵，拒绝则心情 -2。面板 `#lustProgressCard`，受成人内容开关限制。
+- **默认地图紧凑自然街区布局（3.22.0）**：49 地点从 7×6 规则网格重排为不规则坐标与朝向（坐标范围 0.5–11.5 / 0.3–10.8，平均最近邻约 1.17，最大最近邻约 1.94，19 种朝向）；道路由棋盘格改为最近 3 邻居（距离上限 2.35）加特色近道并自动补边保证全图连通（当前 100 条边）；默认地图升级 `dataVersion 4 / layoutVersion 2 / organic-village-v2`；旧版网格地图加载时在地图卡显示升级提示条与「升级为自然街区布局（49 地点）」按钮，重建时保留当前地点与先辈位置；新增 `YJSP_V322`。
 - **地点场景扩展、各乐队 BGM 与终端进阶（3.21.0）**：新增 4 张 1200×800 本地矢量场景卡（红茶馆的午后 / 野獃邸客厅 / 夜色公园 / 霓虹街机厅），画廊场景卡 15 → 19；`LOCATION_SCENE_MAP` 扩至 12 类地点（cafe / home / park / arcade）并写入默认地图 `dataVersion 3` 的 `sceneId` 元数据；Livehouse 与已收藏 LP 播放改用四支乐队各自专属 OGG BGM（`band_shimokita_boys / band_shelter_girls / band_chasawa_blues / band_neon_noise`，22–33 秒本地合成、统一 `inm` 标签与 vendor）；终端新增基础 ANSI SGR 彩色输出解析、内建命令 Tab /「补」按钮补全与历史前缀补全；音频检查升级为 223 条语音 + 6 首曲目；新增 `YJSP_V321`。
 - **街区委托、乐队成长与终端 UX（3.20.0）**：新增每日 3 条随机「街区委托」（8 类：唱片行试听 / 古着试搭 / Livehouse 演出 / 气氛 ≥70% / 小剧场谢幕 / 送礼 / 完整约会 / 四店巡礼），地图页委托板可领取奖励，三条全领额外好感 +6 / 零花钱 +300；Livehouse 新增「节奏应援 / 合唱应援 / 跳跃应援」三选一（每首记录选择与收益），乐队粉丝等级 Lv.1–5（0 / 25 / 55 / 100 / 180，升级奖励好感 +6 / 信赖 +2 / 零花钱 +300）；街区收藏墙：已收藏 LP 可播放 / 停止并记录试听日志、古着收藏 2/4 与 4/4 里程碑、SHM / TH 票根墙与乐队等级列表；音乐街四店 3D 建模细分（Livehouse 霓虹音箱 / 唱片行黑胶圆盘与遮阳篷 / 古着屋挂衣杆 / 小剧场灯泡门楣）并升级默认地图数据 `dataVersion 2`（四店 `sceneId / musicVenue / accent / dailyHint / modelStyle` 元数据）；终端 UI/交互优化：运行状态与耗时、最近退出码、历史命令芯片点击填入、输出复制、输入清空、控制台 ALL / INFO / WARN / ERROR 筛选与工具分段栏吸顶；新增 `YJSP_V320`。
 - **音乐街街区深化（3.19.0）**：新增 3 张 1200×800 场景卡——下北沢レコード店内、下北沢古着屋店内、下北沢小劇場舞台（阿里云百炼 `qwen-image-3.5` 生成 3 张；唱片行 / 古着屋的乱码文字用本地 OpenCV 清理，未追加付费重生成），画廊场景卡 12 → 15；地图场景图条 / 剧情卡 / 约会面板 / 约会回忆场景映射扩展到 8 类地点（新增 record / vintage / theater_stage）；唱片行每日免费「今日试听」（好感 +3 / 心情 +4 / 信赖 +1 / 粉丝度 +2，已收藏 LP 加成 +4）、古着屋每日免费「今日试搭」（好感 +3 / 心情 +4 / 性欲 +2 / 占有欲 +1，已收藏加成信赖 +2 / 心情 +2）；小剧场 3 部三幕剧目《月夜のセツナ》《下北沢ブルース》《硝子の距離》（逐幕推进至谢幕、票根 TH-0001 起、首演好感 +5、谢幕奖励）；Livehouse 四阶段「入场 → 演出中 → 安可 → 结束」状态机与阶段步骤条；「今日音乐街巡礼」四店印章（同日集齐奖励好感 +8 / 信赖 +4 / 心情 +5 / 占有欲 +2 / 零花钱 +200）；新增 `docs/MUSIC_DISTRICT_DATA.md` 与 `YJSP_V319`。
@@ -60,7 +61,7 @@
 
 ```
 810-IKSG/
-  AndroidManifest.xml            versionCode 76 / 3.20.0
+  AndroidManifest.xml            versionCode 78 / 3.22.0
   assets/www/index.html          单页 WebView 前端
   assets/www/app.css             黑黄警示带暗色主题（含暗粉成人主题）
   assets/www/app.js              全部前端逻辑（约 11,800 行）
@@ -97,7 +98,7 @@ cd /root/workspace/810-IKSG
 ```
 
 - 需求：Linux / Android 环境、aapt2、JDK 21（`--release 11`）、`/opt/r8/r8.jar` D8、`/opt/android-sdk/bt/android-14/lib/apksigner.jar`、Python 3、Android SDK `android-34`。
-- 流程：`aapt2 compile/link`（不传 `-A assets`，避免非 ASCII 文件名被重编码）→ `javac` → `D8` → `tools/align_apk.py`（从文件系统写入 `assets/`，非 ASCII 名称带 zip UTF-8 标志；音频 / Vosk / lib 强制 STORED 并对齐；避免 `aapt2 -A` 的日文文件名乱码）→ `apksigner` v2+v3 → 复制到 `/sdcard/Download/DSH-Go/810-IKSG-3.21.0.apk`。
+- 流程：`aapt2 compile/link`（不传 `-A assets`，避免非 ASCII 文件名被重编码）→ `javac` → `D8` → `tools/align_apk.py`（从文件系统写入 `assets/`，非 ASCII 名称带 zip UTF-8 标志；音频 / Vosk / lib 强制 STORED 并对齐；避免 `aapt2 -A` 的日文文件名乱码）→ `apksigner` v2+v3 → 复制到 `/sdcard/Download/DSH-Go/810-IKSG-3.22.0.apk`。
 - 签名：keystore `yjsp.keystore`，alias / 口令 `YJSP` / `yjsp810`，证书 `CN=YJSP, OU=810-IKSG, O=YJSP, L=INMU, ST=Tokyo, C=JP`。
 
 ## 测试
@@ -108,18 +109,19 @@ bash tests/run.sh
 ```
 
 - 依赖：Node、`/root/workspace/node_modules/playwright-core/index.mjs`（可用 `PLAYWRIGHT_CORE` 覆盖）、Chromium（默认 `/root/.cache/ms-playwright/chromium-1260/chrome-linux-arm64/chrome`，可用 `CHROME_PATH` 覆盖）、`python3` + `mutagen`（音频标签检查）。
-- `tests/run.sh` 会依次执行：`python3 tests/check_audio.py`；`tests/test_ikskg_theme.mjs`（`white=0 lowContrast=0 errors=0`）；24 套 Playwright 共 **536 项断言**：v330 104、v331 47、v340 58、v350_avatar 27、v350_expansion 22、v360_vn 33、v361_construct 15、v370_festival 42、v380_lust 18、v390_health 6、v3100_flow 12、v3110_yukata_map 8、v3110_music_scene 10、v3110_erotic_data 16、v3120_music_deep 8、v3130_backups 9、v3140_stream 9、v3150_scenes 4、v3160_scene_ui 9、v3170_story_scenes 9、v3180_date_media 8、v3190_music_district 25、v3200_district_terminal 27、v3210_scenes_bgm_terminal 10。缺少 `assets/www/ai-cache.js` 时脚本临时复制 116 字符假 Key 夹具并在结束时清理。
+- `tests/run.sh` 会依次执行：`python3 tests/check_audio.py`；`tests/test_ikskg_theme.mjs`（`white=0 lowContrast=0 errors=0`）；25 套 Playwright 共 **543 项断言**：v330 104、v331 47、v340 58、v350_avatar 27、v350_expansion 22、v360_vn 33、v361_construct 15、v370_festival 42、v380_lust 18、v390_health 6、v3100_flow 12、v3110_yukata_map 8、v3110_music_scene 10、v3110_erotic_data 16、v3120_music_deep 8、v3130_backups 9、v3140_stream 9、v3150_scenes 4、v3160_scene_ui 9、v3170_story_scenes 9、v3180_date_media 8、v3190_music_district 25、v3200_district_terminal 27、v3210_scenes_bgm_terminal 10、v3220_map_layout 7。缺少 `assets/www/ai-cache.js` 时脚本临时复制 116 字符假 Key 夹具并在结束时清理。
 - 地形生成器：`javac --release 11 -d /tmp/tlclasses src/jp/yjsp/ikskg/TerrainLod.java tools/TerrainLodTest.java && java -cp /tmp/tlclasses TestTerrainLod`。
 
 ## 控制台导出
 
 - `window.YJSP_V33`：天气 / 礼物店 / 成人开关；`YJSP_V34`：地图同步 / 重建默认地图；`YJSP_V35`：头像服装 / 自动换装；`YJSP_VN`：地图文本框与文字速度。
-- `window.YJSP_V37`：节日 / 约会 2.0 / 心愿回礼 / 聊天情境联动；`YJSP_V38`：性欲阶段 / 即刻与持续行动 / 高潮休息；`YJSP_V39`：模型健康检查 / 存档导出导入 / 地图导出导入；`YJSP_V320`：街区委托 / 收藏墙 / 应援与乐队等级 / 地图数据与模型；`YJSP_V321`：场景映射 / 乐队 BGM / 终端补全与 ANSI。
+- `window.YJSP_V37`：节日 / 约会 2.0 / 心愿回礼 / 聊天情境联动；`YJSP_V38`：性欲阶段 / 即刻与持续行动 / 高潮休息；`YJSP_V39`：模型健康检查 / 存档导出导入 / 地图导出导入；`YJSP_V320`：街区委托 / 收藏墙 / 应援与乐队等级 / 地图数据与模型；`YJSP_V321`：场景映射 / 乐队 BGM / 终端补全与 ANSI；`YJSP_V322`：默认地图自然街区布局查询与旧地图升级。
 - `window.YJSP_MAP_SDK.handle({op, ...})`：`help / template / info / read / validate / set_world / add_location / set_current / save / build_chunks / bake_loaded / expansion_info / rebuild_default_map / construct_now / compile_status` 等。
 - `window.YJSP_ADULT`：成人包 / 施工 / `construct`（同步）/ `constructAsync`。
 
 ## 版本摘要
 
+- **3.22.0**：默认 49 地点地图重排为紧凑自然街区（不规则坐标/朝向、最近邻街巷连边、100 条边）、dataVersion 4 / layoutVersion 2 organic-village-v2、旧地图升级提示与一键升级按钮、YJSP_V322。
 - **3.21.0**：新增 4 张本地矢量地点场景卡（红茶馆 / 野獃邸客厅 / 夜色公园 / 霓虹街机厅，场景卡 15 → 19）、12 类地点场景映射与地图 dataVersion 3、四支乐队专属 OGG BGM、终端 ANSI 彩色输出与命令补全。
 - **3.20.0**：每日街区委托板、Livehouse 三选一应援与乐队 Lv.1–5 粉丝等级、街区收藏墙（LP 播放 / 古着里程碑 / 双票根 / 乐队等级）、音乐街四店 3D 建模细分与默认地图 dataVersion 2、终端状态栏 / 历史命令 / 输出复制 / 日志筛选与分段条吸顶、docs/MUSIC_DISTRICT_DATA.md 3.20 补充。
 - **3.19.0**：音乐街三店场景卡（qwen-image-3.5 生成 3 张 + 乱码文字本地清理）、地图 / 剧情 / 约会 8 类地点场景联动、唱片行每日试听与古着屋每日试搭、小剧场三部三幕剧目、Livehouse 四阶段状态机与阶段步骤条、今日音乐街巡礼四店印章、docs/MUSIC_DISTRICT_DATA.md。

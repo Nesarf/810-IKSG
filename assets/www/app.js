@@ -1779,6 +1779,15 @@
       return { id: id, type: loc.type, modelStyle: loc.modelStyle || '', children: g.children.length, types: types };
     }
   };
+  window.YJSP_V322 = {
+    mapWorld: function () { return JSON.parse(JSON.stringify(defaultMapWorld())); },
+    mapLayout: function () {
+      var w = defaultMapWorld(), xs = w.locations.map(function (l) { return l.x; }), ys = w.locations.map(function (l) { return l.y; }), rots = {};
+      w.locations.forEach(function (l) { rots[String(l.rot || 0)] = true; });
+      return { dataVersion: w.dataVersion, revision: w.revision, layoutVersion: w.layoutVersion, layout: w.layout, features: w.features.slice(), locationCount: w.locations.length, edgeCount: w.edges.length, xMin: Math.min.apply(null, xs), xMax: Math.max.apply(null, xs), yMin: Math.min.apply(null, ys), yMax: Math.max.apply(null, ys), rotations: Object.keys(rots).length };
+    },
+    isOldLayout: isOldDefaultMapLayout, upgradeLayout: upgradeDefaultMapLayout
+  };
   window.YJSP_V321 = {
     scenes: function () { return JSON.parse(JSON.stringify(LOCATION_SCENE_MAP)); },
     sceneCount: function () { return GALLERY_DATA.event.length; },
@@ -2008,6 +2017,20 @@
     vintage: { sceneId: 'vintage', musicVenue: 'vintage', accent: '#ff8c69', dailyHint: '古着屋今日试搭与收藏里程碑', modelStyle: 'vintage-rack' },
     theater: { sceneId: 'theater_stage', musicVenue: 'theater', accent: '#ff6b7f', dailyHint: '小剧场三幕剧目与谢幕票根', modelStyle: 'theater-marquee' }
   };
+  var DEFAULT_MAP_LAYOUT = {
+    home: [-4.4, 4.2, -6], cafe: [-3.6, 0.2, 4], street: [0.0, 1.6, -3], arcade: [-1.1, 1.9, 6],
+    park: [-1.6, -0.9, 0], restroom: [-2.3, -1.8, 10], onsen: [3.2, -3.5, -4], garden: [-3.5, 2.6, 0],
+    shop: [-0.8, 3.0, -7], street_1: [-1.8, 1.3, 5], lovehotel: [0.0, -1.8, 8], arcade_2: [1.1, 1.2, -5],
+    alley: [-1.1, -2.7, 14], shrine: [-4.6, -1.8, 3], station: [0.3, 0.0, 0], street_2: [1.6, -0.7, -8],
+    ramen: [2.2, 2.9, 6], street_3: [-2.9, -0.4, -11], cafe_2: [0.9, 4.8, 8], bookstore: [2.8, 4.4, -5],
+    river: [-3.3, -4.1, 0], gym: [-3.0, 1.6, 4], street_4: [3.0, 1.4, -6], park_2: [-1.4, -3.6, 0],
+    school: [-2.2, 3.4, 4], shop_2: [1.5, 2.8, -4], street_5: [-0.8, -0.2, 12], station_2: [0.7, -2.7, 5],
+    apartment: [-2.7, 4.8, -8], vending: [-3.0, 0.9, 16], street_6: [-3.9, -2.4, -16], ramen_2: [4.3, 3.9, -4],
+    library: [3.4, 3.1, 6], park_3: [-1.0, 4.2, 0], shrine_2: [-4.0, -5.1, -4], home_2: [-4.7, 1.6, 5],
+    garden_2: [4.6, 1.9, -8], shop_3: [4.9, 0.5, 10], arcade_3: [2.6, -2.4, -7], restroom_2: [1.7, -3.6, 0],
+    onsen_2: [-0.1, -4.9, -5], beach: [5.5, -4.4, 4], forest: [-1.7, -5.7, 0], mountain: [-5.5, -5.6, 0],
+    livehouse: [2.7, -1.5, 5], record: [3.9, -0.6, -6], vintage: [4.7, -2.2, 8], theater: [2.4, -3.0, -4], street_7: [4.7, -3.5, -9]
+  };
   function defaultMapWorld() {
     var W = 7, H = 6;
     // [id, name, type, desc]
@@ -2067,10 +2090,12 @@
       var id = row[0], name = row[1], type = row[2], desc = row[3];
       var def = MAP_TYPE_DEFAULTS[type] || MAP_TYPE_DEFAULTS.shop;
       var col = idx % W, r = Math.floor(idx / W);
+      var lp = DEFAULT_MAP_LAYOUT[id] || [col * 1.3, r * 1.3, 0];
       var loc = {
         id: id, name: name, type: type, privacy: def.privacy, indoor: def.indoor, crowd: def.crowd,
         secluded: !!def.secluded, quiet: !!def.quiet, enterable: true,
-        x: col * 3, y: r * 3, w: def.w, d: def.d, h: def.h, rot: 0, desc: desc
+        x: Math.round((lp[0] + 6) * 100) / 100, y: Math.round((lp[1] + 6) * 100) / 100,
+        w: def.w, d: def.d, h: def.h, rot: Number(lp[2]) || 0, desc: desc
       };
       if (MUSIC_MAP_META[id]) {
         var mm = MUSIC_MAP_META[id];
@@ -2080,18 +2105,55 @@
         loc.sceneId = EXTRA_TYPE_SCENES[type].sceneId;
       }
       locations.push(loc);
-      if (!idGrid[r]) idGrid[r] = [];
-      idGrid[r][col] = id;
     });
-    for (var rr = 0; rr < H; rr++) {
-      for (var cc = 0; cc < W; cc++) {
-        if (cc < W - 1) edges.push([idGrid[rr][cc], idGrid[rr][cc + 1]]);
-        if (rr < H - 1) edges.push([idGrid[rr][cc], idGrid[rr + 1][cc]]);
-      }
+    var edgeSeen = {};
+    function addEdge(a, b) {
+      if (!a || !b || a === b) return;
+      var k = a < b ? a + '>' + b : b + '>' + a;
+      if (edgeSeen[k]) return;
+      edgeSeen[k] = true; edges.push([a, b]);
     }
-    // 斜向近道与特色连接
-    edges.push(['home', 'street_1'], ['cafe', 'street_1'], ['street_3', 'river'], ['school', 'park_3'], ['alley', 'shrine'], ['station', 'ramen'], ['park_2', 'gym'], ['river', 'shrine_2'], ['garden_2', 'street_7'], ['beach', 'street_7'], ['beach', 'river'], ['beach', 'onsen_2'], ['forest', 'park_2'], ['forest', 'mountain'], ['mountain', 'onsen_2'], ['livehouse', 'station'], ['livehouse', 'record'], ['livehouse', 'theater'], ['record', 'vintage'], ['vintage', 'street_1'], ['theater', 'station_2']);
-    return { version: 1, dataVersion: 3, revision: 3, features: ['music-district-3.21', 'scene-cards-19', 'venue-meta-v2', '5-class-models', 'extra-scenes-4'], name: '下北沢・810 完整街区', updatedAt: Date.now(), current: 'home', locations: locations, edges: edges };
+    // 3.22.0 有机布局：按实际距离连接最近邻，形成自然街巷网络
+    locations.forEach(function (a) {
+      var near = locations.filter(function (l) { return l.id !== a.id; }).map(function (l) {
+        var dx = l.x - a.x, dy = l.y - a.y;
+        return { id: l.id, d: Math.sqrt(dx * dx + dy * dy) };
+      }).sort(function (p, q) { return p.d - q.d; });
+      var added = 0;
+      for (var i = 0; i < near.length && added < 3; i++) {
+        if (near[i].d <= 2.35) { addEdge(a.id, near[i].id); added++; }
+      }
+    });
+    // 特色近道与场景关系连接
+    [['home', 'street_1'], ['cafe', 'street_1'], ['street_3', 'river'], ['school', 'park_3'], ['alley', 'shrine'], ['station', 'ramen'], ['park_2', 'gym'], ['river', 'shrine_2'], ['garden_2', 'street_7'], ['beach', 'street_7'], ['beach', 'river'], ['beach', 'onsen_2'], ['forest', 'park_2'], ['forest', 'mountain'], ['mountain', 'onsen_2'], ['livehouse', 'station'], ['livehouse', 'record'], ['livehouse', 'theater'], ['record', 'vintage'], ['vintage', 'street_1'], ['theater', 'station_2']].forEach(function (e) { addEdge(e[0], e[1]); });
+    // 保证全图连通：把最近的两个连通分量接起来
+    function components() {
+      var seen = {}, out = [];
+      locations.forEach(function (loc) {
+        if (seen[loc.id]) return;
+        var q = [loc.id], comp = []; seen[loc.id] = true;
+        while (q.length) {
+          var id = q.shift(); comp.push(id);
+          edges.forEach(function (e) { if (e[0] === id && !seen[e[1]]) { seen[e[1]] = true; q.push(e[1]); } else if (e[1] === id && !seen[e[0]]) { seen[e[0]] = true; q.push(e[0]); } });
+        }
+        out.push(comp);
+      });
+      return out;
+    }
+    var comps = components();
+    while (comps.length > 1) {
+      var best = null;
+      for (var ci = 0; ci < comps.length; ci++) for (var cj = ci + 1; cj < comps.length; cj++) {
+        comps[ci].forEach(function (ai) { comps[cj].forEach(function (bj) {
+          var a = locations.filter(function (l) { return l.id === ai; })[0], b = locations.filter(function (l) { return l.id === bj; })[0];
+          var dx = a.x - b.x, dy = a.y - b.y, d = dx * dx + dy * dy;
+          if (!best || d < best.d) best = { d: d, a: ai, b: bj };
+        }); });
+      }
+      if (!best) break;
+      addEdge(best.a, best.b); comps = components();
+    }
+    return { version: 1, dataVersion: 4, revision: 4, layoutVersion: 2, layout: 'organic-village-v2', features: ['music-district-3.22', 'scene-cards-19', 'venue-meta-v2', '5-class-models', 'extra-scenes-4', 'organic-layout-v2'], name: '下北沢・810 完整街区', updatedAt: Date.now(), current: 'home', locations: locations, edges: edges };
   }
   function mapValid(world) {
     if (!world || typeof world !== 'object' || !Array.isArray(world.locations) || !world.locations.length) return { ok: false, error: 'locations 为空' };
@@ -2334,7 +2396,7 @@
     }
     try { renderDatePlanner(); } catch (e) {}
     renderMapCanvas(); renderMapActions(); try { renderMapCacheState(); } catch (e) {} try { renderScheduleLine(); } catch (e) {}
-    try { renderFestivalUI(); renderDateExtras(); renderMusicSceneCard(); renderMapScene(); renderCommissionCard(); renderCollectionWall(); } catch (e) {}
+    try { renderFestivalUI(); renderDateExtras(); renderMusicSceneCard(); renderMapScene(); renderCommissionCard(); renderCollectionWall(); renderMapUpgradeNotice(); } catch (e) {}
   }
   var LOCATION_ACTIONS = {
     home: [
@@ -3983,6 +4045,12 @@
       if (t.ok === false) return { ok: false, error: t.error || 'template failed' };
       var b = JSON.parse(window.YJSP_MAP_SDK.handle({ op: 'build_chunks', gridSize: 40, name: '810 默认下北沢 3D' }) || '{}');
       if (!b.ok) return { ok: false, error: b.error || 'build_chunks failed' };
+      try {
+        if (mapStore.manifest) {
+          mapStore.manifest.layoutVersion = 2; mapStore.manifest.layout = 'organic-village-v2'; mapStore.manifest.dataVersion = 4;
+          mapManifestSave();
+        }
+      } catch (e) {}
       var bk = JSON.parse(window.YJSP_MAP_SDK.handle({ op: 'bake_loaded' }) || '{}');
       if (bk.ok === false) return { ok: false, error: bk.error || 'bake_loaded failed' };
       try { clearSenpaiSync(); stats.senpaiLocId = localMap && localMap.current ? localMap.current : 'home'; save(LS.stats, stats); } catch (e) {}
@@ -3990,6 +4058,41 @@
       try { renderMapCard(); } catch (e) {}
       return { ok: true, locations: b.locations || 42, chunks: b.chunks || 1, baked: bk.baked || 0 };
     } catch (e) { return { ok: false, error: String(e && e.message || e) }; }
+  }
+  function isOldDefaultMapLayout() {
+    try {
+      if (!mapStore.chunked || !mapStore.manifest || !localMap) return false;
+      var man = mapStore.manifest, nm = String(man.name || '');
+      if (nm.indexOf('默认') < 0 && nm.indexOf('810') < 0) return false;
+      return Number(man.layoutVersion || (localMap && localMap.layoutVersion) || 0) < 2;
+    } catch (e) { return false; }
+  }
+  function renderMapUpgradeNotice() {
+    try {
+      var box = $('#mapUpgradeNote'); if (!box) return;
+      if (!isOldDefaultMapLayout()) { box.style.display = 'none'; return; }
+      box.style.display = 'block';
+      var tx = $('#mapUpgradeText'), cur = (mapStore.manifest && Number(mapStore.manifest.totalLocations)) || (localMap && localMap.locations ? localMap.locations.length : 0);
+      if (tx) tx.textContent = '当前地图是旧版规则网格布局（' + cur + ' 地点）。3.22.0 默认地图已改为更紧凑的自然街巷布局：地点间距更近、坐标与朝向不规则、道路按邻近关系连接。点击下方按钮重建默认地图，会保留你当前所在地点。';
+    } catch (e) {}
+  }
+  function upgradeDefaultMapLayout() {
+    var prevCurrent = localMap ? localMap.current : '';
+    var prevSenpai = stats.senpaiLocId || '';
+    var res = rebuildDefaultMapWorld();
+    if (res && res.ok) {
+      try {
+        if (prevCurrent && mapLocById(prevCurrent)) {
+          localMap.current = prevCurrent;
+          if (prevSenpai && mapLocById(prevSenpai)) stats.senpaiLocId = prevSenpai;
+          saveLocalMap(); save(LS.stats, stats);
+        }
+      } catch (e) {}
+      toast('地图已升级为自然街区布局');
+      addLog('MAP', '旧地图布局升级为 organic-village-v2 · ' + res.locations + ' 地点');
+      try { renderMapCard(); } catch (e) {}
+    }
+    return res;
   }
   function mapSyncSummary() {
     if (!localMap) return '地图尚未建设';
@@ -8841,7 +8944,7 @@
     if (r2) r2.addEventListener('click', fetchProcessList);
     var out = $('#termOut');
     if (out && !out.childNodes.length) {
-      termWrite('810 IKSG 内置终端 v3.21.0 · 输入 help 查看内建命令；支持命令历史芯片、运行状态 / 耗时与输出复制；非 root，以应用权限运行 /system/bin/sh', 'meta');
+      termWrite('810 IKSG 内置终端 v3.22.0 · 输入 help 查看内建命令；支持命令历史芯片、运行状态 / 耗时与输出复制；非 root，以应用权限运行 /system/bin/sh', 'meta');
     }
     renderTermHistoryChips();
     termRefreshStatus();
@@ -9486,7 +9589,7 @@
     try { if (Bridge && typeof Bridge.systemInfo === 'function') info = JSON.parse(Bridge.systemInfo() || '{}'); } catch (e) {}
     var rows = [];
     rows.push('== 810 IKSG · Volcano 监督快照 ==');
-    rows.push('version 3.21.0 · pid ' + (info.pid != null ? info.pid : '?') + ' · uptime ' + fmtDur(info.uptimeMs));
+    rows.push('version 3.22.0 · pid ' + (info.pid != null ? info.pid : '?') + ' · uptime ' + fmtDur(info.uptimeMs));
     rows.push('页面 ' + currentTab + ' / ' + toolsMode + ' · ' + (document.hidden ? '后台' : '前台'));
     rows.push('内存 PSS ' + (info.pssKb ? (Math.round(info.pssKb / 102.4) / 10) + ' MB' : '—') + ' · 系统可用 ' + (info.memAvail ? fmtBytes(info.memAvail) + ' / ' + fmtBytes(info.memTotal) : '—'));
     rows.push('线程 ' + (info.threadCount != null ? info.threadCount : '?') + ' · CPU ' + (info.cpus || '?') + ' 核');
@@ -10711,7 +10814,7 @@
   /* ============================================================
    *  First-boot local compile (non-skippable onboarding)
    * ============================================================ */
-  var APP_VERSION = '3.21.0';
+  var APP_VERSION = '3.22.0';
   var ONBOARD_KEY = 'yjsp.onboard.v1';
   var COMPILE_PENDING_KEY = 'yjsp.compile.pending';
   var ADULT_PACK = null;
@@ -13124,7 +13227,7 @@
     addPresetTracks();
 
     bindHome();
-    try { bindChatContext(); bindFestival(); bindDate2(); bindGiftWish(); bindLustProgression(); bindDataTools(); bindMusicScene(); bindDistrictUI(); var bsv = $('#btnMapSceneView'); if (bsv && !bsv.__msv) { bsv.__msv = true; bsv.addEventListener('click', function () { if (!openCurrentScene()) toast('当前地点暂无场景图'); }); } $$('#generalActions .action-btn').forEach(function (b) { b.setAttribute('data-mode', 'instant'); }); } catch (e) {}
+    try { bindChatContext(); bindFestival(); bindDate2(); bindGiftWish(); bindLustProgression(); bindDataTools(); bindMusicScene(); bindDistrictUI(); var bsv = $('#btnMapSceneView'); if (bsv && !bsv.__msv) { bsv.__msv = true; bsv.addEventListener('click', function () { if (!openCurrentScene()) toast('当前地点暂无场景图'); }); } var bmu = $('#btnMapUpgradeLayout'); if (bmu && !bmu.__mub) { bmu.__mub = true; bmu.addEventListener('click', function () { upgradeDefaultMapLayout(); }); } $$('#generalActions .action-btn').forEach(function (b) { b.setAttribute('data-mode', 'instant'); }); } catch (e) {}
     try { autoBackupOnInit(); } catch (e) {}
     try { renderGiftCard(); applyWeatherUI(); } catch (e) {}
     bindQuotes();
@@ -13167,7 +13270,7 @@
     setInterval(function () { var dd = null; try { dd = refreshDaily(false); } catch (e) {} if (dd && dd.changed) { try { renderGiftCard(); refreshStats(); } catch (e) {} } }, 60000);
     setTimeout(checkSchedules, 2500);
     buildBuiltin();
-    addLog('APP', '810 IKSG 3.21.0 初始化完成 · 四张新地点场景卡 / 各乐队专属 BGM / 地图数据 v3 / 终端补全与 ANSI 彩色输出就绪');
+    addLog('APP', '810 IKSG 3.22.0 初始化完成 · 49 地点紧凑自然街区布局 / 邻近街巷连边 / 旧地图升级提示就绪');
 
     if (settings.notify && Bridge && Bridge.notifyLine) {
       setTimeout(function () {

@@ -20,7 +20,7 @@ async function make(seed){
     window.__asyncStart=0; window.__syncStart=0; window.__asyncArgs=null;
     function persist(){ try{ localStorage.setItem('__map', JSON.stringify(window.__map)); localStorage.setItem('__bin', JSON.stringify(window.__bin)); }catch(e){} }
     const todayS=(()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();})();
-    localStorage.setItem('yjsp.onboard.v1','done'); localStorage.setItem('yjsp.app.version', seed.appVersion||'3.21.0');
+    localStorage.setItem('yjsp.onboard.v1','done'); localStorage.setItem('yjsp.app.version', seed.appVersion||'3.22.0');
     var st=Object.assign({}, seed.stats||{}); st.day=todayS; st.dailyDay=todayS; st.stateAt=Date.now(); st.activityUntil=Date.now()+1800000; st.autoNextAt=Date.now()+3600000; st.activitySetAt=0;
     if(st.senpaiLocId===undefined) st.senpaiLocId='home';
     if(!st.outfitFxAt) st.outfitFxAt={};
@@ -80,7 +80,7 @@ const fsmod=await import('node:fs');
   const files=['event_cafe.webp','event_home.webp','event_park.webp','event_arcade.webp'].every(f=>fsmod.existsSync(ROOT+'/assets/www/gallery/'+f));
   const g=await page.evaluate(()=>({n:window.YJSP_V321.sceneCount(), scenes:window.YJSP_V321.scenes(), ids:window.YJSP_V315.gallery().event.map(x=>x.id), meta:window.YJSP_V320.mapMeta(), loc:window.YJSP_V321.locationSceneMeta()}));
   check('4 new scene webp files exist & gallery has 19 event scenes', files && g.n===19 && ['cafe','home','park','arcade'].every(id=>g.ids.includes(id)), {files,n:g.n,ids:g.ids.slice(-6)});
-  check('scene map & map data v3 include cafe/home/park/arcade', g.scenes.cafe.galleryId==='cafe' && g.scenes.home.galleryId==='home' && g.scenes.park.galleryId==='park' && g.scenes.arcade.galleryId==='arcade' && g.meta.dataVersion===3 && g.meta.features.includes('scene-cards-19') && ['home','cafe','park','arcade'].every(t=>g.loc[t]===t), {scenes:g.scenes,meta:g.meta,loc:g.loc});
+  check('scene map & map data v4 include cafe/home/park/arcade', g.scenes.cafe.galleryId==='cafe' && g.scenes.home.galleryId==='home' && g.scenes.park.galleryId==='park' && g.scenes.arcade.galleryId==='arcade' && g.meta.dataVersion===4 && g.meta.features.includes('scene-cards-19') && g.meta.features.includes('organic-layout-v2') && ['home','cafe','park','arcade'].every(t=>g.loc[t]===t), {scenes:g.scenes,meta:g.meta,loc:g.loc});
   const cases=[['cafe','event_cafe.webp','红茶馆'],['home','event_home.webp','野獃邸'],['park','event_park.webp','夜色公园'],['arcade','event_arcade.webp','霓虹街机厅']];
   const res=[];
   for(const [loc,img,title] of cases){
