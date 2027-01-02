@@ -1173,6 +1173,40 @@
     autumn: { sunny: 30, cloudy: 20, drizzle: 8, rain: 8, wind: 12, fog: 12, storm: 4, cold: 6 },
     winter: { sunny: 26, cloudy: 20, snow: 26, rain: 4, wind: 8, fog: 8, cold: 8, storm: 0, drizzle: 0 }
   };
+  var MAP_ENV_PALETTES = {
+    dawn: { name: '清晨微光', skyTop: '#2f3d68', skyBottom: '#f1a37c', fog: '#d8a38f', hemiSky: '#ffe1c2', hemiGround: '#5a4a5a', dir: '#ffd2a1', dirI: 0.65, hemiI: 0.75, night: 0.35 },
+    morning: { name: '上午晴光', skyTop: '#7bb8e8', skyBottom: '#e8f2f8', fog: '#e4edf2', hemiSky: '#ffffff', hemiGround: '#c8aa96', dir: '#fff4e0', dirI: 0.95, hemiI: 0.95, night: 0.0 },
+    noon: { name: '正午日光', skyTop: '#4e9bdc', skyBottom: '#d9edf8', fog: '#e6f0f5', hemiSky: '#ffffff', hemiGround: '#d8b8a2', dir: '#fff8e8', dirI: 1.05, hemiI: 1.0, night: 0.0 },
+    afternoon: { name: '午后暖阳', skyTop: '#6aa9dc', skyBottom: '#f4dcc0', fog: '#ead7c2', hemiSky: '#fff2dc', hemiGround: '#c49a80', dir: '#ffe2b0', dirI: 0.98, hemiI: 0.95, night: 0.08 },
+    dusk: { name: '傍晚暮色', skyTop: '#3d2d62', skyBottom: '#ff8c6e', fog: '#c27a76', hemiSky: '#ffc9a8', hemiGround: '#5c4254', dir: '#ffb184', dirI: 0.60, hemiI: 0.72, night: 0.55 },
+    evening: { name: '夜晚灯火', skyTop: '#0b1230', skyBottom: '#26335a', fog: '#1b2440', hemiSky: '#9fb6e8', hemiGround: '#2a2438', dir: '#cdd8ff', dirI: 0.32, hemiI: 0.55, night: 0.88 },
+    midnight: { name: '深夜月光', skyTop: '#050818', skyBottom: '#121a38', fog: '#0e1428', hemiSky: '#7f93c8', hemiGround: '#1c1a2c', dir: '#bfd0ff', dirI: 0.26, hemiI: 0.48, night: 1.0 }
+  };
+  var WEATHER_ENV = {
+    sunny: { light: 1.04, fogNear: 26, fogFar: 85, particles: 'none', tint: '#ffe9b0', tintAmt: 0.08 },
+    cloudy: { light: 0.88, fogNear: 22, fogFar: 70, particles: 'none', tint: '#c8d0d8', tintAmt: 0.22 },
+    drizzle: { light: 0.80, fogNear: 16, fogFar: 52, particles: 'rain', count: 120, speed: 18, opacity: 0.36, tint: '#7fa8c8', tintAmt: 0.30 },
+    rain: { light: 0.70, fogNear: 14, fogFar: 44, particles: 'rain', count: 230, speed: 26, opacity: 0.56, tint: '#5f88b8', tintAmt: 0.42 },
+    storm: { light: 0.55, fogNear: 10, fogFar: 34, particles: 'rain', count: 340, speed: 34, opacity: 0.66, tint: '#6a5aa8', tintAmt: 0.50 },
+    snow: { light: 0.90, fogNear: 12, fogFar: 44, particles: 'snow', count: 220, speed: 2.1, opacity: 0.80, tint: '#e8f1ff', tintAmt: 0.32 },
+    fog: { light: 0.78, fogNear: 8, fogFar: 30, particles: 'none', tint: '#a7b0a8', tintAmt: 0.46 },
+    wind: { light: 0.92, fogNear: 22, fogFar: 70, particles: 'wind', count: 95, speed: 8, opacity: 0.45, tint: '#9fc7b4', tintAmt: 0.16 },
+    heat: { light: 1.03, fogNear: 26, fogFar: 85, particles: 'heat', count: 70, speed: 0.7, opacity: 0.30, tint: '#ffb36a', tintAmt: 0.16 },
+    cold: { light: 0.96, fogNear: 26, fogFar: 85, particles: 'none', tint: '#bcdcff', tintAmt: 0.14 }
+  };
+  function mapHexToRgb(hex) { var h = String(hex || '#ffffff').replace('#', ''); if (h.length === 3) h = h[0]+h[0]+h[1]+h[1]+h[2]+h[2]; var n = parseInt(h, 16); return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 }; }
+  function mapMixHex(a, b, t) {
+    var x = mapHexToRgb(a), y = mapHexToRgb(b), k = Math.max(0, Math.min(1, Number(t) || 0));
+    function h2(v) { return ('0' + Math.round(v).toString(16)).slice(-2); }
+    return '#' + h2(x.r + (y.r - x.r) * k) + h2(x.g + (y.g - x.g) * k) + h2(x.b + (y.b - x.b) * k);
+  }
+  function mapEnvState() {
+    var w = weatherFor(), p = MAP_ENV_PALETTES[w.slotId] || MAP_ENV_PALETTES.noon, fx = WEATHER_ENV[w.id] || WEATHER_ENV.cloudy;
+    var effNight = Math.min(1, Math.max(0, (Number(p.night) || 0) + (fx.light < 0.9 ? 0.10 : 0)));
+    var lamp = Math.min(0.95, Math.max(0, ((Number(p.night) || 0) - 0.22) * 1.25 + (['rain','storm','fog','snow'].indexOf(w.id) >= 0 ? 0.22 : 0)));
+    var caption = p.name + ' · ' + (fx.particles === 'rain' ? '雨丝粒子' : fx.particles === 'snow' ? '飘雪粒子' : fx.particles === 'wind' ? '风叶粒子' : fx.particles === 'heat' ? '热气浮尘' : '能见度清晰') + (lamp > 0.35 ? ' · 夜间灯光已点亮' : '');
+    return { weather: w.id, weatherName: w.name, slotId: w.slotId, slotLabel: w.slotLabel, paletteName: p.name, palette: p, fx: fx, night: Number(p.night) || 0, effectiveNight: effNight, lampOpacity: lamp, caption: caption, summary: w.slotLabel + ' / ' + w.name + ' · ' + caption };
+  }
   function wxHash32(str) {
     var s = String(str || ''), h = 2166136261;
     for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = (h * 16777619) >>> 0; }
@@ -1267,6 +1301,8 @@
     var st = $('#stWeather'); if (st) st.textContent = w.summary + ' ｜ ' + w.desc;
     var pline = $('#weatherTip'); if (pline) pline.textContent = w.tip;
     var mw = $('#mapWeather'); if (mw) mw.textContent = '今日天气：' + w.summary + ' — ' + w.tip;
+    try { updateMapEnvUI(); } catch (e) {}
+    try { if (map3d && map3d.scene) map3dApplyEnvironment(false); } catch (e) {}
     try {
       document.body.setAttribute('data-wx', w.id);
       document.body.setAttribute('data-season', w.seasonId);
@@ -1299,7 +1335,7 @@
     63: { title: '传说の后辈 · 1919810+', text: '好感度到达 1919810。你们的故事已经成了下北沢流传的传说。' }
   };
   var LOCATION_STORIES = {
-    home: '野獣邸的客厅飘着红茶香，服务器风扇在远处低鸣，3D 打印机偶尔亮起一层薄薄的光。',
+    home: '野獃邸的客厅飘着红茶香，服务器风扇在远处低鸣，3D 打印机偶尔亮起一层薄薄的光。',
     arcade: '街机厅的音游机响起节奏，先輩的手指几乎化成残影；她回头朝你笑了一下，示意你站到旁边。',
     park: '公园的夜风把路灯吹得轻轻摇晃，秋千旁只剩下两个人的影子。',
     cafe: '红茶馆里放着慢拍子的爵士，先輩把杯子推到你面前，杯沿还留着她的温度。',
@@ -1800,6 +1836,21 @@
     nearby: function () { var cur = mapCurrent(); if (!cur) return []; return mapAdjacentIds(cur.id).map(function (id) { var l = mapLocById(id); return l ? { id: l.id, name: l.name, district: mapDistrictOf(l).name, distanceM: mapDistanceMeters(cur, l) } : null; }).filter(Boolean).sort(function (a, b) { return a.distanceM - b.distanceM; }); },
     modelChildren: function (id) { var l = (localMap && mapLocById(id)) || defaultMapWorld().locations.filter(function (x) { return x.id === id; })[0]; if (!l) return 0; var g = map3dModel(l); return g.children.length; }
   };
+  window.YJSP_V324 = {
+    roadClasses: function () { return JSON.parse(JSON.stringify(ROAD_CLASSES)); },
+    roads: mapRoadList,
+    edgeInfo: mapEdgeRoadInfo,
+    route: mapWeightedPath,
+    previewRoute: previewMapRoute,
+    goRoute: goPreviewedMapRoute,
+    routeState: mapRouteState,
+    envState: mapEnvState,
+    envPalettes: function () { return Object.keys(MAP_ENV_PALETTES).map(function (k) { var p = MAP_ENV_PALETTES[k]; return { id: k, name: p.name, night: p.night }; }); },
+    weatherEnv: function () { return JSON.parse(JSON.stringify(WEATHER_ENV)); },
+    applyEnv: function (force) { return map3dApplyEnvironment(force !== false); },
+    particles: function () { var P = map3d && map3d.particles; return P ? { type: P.type, count: P.count } : null; },
+    envSceneInfo: function () { return { hasScene: !!(map3d && map3d.scene), hasSky: !!(map3d && map3d.envSky), hasLights: !!(map3d && map3d.lights), hasLamps: !!(map3d && map3d.envLamps), hasParticles: !!(map3d && map3d.particles), particleType: map3d && map3d.particles ? map3d.particles.type : '', particleCount: map3d && map3d.particles ? map3d.particles.count : 0 }; }
+  };
   window.YJSP_V321 = {
     scenes: function () { return JSON.parse(JSON.stringify(LOCATION_SCENE_MAP)); },
     sceneCount: function () { return GALLERY_DATA.event.length; },
@@ -2050,6 +2101,16 @@
     music: { id: 'music', name: '音乐街', short: '音乐街', color: '#b48cff', desc: 'Livehouse、唱片行、古着屋与小剧场，下北泽的声音都从这里出发。' },
     riverside: { id: 'riverside', name: '河岸绿地', short: '河岸', color: '#8ff0a0', desc: '河堤步道、河畔公园、街角公园与稻荷小祠，傍晚适合散步。' },
     nature: { id: 'nature', name: '茶沢山麓', short: '山麓', color: '#ff8c69', desc: '茶沢山、下北沢の森、温泉、神社与海滩，城市边缘的自然风景。' }
+  };
+  var ROAD_CLASSES = {
+    main: { id: 'main', name: '主干道', width: 0.95, speed: 1.15, color: '#d8b28e', line: '#fff2df' },
+    station: { id: 'station', name: '站前步道', width: 0.85, speed: 1.10, color: '#a9c7d1', line: '#eefaff' },
+    shopping: { id: 'shopping', name: '商店街通り', width: 0.72, speed: 1.0, color: '#dbb99a', line: '#fff2df' },
+    music: { id: 'music', name: '音乐街通り', width: 0.76, speed: 1.05, color: '#b7a6d9', line: '#f0e9ff' },
+    residential: { id: 'residential', name: '住宅区小路', width: 0.56, speed: 0.95, color: '#cdbca8', line: '#f8f0e4' },
+    riverside: { id: 'riverside', name: '河岸步道', width: 0.6, speed: 0.9, color: '#a9c9af', line: '#f0fff2' },
+    alley: { id: 'alley', name: '后巷小路', width: 0.45, speed: 0.8, color: '#c5b39f', line: '#f5eadd' },
+    hill: { id: 'hill', name: '茶沢山道', width: 0.55, speed: 0.75, color: '#b4c49a', line: '#f7fbe9' }
   };
   var MAP_LOCATION_ENRICH = {
     home: { district: 'residential', subName: '野獃邸本馆 · 服务器与 3D 打印房' },
@@ -2518,6 +2579,7 @@
     var cur = mapCurrent(), places = nearbyPrivatePlaces(), adj = mapAdjacentIds(localMap.current);
     try { markMapVisited(localMap.current); } catch (e) {}
     try { renderMapDistrictLine(); } catch (e) {}
+    try { renderMapRouteOptions(); renderMapRouteLine(); } catch (e) {}
     var bytes = mapStore.chunked ? (Number(mapStore.manifest.totalBytes) || JSON.stringify(localMap).length) : JSON.stringify(localMap).length;
     function fmtBytes(n) { n = Number(n) || 0; if (n >= 1073741824) return (n / 1073741824).toFixed(2) + ' GB'; if (n >= 1048576) return (n / 1048576).toFixed(1) + ' MB'; if (n >= 1024) return Math.round(n / 1024) + ' KB'; return n + ' B'; }
     if (hint) {
@@ -3320,6 +3382,7 @@
       }
     });
     map3d.scene = null; map3d.pickables = []; map3d.beacon = null; map3d.ring = null; map3d.senpaiArrow = null; map3d.senpaiLabel = null;
+    map3d.lights = null; map3d.envSky = null; map3d.envStars = null; map3d.envSun = null; map3d.envMoon = null; map3d.envLamps = null; map3d.weatherGroup = null; map3d.particles = null; map3d.routeGroup = null; map3d.scenePos = null; map3d.envCenter = null;
   }
   function mapLocWorldPos(id) {
     if (!localMap || !Array.isArray(localMap.locations)) return null;
@@ -3487,8 +3550,9 @@
     scene.background = new THREE.Color(0xf7e9df);
     scene.fog = new THREE.Fog(0xf7e9df, 24, 80);
     map3d.scene = scene;
-    scene.add(new THREE.HemisphereLight(0xffffff, 0xd8b8a8, 0.95));
+    var hemi = new THREE.HemisphereLight(0xffffff, 0xd8b8a8, 0.95); scene.add(hemi);
     var dl = new THREE.DirectionalLight(0xfff1e0, 0.9); dl.position.set(8, 16, 6); scene.add(dl);
+    map3d.lights = { hemi: hemi, dir: dl };
     if (!localMap) { map3d.visibleCount = 0; return; }
     var all = localMap.locations || [];
     var nearIds = nearbyLocationIds();
@@ -3501,6 +3565,7 @@
       minX = Math.min(minX, px); maxX = Math.max(maxX, px); minZ = Math.min(minZ, pz); maxZ = Math.max(maxZ, pz);
     });
     var cx = (minX + maxX) / 2, cz = (minZ + maxZ) / 2;
+    map3d.scenePos = pos; map3d.envCenter = { x: cx, z: cz };
     span = Math.max(14, (maxX - minX) + 12, (maxZ - minZ) + 12);
     var groundSize = Math.max(30, span + 14);
     var ground = new THREE.Mesh(new THREE.PlaneGeometry(groundSize, groundSize), map3dMat(0xf2e3d5));
@@ -3520,15 +3585,14 @@
         var disc = new THREE.Mesh(new THREE.CircleGeometry(rad, 30), mat); disc.rotation.x = -Math.PI / 2; disc.position.set(ax, 0.012, az); scene.add(disc);
       });
     } catch (e) {}
-    var roadColors = { residential: 0xcdbca8, station: 0xa9c7d1, shopping: 0xdbb99a, music: 0xb7a6d9, riverside: 0xa9c9af, nature: 0xb4c49a };
     (localMap.edges || []).forEach(function (e) {
       var a = pos[e[0]], b = pos[e[1]]; if (!a || !b) return;
       var dx2 = b.x - a.x, dz2 = b.z - a.z, len = Math.sqrt(dx2 * dx2 + dz2 * dz2); if (len < 0.05) return;
-      var la = mapLocById(e[0]), lb = mapLocById(e[1]), dd = mapDistrictOf(la && la.district ? la : (lb || {}));
-      var roadMat = new THREE.MeshLambertMaterial({ color: roadColors[dd.id] || 0xc9a58b });
-      var road = new THREE.Mesh(new THREE.BoxGeometry(len, 0.05, 0.56), roadMat);
+      var ri = mapEdgeRoadInfo(e[0], e[1]), cl = ROAD_CLASSES[ri.cls] || ROAD_CLASSES.shopping;
+      var roadMat = new THREE.MeshLambertMaterial({ color: ri.colorHex || 0xc9a58b });
+      var road = new THREE.Mesh(new THREE.BoxGeometry(len, 0.05, ri.width || 0.56), roadMat);
       road.position.set((a.x + b.x) / 2, 0.06, (a.z + b.z) / 2); road.rotation.y = -Math.atan2(dz2, dx2); scene.add(road);
-      var center = new THREE.Mesh(new THREE.BoxGeometry(len * 0.86, 0.02, 0.05), map3dMat(0xf6ebe0));
+      var center = new THREE.Mesh(new THREE.BoxGeometry(len * 0.86, 0.02, Math.max(0.035, (ri.width || 0.56) * 0.08)), map3dMat(0xf6ebe0));
       center.position.set((a.x + b.x) / 2, 0.095, (a.z + b.z) / 2); center.rotation.y = road.rotation.y; scene.add(center);
     });
     // buildings / markers
@@ -3557,7 +3621,7 @@
       }
       map3d.shownIds.push(loc.id);
       if (loc.id === localMap.current || adj.indexOf(loc.id) >= 0 || all.length <= 12) {
-        var lb = map3dLabel(loc.name, loc.id === localMap.current);
+        var lb = map3dLabel(String(loc.name || '').replace(/「.*」$/, ''), loc.id === localMap.current);
         lb.position.set(p.x, 4.8 + (Number(loc.h) || 2.5), p.z);
         scene.add(lb); map3d.labelCount++;
       }
@@ -3576,12 +3640,37 @@
     map3d.baseRadius = Math.max(9, Math.min(26, span * 0.55 + 5));
     map3d.radius = map3d.baseRadius;
     map3d.theta = 0.85; map3d.phi = 0.92;
+    try { map3dApplyRouteHighlight(); } catch (e) {}
+    try { map3dApplyEnvironment(true); } catch (e) {}
+  }
+  function map3dApplyRouteHighlight() {
+    try {
+      if (!map3d.scene || !window.THREE) return;
+      if (map3d.routeGroup) {
+        map3d.scene.remove(map3d.routeGroup);
+        map3d.routeGroup.traverse(function (o) { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
+        map3d.routeGroup = null;
+      }
+      if (!mapRoutePreview || !mapRoutePreview.ok || !Array.isArray(mapRoutePreview.edges)) return;
+      var grp = new THREE.Group(); grp.userData.routeHighlight = true;
+      mapRoutePreview.edges.forEach(function (re) {
+        var a = mapLocWorldPos(re.from), b = mapLocWorldPos(re.to); if (!a || !b) return;
+        var dx = b.x - a.x, dz = b.z - a.z, len = Math.sqrt(dx * dx + dz * dz); if (len < 0.05) return;
+        var road = re.road || { width: 0.7 };
+        var ribbon = new THREE.Mesh(new THREE.BoxGeometry(len, 0.07, Math.max(0.34, (road.width || 0.7) * 0.72)), map3dMat(0x00e5ff, true));
+        ribbon.position.set((a.x + b.x) / 2, 0.16, (a.z + b.z) / 2); ribbon.rotation.y = -Math.atan2(dz, dx); grp.add(ribbon);
+        var core = new THREE.Mesh(new THREE.BoxGeometry(len * 0.94, 0.03, 0.07), map3dMat(0xffffff, true));
+        core.position.set((a.x + b.x) / 2, 0.2, (a.z + b.z) / 2); core.rotation.y = ribbon.rotation.y; grp.add(core);
+      });
+      map3d.scene.add(grp); map3d.routeGroup = grp;
+    } catch (e) {}
   }
   function map3dLoop(now) {
     requestAnimationFrame(map3dLoop);
     if (!map3d.renderer || map3d.mode !== '3d' || !map3d.scene || !map3d.camera) return;
     if (typeof currentTab !== 'undefined' && currentTab !== 'map') return;
     var dt = Math.min(0.06, Math.max(0, (now - (map3d.lastTime || now)) / 1000)); map3d.lastTime = now;
+    try { map3dUpdateWeatherParticles(dt); } catch (e) {}
     map3dUpdateSenpaiMove(dt);
     if (map3d.autoRotate && Object.keys(map3d.pointers || {}).length === 0) map3d.theta += dt * 0.22;
     if (map3d.beacon) { map3d.beacon.position.y = 4.2 + Math.sin(now / 420) * 0.25; map3d.beacon.rotation.y += dt * 1.4; }
@@ -3597,6 +3686,141 @@
       map3d.renderErrors = (map3d.renderErrors || 0) + 1;
       if (map3d.renderErrors >= 2) { try { addLog('MAP3D', 'WebGL 渲染异常，已回退 2D：' + String(e && e.message || e)); } catch (x) {} try { map3dSwitchFallback(); } catch (x) {} }
     }
+  }
+  function updateMapEnvUI() {
+    var el = $('#mapEnvLine'); if (!el) return;
+    if (!localMap) { el.textContent = '3D 环境：本地地图尚未加载'; return; }
+    el.textContent = '3D 环境：' + mapEnvState().summary;
+  }
+  function map3dApplyEnvironment(force) {
+    try {
+      if (!map3d.scene || !window.THREE) { try { updateMapEnvUI(); } catch (e) {} return null; }
+      var env = mapEnvState(), w = weatherFor(), p = env.palette, fx = env.fx, scene = map3d.scene;
+      var skyTop = mapMixHex(p.skyTop, fx.tint, fx.tintAmt * 0.55), skyBot = mapMixHex(p.skyBottom, fx.tint, fx.tintAmt * 0.42), fogCol = mapMixHex(p.fog, fx.tint, fx.tintAmt * 0.5);
+      scene.background = new THREE.Color(fogCol);
+      scene.fog = new THREE.Fog(fogCol, fx.fogNear, fx.fogFar);
+      if (map3d.lights) {
+        var hemi = map3d.lights.hemi, dl = map3d.lights.dir;
+        hemi.color.set(p.hemiSky); hemi.groundColor.set(p.hemiGround); hemi.intensity = p.hemiI * fx.light;
+        dl.color.set(p.dir); dl.intensity = p.dirI * fx.light;
+        var ang = ({ dawn: 0.14, morning: 0.30, noon: 0.48, afternoon: 0.62, dusk: 0.80, evening: 1.05, midnight: 1.30 }[w.slotId] || 0.48) * Math.PI;
+        dl.position.set(Math.cos(ang) * 16, 10 + Math.sin(ang) * 14, 6);
+      }
+      if (!map3d.envSky) {
+        var sc = document.createElement('canvas'); sc.width = 8; sc.height = 128;
+        var st = new THREE.CanvasTexture(sc); st.minFilter = THREE.LinearFilter;
+        var sky = new THREE.Mesh(new THREE.SphereGeometry(78, 24, 12), new THREE.MeshBasicMaterial({ map: st, side: THREE.BackSide, fog: false, depthWrite: false }));
+        sky.userData.envKeep = true; scene.add(sky); map3d.envSky = sky;
+      }
+      try {
+        var cvs = map3d.envSky.material.map.image, cx2 = cvs.getContext('2d'), gr = cx2.createLinearGradient(0, 0, 0, cvs.height);
+        gr.addColorStop(0, skyTop); gr.addColorStop(0.62, skyBot); gr.addColorStop(1, fogCol);
+        cx2.fillStyle = gr; cx2.fillRect(0, 0, cvs.width, cvs.height); map3d.envSky.material.map.needsUpdate = true;
+      } catch (e) {}
+      var ctr = map3d.envCenter || { x: 0, z: 0 };
+      if (!map3d.envStars) {
+        var sp = [], N = 130;
+        for (var i = 0; i < N; i++) {
+          var phi = Math.acos(1 - (i + 0.5) / N), th = i * 2.39996;
+          sp.push(Math.sin(phi) * Math.cos(th) * 70, Math.abs(Math.cos(phi)) * 62 + 8, Math.sin(phi) * Math.sin(th) * 70);
+        }
+        var sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3));
+        var stars = new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xffffff, size: 0.75, transparent: true, opacity: 0, depthWrite: false, fog: false }));
+        stars.position.set(ctr.x, 0, ctr.z); stars.userData.envKeep = true; scene.add(stars); map3d.envStars = stars;
+      }
+      var starOp = Math.max(0, env.effectiveNight - 0.32) * 1.35;
+      map3d.envStars.material.opacity = starOp; map3d.envStars.visible = starOp > 0.04;
+      if (!map3d.envSun) {
+        var sun = new THREE.Mesh(new THREE.SphereGeometry(3.1, 18, 12), new THREE.MeshBasicMaterial({ color: 0xfff1b8, transparent: true, opacity: 0.9, fog: false }));
+        sun.userData.envKeep = true; scene.add(sun); map3d.envSun = sun;
+      }
+      if (!map3d.envMoon) {
+        var moon = new THREE.Mesh(new THREE.SphereGeometry(2.4, 16, 10), new THREE.MeshBasicMaterial({ color: 0xe4ebff, transparent: true, opacity: 0.9, fog: false }));
+        moon.userData.envKeep = true; scene.add(moon); map3d.envMoon = moon;
+      }
+      var sa = ({ dawn: 0.14, morning: 0.30, noon: 0.48, afternoon: 0.62, dusk: 0.80, evening: 1.05, midnight: 1.30 }[w.slotId] || 0.48) * Math.PI;
+      map3d.envSun.position.set(ctr.x + Math.cos(sa) * 48, 12 + Math.sin(sa) * 40, ctr.z - 36);
+      map3d.envSun.material.opacity = Math.max(0, 0.95 - env.effectiveNight * 1.15); map3d.envSun.visible = map3d.envSun.material.opacity > 0.05;
+      map3d.envMoon.position.set(ctr.x - Math.cos(sa) * 46, 18 + Math.sin((1.0 - Math.min(1, sa / Math.PI)) * Math.PI) * 34, ctr.z - 38);
+      map3d.envMoon.material.opacity = Math.max(0, (env.effectiveNight - 0.22) * 1.3); map3d.envMoon.visible = map3d.envMoon.material.opacity > 0.05;
+      if (!map3d.envLamps && map3d.scenePos && localMap) {
+        var lgrp = new THREE.Group(), lmat = new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0 }), lgeo = new THREE.SphereGeometry(0.16, 8, 6);
+        localMap.locations.forEach(function (l) {
+          var q = map3d.scenePos[l.id]; if (!q) return;
+          var m = new THREE.Mesh(lgeo, lmat); m.position.set(q.x + 0.42, 2.6 + (Number(l.h) || 2.6) * 0.28, q.z + 0.55); lgrp.add(m);
+        });
+        lgrp.userData.envKeep = true; scene.add(lgrp); map3d.envLamps = lgrp; map3d.envLampMat = lmat;
+      }
+      if (map3d.envLamps && map3d.envLampMat) { map3d.envLampMat.opacity = env.lampOpacity; map3d.envLamps.visible = env.lampOpacity > 0.05; }
+      var key = env.weather + '|' + (env.fx.particles || 'none') + '|' + (env.fx.count || 0);
+      if (force || map3d.envParticleKey !== key || !map3d.weatherGroup) { map3d.envParticleKey = key; map3dBuildWeatherParticles(env); }
+      try { updateMapEnvUI(); } catch (e) {}
+      return env;
+    } catch (e) { return null; }
+  }
+  function map3dBuildWeatherParticles(env) {
+    try {
+      var scene = map3d.scene; if (!scene) return;
+      if (map3d.weatherGroup) {
+        scene.remove(map3d.weatherGroup);
+        map3d.weatherGroup.traverse(function (o) { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
+        map3d.weatherGroup = null; map3d.particles = null;
+      }
+      var type = env.fx && env.fx.particles;
+      if (!type || type === 'none') { map3d.particles = null; return; }
+      var c = map3d.envCenter || { x: 0, z: 0 }, R = 24, H = 17, count = env.fx.count || 120, grp = new THREE.Group();
+      grp.userData.envKeep = true;
+      if (type === 'rain') {
+        var base = new Float32Array(count * 3), arr = new Float32Array(count * 6), spd = new Float32Array(count);
+        for (var i = 0; i < count; i++) { base[i * 3] = c.x + (Math.random() - 0.5) * R * 2; base[i * 3 + 1] = Math.random() * H; base[i * 3 + 2] = c.z + (Math.random() - 0.5) * R * 2; spd[i] = (env.fx.speed || 24) * (0.75 + Math.random() * 0.5); }
+        var geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(arr, 3));
+        var mat = new THREE.LineBasicMaterial({ color: 0xaad8ff, transparent: true, opacity: env.fx.opacity || 0.5 });
+        var lines = new THREE.LineSegments(geo, mat); grp.add(lines);
+        map3d.particles = { type: 'rain', base: base, arr: arr, spd: spd, count: count, geo: geo, center: c, height: H, radius: R, group: grp, slant: 0.14 };
+      } else {
+        var b2 = new Float32Array(count * 3), a2 = new Float32Array(count * 3);
+        for (var j = 0; j < count; j++) { b2[j * 3] = c.x + (Math.random() - 0.5) * R * 2; b2[j * 3 + 1] = Math.random() * H; b2[j * 3 + 2] = c.z + (Math.random() - 0.5) * R * 2; a2[j * 3] = b2[j * 3]; a2[j * 3 + 1] = b2[j * 3 + 1]; a2[j * 3 + 2] = b2[j * 3 + 2]; }
+        var g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.BufferAttribute(a2, 3));
+        var col = type === 'snow' ? 0xffffff : type === 'wind' ? 0xd9b36a : 0xffd27a;
+        var sz = type === 'snow' ? 0.24 : type === 'wind' ? 0.16 : 0.10;
+        var pmat = new THREE.PointsMaterial({ color: col, size: sz, transparent: true, opacity: env.fx.opacity || 0.4, depthWrite: false });
+        var pts = new THREE.Points(g2, pmat); grp.add(pts);
+        map3d.particles = { type: type, base: b2, arr: a2, count: count, geo: g2, center: c, height: H, radius: R, speed: env.fx.speed || 2, group: grp, time: 0 };
+      }
+      scene.add(grp); map3d.weatherGroup = grp; map3dUpdateWeatherParticles(0);
+    } catch (e) {}
+  }
+  function map3dUpdateWeatherParticles(dt) {
+    var P = map3d.particles; if (!P || !P.geo) return;
+    var arr = P.arr, base = P.base, c = P.center, R = P.radius || 24, H = P.height || 17, i;
+    dt = Math.min(0.1, Math.max(0, Number(dt) || 0));
+    if (P.type === 'rain') {
+      for (i = 0; i < P.count; i++) {
+        var y = base[i * 3 + 1] - P.spd[i] * dt; if (y < 0) y += H; base[i * 3 + 1] = y;
+        var x = base[i * 3], z = base[i * 3 + 2];
+        arr[i * 6] = x; arr[i * 6 + 1] = y; arr[i * 6 + 2] = z;
+        arr[i * 6 + 3] = x + P.slant; arr[i * 6 + 4] = y - 0.85; arr[i * 6 + 5] = z;
+      }
+    } else if (P.type === 'snow') {
+      P.time += dt;
+      for (i = 0; i < P.count; i++) {
+        var yy = base[i * 3 + 1] - P.speed * dt * (0.65 + (i % 5) * 0.12); if (yy < 0) yy += H; base[i * 3 + 1] = yy;
+        arr[i * 3] = base[i * 3] + Math.sin(P.time * 0.9 + i * 1.7) * 0.42; arr[i * 3 + 1] = yy; arr[i * 3 + 2] = base[i * 3 + 2] + Math.cos(P.time * 0.6 + i) * 0.24;
+      }
+    } else if (P.type === 'wind') {
+      P.time += dt;
+      for (i = 0; i < P.count; i++) {
+        var xx = base[i * 3] + P.speed * dt * (0.7 + (i % 3) * 0.25); if (xx > c.x + R) xx -= R * 2; base[i * 3] = xx;
+        arr[i * 3] = xx; arr[i * 3 + 1] = base[i * 3 + 1] + Math.sin(P.time * 2.2 + i) * 0.35; arr[i * 3 + 2] = base[i * 3 + 2] + Math.cos(P.time * 1.7 + i) * 0.2;
+      }
+    } else if (P.type === 'heat') {
+      P.time += dt;
+      for (i = 0; i < P.count; i++) {
+        var hy = base[i * 3 + 1] + P.speed * dt * (0.5 + (i % 4) * 0.2); if (hy > H) hy = 0; base[i * 3 + 1] = hy;
+        arr[i * 3] = base[i * 3] + Math.sin(P.time * 1.2 + i) * 0.25; arr[i * 3 + 1] = hy; arr[i * 3 + 2] = base[i * 3 + 2] + Math.cos(P.time + i) * 0.2;
+      }
+    }
+    try { P.geo.attributes.position.needsUpdate = true; } catch (e) {}
   }
   function map3dPick(ev) {
     if (!map3d.renderer || !map3d.camera) return;
@@ -3635,12 +3859,20 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = '#fffaf5'; ctx.fillRect(0, 0, w, h);
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     if (!localMap) { ctx.fillStyle = '#8a6b58'; ctx.font = '12px sans-serif'; ctx.fillText('本地地图尚未建设', w / 2, h / 2); return; }
-    var all = localMap.locations || [], show = all.slice(0, 20), minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    var all = localMap.locations || [], show = all.slice(0, 50), minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
     show.forEach(function (l) { var x = Number(l.x) || 0, y = Number(l.y) || 0; minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y); });
     var pad = 24, spanX = Math.max(0.001, maxX - minX), spanY = Math.max(0.001, maxY - minY), pos = {};
     show.forEach(function (l) { pos[l.id] = { x: pad + ((Number(l.x) || 0) - minX) / spanX * (w - pad * 2), y: h - pad - ((Number(l.y) || 0) - minY) / spanY * (h - pad * 2) }; });
-    ctx.strokeStyle = '#d8bfae'; ctx.lineWidth = 2;
-    (localMap.edges || []).forEach(function (e) { var a = pos[e[0]], b = pos[e[1]]; if (!a || !b) return; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); });
+    (localMap.edges || []).forEach(function (e) {
+      var a = pos[e[0]], b = pos[e[1]]; if (!a || !b) return;
+      var ri = mapEdgeRoadInfo(e[0], e[1]);
+      ctx.strokeStyle = ri.color || '#d8bfae'; ctx.lineWidth = Math.max(1.5, (ri.width || 0.56) * 4);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    });
+    if (mapRoutePreview && mapRoutePreview.ok && Array.isArray(mapRoutePreview.edges)) {
+      ctx.strokeStyle = '#00c8e6'; ctx.lineWidth = 4;
+      mapRoutePreview.edges.forEach(function (re) { var a = pos[re.from], b = pos[re.to]; if (!a || !b) return; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); });
+    }
     window.__mapCanvasHits = [];
     show.forEach(function (l) { var p = pos[l.id]; ctx.beginPath(); ctx.arc(p.x, p.y, l.id === localMap.current ? 8 : 5, 0, Math.PI * 2); ctx.fillStyle = l.id === localMap.current ? '#d8588f' : '#9b7a63'; ctx.fill(); ctx.fillStyle = '#4a2633'; ctx.font = '10px sans-serif'; ctx.fillText(String(l.name).slice(0, 8), p.x, p.y - 12); window.__mapCanvasHits.push({ id: l.id, x: p.x, y: p.y, r: 14 }); });
   }
@@ -4669,6 +4901,132 @@
     }
     return dist;
   }
+  var mapRoutePreview = null;
+  function mapEdgeRoadInfo(aId, bId) {
+    var la = mapLocById(aId) || ensureMapLocation(aId), lb = mapLocById(bId) || ensureMapLocation(bId);
+    var da = mapDistrictOf(la).id, db = mapDistrictOf(lb).id, cls = 'shopping', name = '商店街小巷';
+    if (aId === 'street_1' || bId === 'street_1') { cls = 'main'; name = '本通り商店街'; }
+    else if ((da === 'music' && db !== 'music' && (aId === 'station' || bId === 'station')) || (db === 'music' && da !== 'music' && (aId === 'station' || bId === 'station'))) { cls = 'music'; name = '音乐街入口坡道'; }
+    else if (da === 'music' && db === 'music') { cls = 'music'; name = '音乐街通り'; }
+    else if (da === 'station' || db === 'station' || aId === 'street_2' || bId === 'street_2') { cls = 'station'; name = '站前广场步道'; }
+    else if (aId === 'alley' || bId === 'alley') { cls = 'alley'; name = '后巷小路'; }
+    else if (da === 'riverside' || db === 'riverside') { cls = 'riverside'; name = '河岸步道'; }
+    else if (da === 'nature' || db === 'nature') {
+      cls = 'hill';
+      if (aId === 'forest' || bId === 'forest') name = '森林小径';
+      else if (aId === 'mountain' || bId === 'mountain') name = '茶沢山道';
+      else name = '山麓步道';
+    }
+    else if (da === 'residential' || db === 'residential') { cls = 'residential'; name = '住宅区小路'; }
+    var def = ROAD_CLASSES[cls] || ROAD_CLASSES.shopping;
+    return { id: aId + '>' + bId, from: aId, to: bId, cls: cls, clsName: def.name, name: name, width: def.width, speed: def.speed, color: def.color, line: def.line, colorHex: parseInt(def.color.slice(1), 16) };
+  }
+  function mapRoadList() {
+    if (!localMap || !Array.isArray(localMap.edges)) return [];
+    return localMap.edges.map(function (e) { return mapEdgeRoadInfo(e[0], e[1]); });
+  }
+  function mapWeatherWalkFactor(w) {
+    var m = { sunny: 1.05, cloudy: 1.0, drizzle: 0.92, rain: 0.84, storm: 0.70, snow: 0.76, fog: 0.86, wind: 0.92, heat: 0.86, cold: 0.90 };
+    return m[(w && w.id) || 'cloudy'] || 1;
+  }
+  function mapTimeWalkFactor(slotId) {
+    var m = { dawn: 0.95, morning: 1.02, noon: 1.0, afternoon: 1.01, dusk: 0.96, evening: 0.90, midnight: 0.86 };
+    return m[slotId || 'noon'] || 1;
+  }
+  function mapWeightedPath(fromId, toId) {
+    if (!localMap || !Array.isArray(localMap.locations)) return { ok: false, error: 'no_map' };
+    fromId = fromId || localMap.current; toId = toId || fromId;
+    var from = ensureMapLocation(fromId); var to = ensureMapLocation(toId);
+    if (!from || !to) return { ok: false, error: 'location_missing' };
+    var w = weatherFor(), wf = mapWeatherWalkFactor(w), tf = mapTimeWalkFactor(w.slotId);
+    var adj = {};
+    (localMap.edges || []).forEach(function (e) {
+      if (!e || e.length < 2) return;
+      if (!adj[e[0]]) adj[e[0]] = []; if (!adj[e[1]]) adj[e[1]] = [];
+      adj[e[0]].push(e[1]); adj[e[1]].push(e[0]);
+    });
+    var dist = {}, prev = {}, prevRoad = {}, done = {}, seq = [];
+    dist[fromId] = 0; seq.push(fromId);
+    while (seq.length) {
+      var bi = 0; for (var i = 1; i < seq.length; i++) if ((dist[seq[i]] || 1e9) < (dist[seq[bi]] || 1e9)) bi = i;
+      var u = seq.splice(bi, 1)[0]; if (done[u]) continue; done[u] = true;
+      if (u === toId) break;
+      (adj[u] || []).forEach(function (v) {
+        if (done[v]) return;
+        var road = mapEdgeRoadInfo(u, v), lu = mapLocById(u), lv = mapLocById(v);
+        var lenM = mapDistanceMeters(lu, lv), sec = lenM / Math.max(0.1, road.speed * wf * tf);
+        var nd = (dist[u] || 0) + sec;
+        if (dist[v] === undefined || nd < dist[v]) { dist[v] = nd; prev[v] = u; prevRoad[v] = road; if (seq.indexOf(v) < 0) seq.push(v); }
+      });
+    }
+    if (dist[toId] === undefined) return { ok: false, error: 'no_path' };
+    var path = [toId], x = toId, edges = [], totalM = 0, totalSec = 0, roads = [], roadSeen = {};
+    while (prev[x] !== undefined) {
+      var p = prev[x], rd = prevRoad[x], lp = mapLocById(p), lx = mapLocById(x);
+      path.unshift(p); var lm = mapDistanceMeters(lp, lx); totalM += lm; totalSec += lm / Math.max(0.1, rd.speed * wf * tf);
+      edges.unshift({ from: p, to: x, road: rd });
+      var rn = rd.clsName + '「' + rd.name + '」';
+      if (!roadSeen[rd.name]) { roadSeen[rd.name] = true; roads.push(rd.name); }
+      x = p;
+    }
+    return { ok: true, from: fromId, to: toId, fromName: from.name, toName: to.name, path: path, edges: edges, distanceM: totalM, etaSec: Math.max(1, Math.round(totalSec)), roads: roads, weather: w.id, weatherName: w.name, slotId: w.slotId, slotLabel: w.slotLabel, walkFactor: wf, timeFactor: tf };
+  }
+  function renderMapRouteOptions() {
+    var sel = $('#mapRouteTarget'); if (!sel || !localMap) return;
+    var curId = localMap.current, old = sel.value;
+    var list = mapAllKnownLocations().filter(function (l) { return l && l.id !== curId; });
+    list.sort(function (a, b) { var da = mapDistrictOf(a), db = mapDistrictOf(b); if (da.name !== db.name) return da.name < db.name ? -1 : 1; return String(a.name).localeCompare(String(b.name)); });
+    sel.innerHTML = '';
+    list.forEach(function (l) {
+      var o = document.createElement('option'); o.value = l.id;
+      var d = mapDistrictOf(l);
+      o.textContent = d.short + ' · ' + l.name + (d.subName ? '「' + d.subName + '」' : '');
+      sel.appendChild(o);
+    });
+    var ids = list.map(function (l) { return l.id; });
+    if (old && ids.indexOf(old) >= 0) sel.value = old;
+    else if (mapRoutePreview && mapRoutePreview.to && ids.indexOf(mapRoutePreview.to) >= 0) sel.value = mapRoutePreview.to;
+    else if (ids.length) sel.value = ids[0];
+  }
+  function renderMapRouteLine() {
+    var el = $('#mapRouteLine'); if (!el) return;
+    if (!localMap) { el.textContent = '路线预览：地图尚未加载'; return; }
+    if (mapRoutePreview && mapRoutePreview.ok && mapRoutePreview.from === localMap.current) {
+      var r = mapRoutePreview;
+      el.textContent = '路线：' + r.fromName + ' → ' + r.toName + ' · ' + (r.path.length - 1) + ' 段 · ' + Math.round(r.distanceM) + 'm · 约 ' + r.etaSec + ' 秒（' + Math.max(1, Math.ceil(r.etaSec / 60)) + ' 分）· 道路：' + r.roads.join(' / ') + ' · ' + r.weatherName + ' / ' + r.slotLabel + '（步行修正 ×' + (r.walkFactor * r.timeFactor).toFixed(2) + '）';
+    } else el.textContent = '路线预览：选择目的地后点「路线预览」查看带权最短路径（受道路等级、天气与时段影响）';
+  }
+  function previewMapRoute(targetId) {
+    if (!localMap) return { ok: false, error: 'no_map' };
+    var sel = $('#mapRouteTarget');
+    var to = targetId || (sel && sel.value) || '';
+    if (!to) return { ok: false, error: 'no_target' };
+    if (to === localMap.current) { mapRoutePreview = null; renderMapRouteLine(); renderMapCanvas(); map3dApplyRouteHighlight(); return { ok: false, error: 'same_location' }; }
+    var res = mapWeightedPath(localMap.current, to);
+    mapRoutePreview = res.ok ? res : null;
+    renderMapRouteLine(); try { renderMapCanvas(); } catch (e) {} try { map3dApplyRouteHighlight(); } catch (e) {}
+    if (res.ok) { addLog('MAP', '路线预览：' + res.fromName + ' → ' + res.toName + ' · ' + Math.round(res.distanceM) + 'm · 约 ' + res.etaSec + ' 秒 · ' + res.roads.join(' / ')); toast('路线：' + Math.round(res.distanceM) + 'm · 约 ' + res.etaSec + ' 秒'); }
+    else toast('未找到可走路线');
+    return res;
+  }
+  function goPreviewedMapRoute() {
+    if (!localMap) return { ok: false, error: 'no_map' };
+    var sel = $('#mapRouteTarget'), to = sel && sel.value;
+    if (!to) return { ok: false, error: 'no_target' };
+    if (!mapRoutePreview || !mapRoutePreview.ok || mapRoutePreview.from !== localMap.current || mapRoutePreview.to !== to) {
+      var pr = previewMapRoute(to); if (!pr || !pr.ok) return pr || { ok: false, error: 'no_route' };
+    }
+    var rp = mapRoutePreview;
+    var res = syncMapTo(rp.to, { source: '道路', label: '沿路线前往', follow: true, holdMs: 40 * 60000, reasonLabel: '街区路线' });
+    if (res && res.ok) {
+      addLog('MAP', '沿路线前往 ' + rp.toName + '：' + Math.round(rp.distanceM) + 'm · 约 ' + rp.etaSec + ' 秒 · ' + rp.roads.join(' / '));
+      mapRoutePreview = null;
+      var ml = $('#mapRouteLine'); if (ml) ml.textContent = '已到达 ' + res.loc.name + '（经由 ' + rp.roads.join(' / ') + ' · ' + Math.round(rp.distanceM) + 'm）';
+      try { renderMapCanvas(); map3dApplyRouteHighlight(); } catch (e) {}
+    }
+    return { ok: !!(res && res.ok), route: rp, res: res };
+  }
+  function mapRouteState() { return mapRoutePreview ? JSON.parse(JSON.stringify(mapRoutePreview)) : null; }
   function autoPlanDateStops() {
     if (!localMap || !Array.isArray(localMap.locations) || !localMap.current) return [];
     var dist = mapDistanceMap(localMap.current);
@@ -9231,7 +9589,7 @@
     if (r2) r2.addEventListener('click', fetchProcessList);
     var out = $('#termOut');
     if (out && !out.childNodes.length) {
-      termWrite('810 IKSG 内置终端 v3.23.0 · 输入 help 查看内建命令；支持命令历史芯片、运行状态 / 耗时与输出复制；非 root，以应用权限运行 /system/bin/sh', 'meta');
+      termWrite('810 IKSG 内置终端 v3.24.0 · 输入 help 查看内建命令；支持命令历史芯片、运行状态 / 耗时与输出复制；非 root，以应用权限运行 /system/bin/sh', 'meta');
     }
     renderTermHistoryChips();
     termRefreshStatus();
@@ -9876,7 +10234,7 @@
     try { if (Bridge && typeof Bridge.systemInfo === 'function') info = JSON.parse(Bridge.systemInfo() || '{}'); } catch (e) {}
     var rows = [];
     rows.push('== 810 IKSG · Volcano 监督快照 ==');
-    rows.push('version 3.23.0 · pid ' + (info.pid != null ? info.pid : '?') + ' · uptime ' + fmtDur(info.uptimeMs));
+    rows.push('version 3.24.0 · pid ' + (info.pid != null ? info.pid : '?') + ' · uptime ' + fmtDur(info.uptimeMs));
     rows.push('页面 ' + currentTab + ' / ' + toolsMode + ' · ' + (document.hidden ? '后台' : '前台'));
     rows.push('内存 PSS ' + (info.pssKb ? (Math.round(info.pssKb / 102.4) / 10) + ' MB' : '—') + ' · 系统可用 ' + (info.memAvail ? fmtBytes(info.memAvail) + ' / ' + fmtBytes(info.memTotal) : '—'));
     rows.push('线程 ' + (info.threadCount != null ? info.threadCount : '?') + ' · CPU ' + (info.cpus || '?') + ' 核');
@@ -10474,7 +10832,7 @@
     var m = String(line || '').match(/^\/(\S+)\s*([\s\S]*)$/); if (!m) return false;
     var cmd = m[1].toLowerCase(), arg = m[2].trim();
     if (cmd === 'help') {
-      hubSayBot('指令一覧', '/help · ' + window.YJSP_CHAT_SDK.helpText() + ' · /confess（10000 好感告白演出）· /route（恋人/知音路线事件）· /summary（自动记忆总结）· /sex（恋人阶段）· /go <地点>（地图同步）· /where（地图与先輩同步状态）· /card [id|名称] · /persona [senpai|genki|cool] · /memory [内容] · /clear\n聊天区只做聊天、人物卡与插件；操作 810（shell / 自改 / 设置）请到终端「野獣邸」找先輩。');
+      hubSayBot('指令一覧', '/help · ' + window.YJSP_CHAT_SDK.helpText() + ' · /confess（10000 好感告白演出）· /route（恋人/知音路线事件）· /summary（自动记忆总结）· /sex（恋人阶段）· /go <地点>（地图同步）· /where（地图与先輩同步状态）· /card [id|名称] · /persona [senpai|genki|cool] · /memory [内容] · /clear\n聊天区只做聊天、人物卡与插件；操作 810（shell / 自改 / 设置）请到终端「野獸邸」找先輩。');
       return true;
     }
     if (cmd === 'where') { hubSayBot('地图同步', mapSyncSummary()); return true; }
@@ -10540,7 +10898,7 @@
     }
     if (cmd === 'clear') { resetChat(); return true; }
     if (cmd === 'shell' || cmd === 'codex'  || cmd === 'notify' || cmd === 'status') {
-      hubSayBot('聊天区不执行 810 操作', '聊天区人物卡只做 persona；操作 810 请到终端「野獣邸」找先輩。');
+      hubSayBot('聊天区不执行 810 操作', '聊天区人物卡只做 persona；操作 810 请到终端「野獸邸」找先輩。');
       return true;
     }
     hubSayBot('未知指令', '输入 /help 查看指令列表');
@@ -11101,7 +11459,7 @@
   /* ============================================================
    *  First-boot local compile (non-skippable onboarding)
    * ============================================================ */
-  var APP_VERSION = '3.23.0';
+  var APP_VERSION = '3.24.0';
   var ONBOARD_KEY = 'yjsp.onboard.v1';
   var COMPILE_PENDING_KEY = 'yjsp.compile.pending';
   var ADULT_PACK = null;
@@ -13515,7 +13873,7 @@
     addPresetTracks();
 
     bindHome();
-    try { bindChatContext(); bindFestival(); bindDate2(); bindGiftWish(); bindLustProgression(); bindDataTools(); bindMusicScene(); bindDistrictUI(); var bsv = $('#btnMapSceneView'); if (bsv && !bsv.__msv) { bsv.__msv = true; bsv.addEventListener('click', function () { if (!openCurrentScene()) toast('当前地点暂无场景图'); }); } var bmu = $('#btnMapUpgradeLayout'); if (bmu && !bmu.__mub) { bmu.__mub = true; bmu.addEventListener('click', function () { upgradeDefaultMapLayout(); }); } var bme = $('#btnMapExploreNext'); if (bme && !bme.__meb) { bme.__meb = true; bme.addEventListener('click', function () { exploreNextLocation(); }); } $$('#generalActions .action-btn').forEach(function (b) { b.setAttribute('data-mode', 'instant'); }); } catch (e) {}
+    try { bindChatContext(); bindFestival(); bindDate2(); bindGiftWish(); bindLustProgression(); bindDataTools(); bindMusicScene(); bindDistrictUI(); var bsv = $('#btnMapSceneView'); if (bsv && !bsv.__msv) { bsv.__msv = true; bsv.addEventListener('click', function () { if (!openCurrentScene()) toast('当前地点暂无场景图'); }); } var bmu = $('#btnMapUpgradeLayout'); if (bmu && !bmu.__mub) { bmu.__mub = true; bmu.addEventListener('click', function () { upgradeDefaultMapLayout(); }); } var bme = $('#btnMapExploreNext'); if (bme && !bme.__meb) { bme.__meb = true; bme.addEventListener('click', function () { exploreNextLocation(); }); } var brp = $('#btnMapRoutePreview'); if (brp && !brp.__mrb) { brp.__mrb = true; brp.addEventListener('click', function () { previewMapRoute(); }); } var brg = $('#btnMapRouteGo'); if (brg && !brg.__mrg) { brg.__mrg = true; brg.addEventListener('click', function () { goPreviewedMapRoute(); }); } $$('#generalActions .action-btn').forEach(function (b) { b.setAttribute('data-mode', 'instant'); }); } catch (e) {}
     try { autoBackupOnInit(); } catch (e) {}
     try { renderGiftCard(); applyWeatherUI(); } catch (e) {}
     bindQuotes();
@@ -13558,7 +13916,7 @@
     setInterval(function () { var dd = null; try { dd = refreshDaily(false); } catch (e) {} if (dd && dd.changed) { try { renderGiftCard(); refreshStats(); } catch (e) {} } }, 60000);
     setTimeout(checkSchedules, 2500);
     buildBuiltin();
-    addLog('APP', '810 IKSG 3.23.0 初始化完成 · 六大街区与 49 地点富化名称 / 地图探索机制 / 逐地点 3D 精细建模与彩色街巷道路就绪');
+    addLog('APP', '810 IKSG 3.24.0 初始化完成 · 道路等级与带权路线 / 天气与昼夜 3D 环境 / 文案审计修正就绪');
 
     if (settings.notify && Bridge && Bridge.notifyLine) {
       setTimeout(function () {

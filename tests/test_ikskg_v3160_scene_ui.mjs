@@ -20,7 +20,7 @@ async function make(seed){
     window.__asyncStart=0; window.__syncStart=0; window.__asyncArgs=null;
     function persist(){ try{ localStorage.setItem('__map', JSON.stringify(window.__map)); localStorage.setItem('__bin', JSON.stringify(window.__bin)); }catch(e){} }
     const todayS=(()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();})();
-    localStorage.setItem('yjsp.onboard.v1','done'); localStorage.setItem('yjsp.app.version', seed.appVersion||'3.23.0');
+    localStorage.setItem('yjsp.onboard.v1','done'); localStorage.setItem('yjsp.app.version', seed.appVersion||'3.24.0');
     var st=Object.assign({}, seed.stats||{}); st.day=todayS; st.dailyDay=todayS; st.stateAt=Date.now(); st.activityUntil=Date.now()+1800000; st.autoNextAt=Date.now()+3600000; st.activitySetAt=0;
     if(st.senpaiLocId===undefined) st.senpaiLocId='home';
     if(!st.outfitFxAt) st.outfitFxAt={};
@@ -83,7 +83,7 @@ const getStats=(page)=>page.evaluate(()=>JSON.parse(localStorage.getItem('yjsp.s
     res.push(await page.evaluate(()=>({disp:getComputedStyle(document.querySelector('#mapSceneStrip')).display,img:document.querySelector('#mapSceneImg').getAttribute('src')||'',title:document.querySelector('#mapSceneTitle').textContent,cur:window.YJSP_V316.current()})));
   }
   check('map scene strip maps 8 location types to gallery scene images incl record/vintage/theater stage', cases.every((c,i)=> res[i].disp==='block' && res[i].img.indexOf(c[1])>=0 && res[i].title.indexOf(c[2])>=0 && res[i].cur && res[i].cur.loc===cases[i][0]), res.map((r,i)=>({loc:cases[i][0],disp:r.disp,img:r.img})));
-  check('theater venue & 3.23.0 scene webp exist, gallery has 15 event scenes incl theater_venue/record/vintage/theater_stage', ['event_theater_venue.webp','event_record.webp','event_vintage.webp','event_theater_stage.webp','event_cafe.webp','event_home.webp','event_park.webp','event_arcade.webp'].every(f=>fsmod.existsSync('/root/workspace/810-IKSG/assets/www/gallery/'+f)) && (await page.evaluate(()=>window.YJSP_V315.eventCount()===19 && ['theater_venue','record','vintage','theater_stage','cafe','home','park','arcade'].every(id=>window.YJSP_V315.gallery().event.some(x=>x.id===id&&x.img==='gallery/event_'+id+'.webp')))), {});
+  check('theater venue & 3.24.0 scene webp exist, gallery has 15 event scenes incl theater_venue/record/vintage/theater_stage', ['event_theater_venue.webp','event_record.webp','event_vintage.webp','event_theater_stage.webp','event_cafe.webp','event_home.webp','event_park.webp','event_arcade.webp'].every(f=>fsmod.existsSync('/root/workspace/810-IKSG/assets/www/gallery/'+f)) && (await page.evaluate(()=>window.YJSP_V315.eventCount()===19 && ['theater_venue','record','vintage','theater_stage','cafe','home','park','arcade'].every(id=>window.YJSP_V315.gallery().event.some(x=>x.id===id&&x.img==='gallery/event_'+id+'.webp')))), {});
   // reopen forest & click open gallery big image
   await page.evaluate(()=>window.YJSP_MAP_SDK.handle({op:'set_current', id:'forest'})); await page.waitForTimeout(150);
   await page.locator('#btnMapSceneView').click(); await page.waitForTimeout(180);

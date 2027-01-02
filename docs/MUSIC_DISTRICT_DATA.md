@@ -264,3 +264,55 @@
 
 - 新增 `tests/test_ikskg_v3230_map_mechanics_models.mjs`：11 项断言，覆盖 6 大街区、49 地点 district/subName、富化名称、模型细节子节点、街区信息行、附近距离排序、探索下一地点按钮与 API 持久化。
 - 全量回归：26 套共 554 项断言 pass；音频检查 223 语音 + 6 曲目 pass；主题审计 white=0 / lowContrast=0 / errors=0。
+
+## 25. 3.24.0 道路系统 2.0
+
+- `ROAD_CLASSES` 8 种道路等级：
+  - `main` 主干道（宽 0.95，速度 1.15，#d8b28e）
+  - `station` 站前步道（0.85，1.10，#a9c7d1）
+  - `shopping` 商店街通り（0.72，1.0，#dbb99a）
+  - `music` 音乐街通り（0.76，1.05，#b7a6d9）
+  - `residential` 住宅区小路（0.56，0.95，#cdbca8）
+  - `riverside` 河岸步道（0.6，0.9，#a9c9af）
+  - `alley` 后巷小路（0.45，0.8，#c5b39f）
+  - `hill` 茶沢山道（0.55，0.75，#b4c49a）
+- `mapEdgeRoadInfo(a,b)` 根据两端地点、街区与类型确定道路等级、名称、宽度、速度与颜色；100 条地图边全部有道路元数据，例如：
+  - `street_1` 相关边 → 主干道「本通り商店街」
+  - 音乐街内部边 → 音乐街通り；`station ↔ livehouse` → 音乐街入口坡道
+  - `home ↔ garden` → 住宅区小路；河岸/山麓/后巷分别对应各自道路。
+- 带权最短路径 `mapWeightedPath(from,to)`：以 `distanceM / (road.speed × 天气步行修正 × 时段步行修正)` 为边权做 Dijkstra，返回 `path / edges / distanceM / etaSec / roads / weather / slotId / walkFactor / timeFactor`。
+  - 天气步行修正：晴 1.05、多云 1.0、小雨 0.92、雨 0.84、雷雨 0.70、雪 0.76、雾 0.86、大风 0.92、酷暑 0.86、晴冷 0.90。
+  - 时段修正：清晨 0.95、上午 1.02、中午 1.00、下午 1.01、傍晚 0.96、夜晚 0.90、深夜 0.86。
+- 地图卡路线 UI：`#mapRouteTarget`（48 个目的地）、`#btnMapRoutePreview`（路线预览）、`#btnMapRouteGo`（沿路线前往）、`#mapRouteLine`（段数 / 距离 / 预计秒数 / 途经道路 / 天气时段修正）。
+- 路线高亮：2D 回退用 `#00c8e6` 4px 线高亮；3D 场景用青色发光道路带 + 白色中心线（`map3d.routeGroup`）叠在对应街巷上。
+- `goPreviewedMapRoute()` 通过 `syncMapTo` 沿当前预览路线前往目的地，清空预览并记录「经由… · 距离」。
+- `YJSP_V324` 导出：`roadClasses() / roads() / edgeInfo() / route() / previewRoute() / goRoute() / routeState()`。
+
+## 26. 3.24.0 天气与昼夜 3D 环境
+
+- 7 时段调色板 `MAP_ENV_PALETTES`：
+  - dawn 清晨微光（夜 0.35）、morning 上午晴光（0）、noon 正午日光（0）、afternoon 午后暖阳（0.08）、dusk 傍晚暮色（0.55）、evening 夜晚灯火（0.88）、midnight 深夜月光（1.0）。
+  - 每个时段定义天空上/下色、雾色、半球光天色/地色、方向光色、方向光强度、半球光强度与夜间因子。
+- 10 天气环境参数 `WEATHER_ENV`：光照倍率、雾 near/far、粒子类型/数量/速度/透明度、色调混合。
+  - 雨/小雨/雷雨 → 雨丝粒子（120 / 230 / 340 条 LineSegments，雷雨最暗且雾距 10–34）；
+  - 雪 → 飘雪 Points 220；大风 → 风叶 Points 95；酷暑 → 热气 Points 70；雾 → 无粒子但雾距 8–30。
+- 3D 环境应用 `map3dApplyEnvironment(force)`：
+  - 用 CanvasTexture 更新天空球渐变（顶部/地平线/雾色）；
+  - 更新场景背景、雾、半球光与方向光颜色/强度，方向光角度随 7 时段变化；
+  - 太阳球与月亮球按当前时段在天空两侧移动，夜间透明度切换；
+  - 130 颗星星 Points 在夜间显示；
+  - 夜间/雨天自动点亮 49 个地点灯球（`map3d.envLamps`，随夜间因子与雨雾天气调整透明度）；
+  - 依据天气重建雨丝/雪/风叶/热气粒子并在 `map3dLoop` 中逐帧更新。
+- 地图卡新增 `#mapEnvLine`（`3D 环境：时段 / 天气 · 调色板 · 粒子/能见度 · 夜间灯光状态`），天气切换后即时刷新。
+- `YJSP_V324` 导出：`envState() / envPalettes() / weatherEnv() / applyEnv() / particles() / envSceneInfo()`。
+
+## 27. 3.24.0 文案审计与修正
+
+- 邸名统一：自宅地点与剧情统一用「野獃邸」；终端 agent harness 统一用「野獸邸」。修正 `LOCATION_STORIES.home` 的「野獣邸」及聊天指令提示里的「终端「野獣邸」」。
+- 过时数据修正：README / OPB 中的 43 地点 / 旧 8 地点相关说明更新为 49 地点；OPB 音频说明更新为 229 个音频（223 语音 + 2 常驻曲 + 4 乐队 BGM）已打入 APK、远端仓库不收录音频目录。
+- 显示优化：3D 地点标签使用 `name` 去掉「」招牌后缀的短名，避免“音游专门店「RHYTHM」”等长名称被 10 字截断成半个招牌。
+
+## 28. 3.24.0 测试
+
+- 新增 `tests/test_ikskg_v3240_roads_environment.mjs`：14 项断言，覆盖 8 种道路等级、100 条边元数据、带权路线与雷雨耗时提升、48 目的地路线 UI/预览/前往、7 时段调色板、10 天气环境参数、粒子规格与夜间灯光。
+- 全量回归：27 套共 568 项断言 pass；音频检查 223 语音 + 6 曲目 pass；主题审计 white=0 / lowContrast=0 / errors=0。
