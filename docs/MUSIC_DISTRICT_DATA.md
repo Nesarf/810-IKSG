@@ -338,3 +338,45 @@
 ## 30. 3.25.0 测试
 
 - 全量回归：28 套共 576 项断言 pass；音频检查 223 语音 + 6 曲目 pass；主题审计 white=0 / lowContrast=0 / errors=0。
+
+## 31. 3.26.0 程序化材质图集与高面数建模
+
+- 16 种程序化材质图块 `MAP_ATLAS_KINDS`：`plain / brick / wood / roof / plaster / stone / foliage / water / sand / fabric / metal / glass / dirt / neon / tile / asphalt`。
+  - `map3dDrawKind()` 用 Canvas 2D 绘制 64×64 灰度纹理（砖缝、木纹、瓦片、灰泥噪点、石块、树叶、水波、沙粒、条纹布、拉丝金属、玻璃反光、泥土、霓虹网格、棋盘地砖、沥青裂纹）。
+  - `map3dKindTexture(kind)` 为运行时模型提供 16 张可平铺缓存贴图；`map3dAtlasTexture()` 生成 256×256（4×4）图集供 GMB2 烘焙使用。
+  - `map3dAutoKind(color, emissive)` 按颜色与自发光自动推断材质：暖白墙→plaster、砖红/暗紫建筑→brick、棕木→wood、橙棕屋顶→roof、绿→foliage、蓝→water、沙黄→sand、灰石→stone、深灰→metal。
+  - `map3dMat(color, emissive, opacity, kind)` 自动挂贴图并在 `material.userData.atlasKind` 记录材质种类；`map3dBox/Cyl/Sphere` 按尺寸缩放 UV 实现纹理重复。
+- 几何细分与高面数辅助：
+  - `map3dCyl` 默认分段 12→16，粗半径小分段自动提升（6→10、8→14、16→20）；`map3dSphere` 大球 12×10→18×14，小球 12×8。
+  - 新增 `map3dChamferBox`（圆角+2 段倒角 ExtrudeGeometry）、`map3dPitchedRoof`（双坡瓦屋顶 + 屋脊 + 檐口木板）、`map3dTree`（树干 + 四层多球树冠）、`map3dLampPost`（石基 + 金属灯杆 + 发光灯球 + 灯罩）。
+- 默认 49 地点建模规模（`YJSP_V326.totalModelStats()`）：
+  - 顶点 223,316、三角面 171,562、网格 2,256 个、带材质贴图网格 1,600 个、材质类别 13 种。
+  - 抽样：home 4,979 顶点 / 2,888 三角面、school 7,945 / 3,840、livehouse 5,123 / 3,596、forest 7,617 / 9,880、beach 3,020 / 3,562、shrine 5,087 / 2,280、theater 5,621 / 4,456。
+- 精细结构：
+  - 所有建筑：圆角檐口、正面木框亮窗 + 窗台 + 窗棂、门前双盆栽、侧墙空调外机与风扇、落水管、门前路灯。
+  - 学校：钟楼 + 表盘 + 指针 + 旗杆旗帜 + 三层台阶；图书馆：四立柱 + 柱头柱础 + 门楣 + 三级台阶；健身馆：玻璃幕墙 + 金属框架 + 杠铃片招牌。
+  - 咖啡店：条纹遮阳篷（6 片织物）+ 双立柱 + 两张圆桌 + 四把椅子；书店/杂货铺：书架、货架木板、书堆；拉面屋：三张吧台凳 + 吧台 + 半透明蒸汽球。
+  - 街机厅：霓虹半圆拱门（两层）+ 立柱 + 复古机台屏幕；车站：双坡雨棚 + 四根立柱 + 双轨 + 站台底座。
+  - 神社：一对石灯笼（基座/柱/灯室/屋顶）+ 绘马架 + 注连绳 + 三枚纸垂 + 三级石阶；河堤：拱桥 + 桥面 + 细分水面 Plane(12×8) + 树木芦苇。
+  - 公园：喷泉石环 + 水面 + 水柱 + 水球 + 树木花丛；温泉：石环池沿 + 水面 + 7 块十二面体岩石 + 半透明蒸汽球 + 后方木栅栏。
+  - 海滩：三层半圆浪花 + 椰树树干与 5 片叶子 + 大遮阳伞 + 贝壳；森林：新增 5 棵多球树 + 5 块岩石 + 4 朵蘑菇；茶沢山：4 座岩峰 + 灌木 + 5 段登山石阶 + 20 分段主峰。
+  - 音乐街：Livehouse 桁架 + 3 盏舞台灯 + 双音箱；唱片行木箱 + 4 张黑胶圆环与彩芯 + 圆盘灯牌；古着屋挂衣杆 + 4 件衣服；小剧场 3 张海报 + 6 段红绒幕布。
+
+## 32. 3.26.0 GMB2 烘焙格式
+
+- GMB2 在 GMB1 基础上增加每顶点 UV（`V * 2 * 4` 字节），文件头仍为 `GMB1` magic，版本号写 2；`mapBakedParse` 按版本读取，旧 GMB1 无 UV 仍可加载。
+- `mapBakeBuildChunk` 遍历模型时读取材质 `atlasKind`（无则按颜色自动推断），把 UV 的重复部分 `fract` 后映射到 16 格图集（每格留 2% 内边距），保存顶点色 + 图集 UV。
+- `mapBakedLoad` 为 GMB2 网格设置 `uv` 属性并挂 `map3dAtlasTexture()`，仍使用单 Mesh 顶点色 Lambert 材质，保持 1 区块 1 次绘制调用；`mesh.userData.bakedFormat = 'GMB2'`。
+- 默认地图烘焙结果：1 区块 / 223,316 顶点 / 514,686 索引 / 49 图块范围 / 11,885,488 字节（约 11.3 MB）。
+- `bakeChunk` / `bake_loaded` 返回值新增 `format: 'GMB2'`、`atlasKinds: 16`；`YJSP_V326.bakedInspect(cid)` 可查询烘焙网格格式、UV、图集尺寸与顶点/索引数。
+
+## 33. 3.26.0 建模版本升级提示
+
+- 默认地图新增 `modelVersion: 2`、`modelDetail: 'GMB2-atlas-v2'` 与 feature `detailed-models-3.26`。
+- `isOldDefaultModelMap()` 检测默认地图 manifest 缺少 `modelVersion >= 2`；地图卡 `#mapUpgradeNote` 对旧建模地图显示「3.26.0 已升级为高面数精细建模 + GMB2 材质图集烘焙」并提示点击重建；按钮文案根据旧布局/旧建模显示「升级为自然街区布局」或「重建为精细建模地图」。
+- `rebuildDefaultMapWorld()` 写入 `manifest.modelVersion = 2` 与 `modelDetail = 'GMB2-atlas-v2'`，重建时重建 GMB2 烘焙并保留当前地点。
+
+## 34. 3.26.0 测试
+
+- 新增 `tests/test_ikskg_v3260_detailed_models_gmb2.mjs`：11 项断言，覆盖 16 种材质图集与缓存、49 地点总顶点/面数/网格数、抽样地点面数、各地点材质推断、GMB2 烘焙顶点/索引/图集、加载网格 UV/顶点色/256 图集、旧建模提示与一键重建保留当前地点。
+- 全量回归：29 套共 587 项断言 pass；音频检查 223 语音 + 6 曲目 pass；主题审计 white=0 / lowContrast=0 / errors=0。

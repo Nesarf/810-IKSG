@@ -1861,6 +1861,36 @@
     zoom2dAt: function (f, x, y) { map2dZoomAt(f, x, y); return window.YJSP_V325.viewState(); },
     clamp2d: function () { map2dClampPan(); return window.YJSP_V325.viewState(); }
   };
+  window.YJSP_V326 = {
+    modelVersion: 2,
+    textureKinds: ['plain', 'brick', 'wood', 'roof', 'plaster', 'stone', 'foliage', 'water', 'sand', 'fabric', 'metal', 'glass', 'dirt', 'neon', 'tile', 'asphalt'],
+    atlasInfo: function () { var t = map3dAtlasTexture(); return { width: t.image.width, height: t.image.height, kinds: MAP_ATLAS_KINDS.slice(), cachedTextures: Object.keys(map3dTexCache) }; },
+    modelStats: function (id) {
+      var l = (localMap && mapLocById(id)) || defaultMapWorld().locations.filter(function (x) { return x.id === id; })[0];
+      if (!l) return null;
+      var g = map3dModel(l), vertices = 0, triangles = 0, meshes = 0, kinds = {}, mats = {};
+      g.traverse(function (o) {
+        if (!o.isMesh || !o.geometry) return;
+        meshes++; var pa = o.geometry.attributes.position; if (pa) vertices += pa.count;
+        var ix = o.geometry.index; triangles += ix ? Math.floor(ix.count / 3) : (pa ? Math.floor(pa.count / 3) : 0);
+        var mat = o.material, k = (mat && mat.userData && mat.userData.atlasKind) || 'plain'; kinds[k] = (kinds[k] || 0) + 1;
+        if (mat && mat.map) mats.textured = (mats.textured || 0) + 1; else mats.plain = (mats.plain || 0) + 1;
+      });
+      g.traverse(function (o) { if (o.geometry) o.geometry.dispose(); if (o.material) { if (Array.isArray(o.material)) o.material.forEach(function (m) { m.dispose(); }); else o.material.dispose(); } });
+      return { id: l.id, vertices: vertices, triangles: triangles, meshes: meshes, kinds: Object.keys(kinds), kindCounts: kinds, textured: mats.textured || 0, plain: mats.plain || 0 };
+    },
+    totalModelStats: function () {
+      var out = { vertices: 0, triangles: 0, meshes: 0, textured: 0, plain: 0, kinds: {}, locations: 0 };
+      defaultMapWorld().locations.forEach(function (l) { var st = window.YJSP_V326.modelStats(l.id); if (!st) return; out.locations++; out.vertices += st.vertices; out.triangles += st.triangles; out.meshes += st.meshes; out.textured += st.textured; out.plain += st.plain; st.kinds.forEach(function (k) { out.kinds[k] = (out.kinds[k] || 0) + 1; }); });
+      return out;
+    },
+    isOldModel: isOldDefaultModelMap,
+    bakedInspect: function (cid) {
+      cid = cid || 'g_0_0'; var m = mapBakedLoad(cid); if (!m) return null;
+      var mm = m.material || {};
+      return { format: m.userData.bakedFormat || '', hasUv: !!(m.geometry && m.geometry.attributes && m.geometry.attributes.uv), mapWidth: mm.map && mm.map.image ? mm.map.image.width : 0, mapHeight: mm.map && mm.map.image ? mm.map.image.height : 0, vertexColors: !!mm.vertexColors, vertices: m.geometry.attributes.position ? m.geometry.attributes.position.count : 0, indexCount: m.geometry.index ? m.geometry.index.count : 0, ranges: m.userData.bakedRanges ? m.userData.bakedRanges.length : 0 };
+    }
+  };
   window.YJSP_V321 = {
     scenes: function () { return JSON.parse(JSON.stringify(LOCATION_SCENE_MAP)); },
     sceneCount: function () { return GALLERY_DATA.event.length; },
@@ -2303,7 +2333,7 @@
       if (!best) break;
       addEdge(best.a, best.b); comps = components();
     }
-    return { version: 1, dataVersion: 4, revision: 4, layoutVersion: 2, layout: 'organic-village-v2', features: ['music-district-3.22', 'scene-cards-19', 'venue-meta-v2', '5-class-models', 'extra-scenes-4', 'organic-layout-v2'], name: '下北沢・810 完整街区', updatedAt: Date.now(), current: 'home', locations: locations, edges: edges };
+    return { version: 1, dataVersion: 4, revision: 4, layoutVersion: 2, layout: 'organic-village-v2', modelVersion: 2, modelDetail: 'GMB2-atlas-v2', features: ['music-district-3.22', 'scene-cards-19', 'venue-meta-v2', '5-class-models', 'extra-scenes-4', 'organic-layout-v2', 'detailed-models-3.26'], name: '下北沢・810 完整街区', updatedAt: Date.now(), current: 'home', locations: locations, edges: edges };
   }
   function mapValid(world) {
     if (!world || typeof world !== 'object' || !Array.isArray(world.locations) || !world.locations.length) return { ok: false, error: 'locations 为空' };
@@ -2949,21 +2979,205 @@
     senpaiArrow: null, senpaiLabel: null, senpaiMove: null, senpaiWorld: null
   };
   window.__map3d = map3d;
-  function map3dMat(color, emissive, opacity) {
-    if (emissive) return new THREE.MeshBasicMaterial({ color: color });
-    return new THREE.MeshLambertMaterial({ color: color, transparent: opacity != null, opacity: opacity != null ? opacity : 1 });
+  var MAP_ATLAS_KINDS = ['plain', 'brick', 'wood', 'roof', 'plaster', 'stone', 'foliage', 'water', 'sand', 'fabric', 'metal', 'glass', 'dirt', 'neon', 'tile', 'asphalt'];
+  var map3dTexCache = {}, map3dAtlasCache = null;
+  function map3dDrawKind(c, kind) {
+    var S = 64;
+    c.width = S; c.height = S;
+    var x = c.getContext('2d');
+    function dot(px, py, r, col) { x.fillStyle = col; x.beginPath(); x.arc(px, py, r, 0, Math.PI * 2); x.fill(); }
+    if (kind === 'plain') { x.fillStyle = '#f4f4f4'; x.fillRect(0, 0, S, S); }
+    else if (kind === 'brick') {
+      x.fillStyle = '#2196d9'; x.fillStyle = '#e3e3e3'; x.fillRect(0, 0, S, S);
+      x.strokeStyle = '#b4b4b4'; x.lineWidth = 2;
+      for (var by = 0; by <= S; by += 16) { x.beginPath(); x.moveTo(0, by); x.lineTo(S, by); x.stroke(); }
+      for (var r0 = 0; r0 < 4; r0++) for (var bx = (r0 % 2) * 16; bx <= S; bx += 32) { x.beginPath(); x.moveTo(bx, r0 * 16); x.lineTo(bx, r0 * 16 + 16); x.stroke(); }
+    } else if (kind === 'wood') {
+      x.fillStyle = '#e6e6e6'; x.fillRect(0, 0, S, S);
+      x.strokeStyle = '#bdbdbd'; x.lineWidth = 2;
+      for (var wx = 0; wx <= S; wx += 16) { x.beginPath(); x.moveTo(wx, 0); x.lineTo(wx, S); x.stroke(); }
+      x.strokeStyle = '#d2d2d2'; x.lineWidth = 1;
+      for (var wi = 0; wi < 14; wi++) { var wxx = (wi * 13) % S; x.beginPath(); x.moveTo(wxx, 0); x.bezierCurveTo(wxx + 3, 20, wxx - 2, 42, wxx + 2, S); x.stroke(); }
+    } else if (kind === 'roof') {
+      x.fillStyle = '#dcdcdc'; x.fillRect(0, 0, S, S);
+      x.strokeStyle = '#aaaaaa'; x.lineWidth = 2;
+      for (var ry = 0; ry <= S; ry += 14) {
+        x.beginPath(); x.moveTo(0, ry); x.lineTo(S, ry); x.stroke();
+        for (var rx = ((ry / 14) % 2) * 10; rx <= S; rx += 20) { x.beginPath(); x.arc(rx, ry, 10, 0, Math.PI); x.stroke(); }
+      }
+    } else if (kind === 'plaster') {
+      x.fillStyle = '#f1f1f1'; x.fillRect(0, 0, S, S);
+      for (var pi = 0; pi < 95; pi++) { var pxx = (pi * 37 + 11) % S, pyy = (pi * 53 + 7) % S; x.fillStyle = pi % 3 ? '#e6e6e6' : '#f8f8f8'; x.fillRect(pxx, pyy, 1.5, 1.5); }
+    } else if (kind === 'stone') {
+      x.fillStyle = '#e0e0e0'; x.fillRect(0, 0, S, S);
+      x.strokeStyle = '#b2b2b2'; x.lineWidth = 2;
+      for (var sr = 0; sr < 4; sr++) {
+        var sy = sr * 16, off = (sr % 2) * 12;
+        x.beginPath(); x.moveTo(0, sy); x.lineTo(S, sy); x.stroke();
+        for (var sx = off; sx < S; sx += 24) { x.beginPath(); x.moveTo(sx, sy); x.lineTo(sx, sy + 16); x.stroke(); }
+      }
+      x.strokeStyle = '#c9c9c9'; x.lineWidth = 1;
+      for (var si = 0; si < 7; si++) { var sx2 = (si * 23 + 8) % S, sy2 = (si * 31 + 5) % S; x.strokeRect(sx2, sy2, 9, 6); }
+    } else if (kind === 'foliage') {
+      x.fillStyle = '#d8d8d8'; x.fillRect(0, 0, S, S);
+      for (var fi = 0; fi < 120; fi++) { var fx = (fi * 17 + 3) % S, fy = (fi * 29 + 9) % S; dot(fx, fy, 2 + (fi % 3), fi % 3 === 0 ? '#f2f2f2' : (fi % 3 === 1 ? '#c4c4c4' : '#e2e2e2')); }
+    } else if (kind === 'water') {
+      x.fillStyle = '#e8e8e8'; x.fillRect(0, 0, S, S);
+      x.strokeStyle = '#b6b6b6'; x.lineWidth = 2;
+      for (var wy = 8; wy < S; wy += 14) { x.beginPath(); for (var wvx = 0; wvx <= S; wvx += 4) { var wvy = wy + Math.sin((wvx + wy) / 7) * 3; if (wvx === 0) x.moveTo(wvx, wvy); else x.lineTo(wvx, wvy); } x.stroke(); }
+    } else if (kind === 'sand') {
+      x.fillStyle = '#efefef'; x.fillRect(0, 0, S, S);
+      for (var sdi = 0; sdi < 160; sdi++) { x.fillStyle = sdi % 3 ? '#dcdcdc' : '#fbfbfb'; x.fillRect((sdi * 41) % S, (sdi * 19 + 3) % S, 1.4, 1.4); }
+    } else if (kind === 'fabric') {
+      x.fillStyle = '#efefef'; x.fillRect(0, 0, S, S);
+      for (var fbx = 0; fbx < S; fbx += 12) { x.fillStyle = '#d0d0d0'; x.fillRect(fbx, 0, 6, S); }
+      x.strokeStyle = '#e0e0e0'; x.lineWidth = 1;
+      for (var fby = 0; fby < S; fby += 8) { x.beginPath(); x.moveTo(0, fby); x.lineTo(S, fby); x.stroke(); }
+    } else if (kind === 'metal') {
+      x.fillStyle = '#dddddd'; x.fillRect(0, 0, S, S);
+      x.strokeStyle = '#c0c0c0'; x.lineWidth = 1;
+      for (var mxi = 0; mxi < S; mxi += 4) { x.beginPath(); x.moveTo(mxi, 0); x.lineTo(mxi, S); x.stroke(); }
+      for (var mri = 0; mri < 5; mri++) { dot(8 + (mri % 3) * 22, 12 + Math.floor(mri / 3) * 38, 2.2, '#a6a6a6'); dot(18 + (mri % 2) * 24, 42 - (mri % 2) * 26, 2.2, '#f4f4f4'); }
+      x.strokeStyle = '#b0b0b0'; x.lineWidth = 2; x.strokeRect(1, 1, S - 2, S - 2);
+    } else if (kind === 'glass') {
+      x.fillStyle = '#eeeeee'; x.fillRect(0, 0, S, S);
+      x.fillStyle = '#d6d6d6'; x.beginPath(); x.moveTo(0, 26); x.lineTo(26, 0); x.lineTo(42, 0); x.lineTo(0, 42); x.fill();
+      x.fillStyle = '#fafafa'; x.beginPath(); x.moveTo(30, 64); x.lineTo(64, 30); x.lineTo(64, 44); x.lineTo(44, 64); x.fill();
+      x.strokeStyle = '#b4b4b4'; x.lineWidth = 2; x.strokeRect(1, 1, S - 2, S - 2); x.beginPath(); x.moveTo(S / 2, 0); x.lineTo(S / 2, S); x.moveTo(0, S / 2); x.lineTo(S, S / 2); x.stroke();
+    } else if (kind === 'dirt') {
+      x.fillStyle = '#dddddd'; x.fillRect(0, 0, S, S);
+      for (var di = 0; di < 110; di++) { dot((di * 37 + 7) % S, (di * 47 + 3) % S, 1 + (di % 3), di % 2 ? '#bdbdbd' : '#efefef'); }
+    } else if (kind === 'neon') {
+      x.fillStyle = '#f2f2f2'; x.fillRect(0, 0, S, S);
+      x.strokeStyle = '#cdcdcd'; x.lineWidth = 1;
+      for (var ni = 0; ni <= S; ni += 8) { x.beginPath(); x.moveTo(ni, 0); x.lineTo(ni, S); x.moveTo(0, ni); x.lineTo(S, ni); x.stroke(); }
+      for (var nk = 0; nk < 18; nk++) dot((nk * 23 + 5) % S, (nk * 31 + 7) % S, 1.8, '#ffffff');
+    } else if (kind === 'tile') {
+      x.fillStyle = '#e9e9e9'; x.fillRect(0, 0, S, S);
+      for (var ty = 0; ty < 4; ty++) for (var tx = 0; tx < 4; tx++) { if ((tx + ty) % 2 === 0) { x.fillStyle = '#d8d8d8'; x.fillRect(tx * 16, ty * 16, 16, 16); } }
+      x.strokeStyle = '#c4c4c4'; x.lineWidth = 1; x.strokeRect(0, 0, S, S);
+    } else {
+      x.fillStyle = '#d9d9d9'; x.fillRect(0, 0, S, S);
+      for (var ai = 0; ai < 150; ai++) { x.fillStyle = ai % 3 === 0 ? '#c4c4c4' : (ai % 3 === 1 ? '#ececec' : '#d2d2d2'); x.fillRect((ai * 43 + 5) % S, (ai * 59 + 9) % S, 1.5, 1.5); }
+      x.strokeStyle = '#c6c6c6'; x.lineWidth = 1; x.beginPath(); x.moveTo(6, 12); x.lineTo(22, 20); x.lineTo(28, 36); x.lineTo(46, 44); x.stroke();
+    }
   }
-  function map3dBox(parent, w, h, d, color, x, y, z, emissive) {
-    var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), map3dMat(color, emissive));
+  function map3dKindTexture(kind) {
+    kind = MAP_ATLAS_KINDS.indexOf(kind) >= 0 ? kind : 'plain';
+    if (kind === 'plain') return null;
+    if (map3dTexCache[kind]) return map3dTexCache[kind];
+    var c = document.createElement('canvas'); map3dDrawKind(c, kind);
+    var tex = new THREE.CanvasTexture(c); tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
+    tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter;
+    map3dTexCache[kind] = tex; return tex;
+  }
+  function map3dAtlasTexture() {
+    if (map3dAtlasCache) return map3dAtlasCache;
+    var c = document.createElement('canvas'); c.width = 256; c.height = 256;
+    var x = c.getContext('2d'), tile;
+    MAP_ATLAS_KINDS.forEach(function (kind, i) {
+      tile = document.createElement('canvas'); map3dDrawKind(tile, kind);
+      x.drawImage(tile, (i % 4) * 64, Math.floor(i / 4) * 64);
+    });
+    var tex = new THREE.CanvasTexture(c); tex.wrapS = THREE.ClampToEdgeWrapping; tex.wrapT = THREE.ClampToEdgeWrapping;
+    tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter;
+    map3dAtlasCache = tex; return tex;
+  }
+  function map3dAutoKind(color, emissive) {
+    if (emissive) return 'plain';
+    var hex = 0xffffff;
+    if (typeof color === 'number') hex = color;
+    else if (color && typeof color.getHex === 'function') hex = color.getHex();
+    else if (color && typeof color === 'object' && color.r != null) hex = (Math.round(color.r * 255) << 16) | (Math.round(color.g * 255) << 8) | Math.round(color.b * 255);
+    var r = (hex >> 16) & 255, g = (hex >> 8) & 255, b = hex & 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+    if (g > r * 1.16 && g > b * 1.12) return 'foliage';
+    if (b > r * 1.22 && b > g * 1.05) return 'water';
+    if (r > 185 && g > 155 && b < 165 && r > b * 1.3) return 'sand';
+    if (r > 125 && g > 55 && g < 145 && b < 115 && r > g * 1.18) return 'roof';
+    if (r > 85 && r < 195 && g > 50 && g < 150 && b < 125 && r > g * 1.1 && g >= b * 0.88) return 'wood';
+    if (mx - mn < 22 && r < 105) return 'metal';
+    if (r > 195 && g > 175 && b > 125) return 'plaster';
+    if (mx - mn < 34 && r >= 105) return 'stone';
+    if (b > r * 1.15) return 'brick';
+    return 'plaster';
+  }
+  function map3dScaleUV(geom, su, sv) {
+    try {
+      var uv = geom && geom.attributes && geom.attributes.uv; if (!uv) return;
+      var a = uv.array, k = 0;
+      for (var i = 0; i < uv.count; i++) { a[i * 2] *= su; a[i * 2 + 1] *= sv; }
+      uv.needsUpdate = true;
+    } catch (e) {}
+  }
+  function map3dMat(color, emissive, opacity, kind) {
+    var k = kind || map3dAutoKind(color, emissive), tex = map3dKindTexture(k);
+    var m;
+    if (emissive) m = new THREE.MeshBasicMaterial({ color: color });
+    else m = new THREE.MeshLambertMaterial({ color: color, transparent: opacity != null, opacity: opacity != null ? opacity : 1 });
+    if (tex) m.map = tex;
+    m.userData = m.userData || {}; m.userData.atlasKind = k;
+    return m;
+  }
+  function map3dBox(parent, w, h, d, color, x, y, z, emissive, kind) {
+    var geo = new THREE.BoxGeometry(w, h, d), k = kind || map3dAutoKind(color, emissive);
+    map3dScaleUV(geo, Math.max(1, Math.round(Math.max(w, d) * 0.55)), Math.max(1, Math.round(h * 0.55)));
+    var m = new THREE.Mesh(geo, map3dMat(color, emissive, null, k));
     m.position.set(x || 0, y || 0, z || 0); parent.add(m); return m;
   }
-  function map3dCyl(parent, r1, r2, h, color, x, y, z, seg, emissive) {
-    var m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, seg || 12), map3dMat(color, emissive));
+  function map3dCyl(parent, r1, r2, h, color, x, y, z, seg, emissive, kind) {
+    var cs = seg || 16, big = Math.max(Math.abs(r1 || 0), Math.abs(r2 || 0));
+    if (big < 0.12) cs = Math.min(cs, 8); else if (cs < 12) cs = Math.max(10, Math.round(cs * 1.4)); else if (cs <= 32) cs += 4;
+    var geo = new THREE.CylinderGeometry(r1, r2, h, cs, 1), k = kind || map3dAutoKind(color, emissive);
+    map3dScaleUV(geo, Math.max(1, Math.round(big * 3.2)), Math.max(1, Math.round(h * 0.7)));
+    var m = new THREE.Mesh(geo, map3dMat(color, emissive, null, k));
     m.position.set(x || 0, y || 0, z || 0); parent.add(m); return m;
   }
-  function map3dSphere(parent, r, color, x, y, z, emissive) {
-    var m = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), map3dMat(color, emissive));
+  function map3dSphere(parent, r, color, x, y, z, emissive, kind) {
+    var geo = new THREE.SphereGeometry(r, r >= 0.5 ? 18 : 12, r >= 0.5 ? 14 : 8), k = kind || map3dAutoKind(color, emissive);
+    map3dScaleUV(geo, Math.max(1, Math.round(r * 2.6)), Math.max(1, Math.round(r * 1.8)));
+    var m = new THREE.Mesh(geo, map3dMat(color, emissive, null, k));
     m.position.set(x || 0, y || 0, z || 0); parent.add(m); return m;
+  }
+  function map3dChamferBox(parent, w, h, d, color, x, y, z, kind, bevel) {
+    var r = Math.max(0.025, Math.min(0.16, bevel != null ? bevel : Math.min(w, h, d) * 0.09));
+    var bt = r * 0.55, hw = w / 2 - r, hh = h / 2 - r, sh = new THREE.Shape();
+    sh.moveTo(-hw, -h / 2); sh.lineTo(hw, -h / 2); sh.quadraticCurveTo(w / 2, -h / 2, w / 2, -hh);
+    sh.lineTo(w / 2, hh); sh.quadraticCurveTo(w / 2, h / 2, hw, h / 2); sh.lineTo(-hw, h / 2);
+    sh.quadraticCurveTo(-w / 2, h / 2, -w / 2, hh); sh.lineTo(-w / 2, -hh); sh.quadraticCurveTo(-w / 2, -h / 2, -hw, -h / 2);
+    var depth = Math.max(0.02, d - bt * 2);
+    var geo = new THREE.ExtrudeGeometry(sh, { depth: depth, steps: 1, bevelEnabled: true, bevelSegments: 2, bevelSize: bt, bevelThickness: bt, curveSegments: 4 });
+    geo.translate(0, 0, -depth / 2);
+    var k = kind || map3dAutoKind(color, false); map3dScaleUV(geo, Math.max(1, Math.round(w * 0.5)), Math.max(1, Math.round(h * 0.5)));
+    var m = new THREE.Mesh(geo, map3dMat(color, false, null, k));
+    m.position.set(x || 0, y || 0, z || 0); parent.add(m); return m;
+  }
+  function map3dPitchedRoof(parent, w, d, rh, color, x, y, z, kind) {
+    var grp = new THREE.Group(), half = Math.max(0.4, w / 2), slope = Math.sqrt(half * half + rh * rh), ang = Math.atan2(rh, half);
+    [-1, 1].forEach(function (sx) {
+      var geo = new THREE.BoxGeometry(slope + 0.12, 0.13, d + 0.32, 3, 1, 1);
+      map3dScaleUV(geo, 2.4, Math.max(1, Math.round(d * 0.9)));
+      var panel = new THREE.Mesh(geo, map3dMat(color, false, null, kind || 'roof'));
+      panel.position.set(sx * half / 2, rh / 2, 0); panel.rotation.z = -sx * ang; grp.add(panel);
+    });
+    var ridgeGeo = new THREE.CylinderGeometry(0.09, 0.09, d + 0.42, 12); ridgeGeo.rotateX(Math.PI / 2);
+    var ridge = new THREE.Mesh(ridgeGeo, map3dMat(0x8a3f2c, false, null, 'roof')); ridge.position.set(0, rh + 0.1, 0); grp.add(ridge);
+    [-1, 1].forEach(function (sz) { map3dBox(grp, w * 0.96, 0.1, 0.12, 0x7a3a2a, 0, 0.08, sz * (d / 2 + 0.14), false, 'wood'); });
+    grp.position.set(x || 0, y || 0, z || 0); parent.add(grp); return grp;
+  }
+  function map3dTree(parent, x, z, s, c1, c2) {
+    s = s || 1;
+    map3dCyl(parent, 0.11 * s, 0.16 * s, 1.35 * s, 0x5f4530, x, 0.67 * s, z, 10, false, 'wood');
+    map3dSphere(parent, 0.62 * s, c1 || 0x3f7a4a, x, 1.75 * s, z, false, 'foliage');
+    map3dSphere(parent, 0.44 * s, c2 || 0x4f8f59, x + 0.42 * s, 1.45 * s, z + 0.16 * s, false, 'foliage');
+    map3dSphere(parent, 0.4 * s, c1 || 0x3f7a4a, x - 0.36 * s, 1.5 * s, z - 0.2 * s, false, 'foliage');
+    map3dSphere(parent, 0.34 * s, c2 || 0x4f8f59, x + 0.08 * s, 2.2 * s, z - 0.08 * s, false, 'foliage');
+  }
+  function map3dLampPost(parent, x, z, h, color, glow) {
+    h = h || 1.7;
+    map3dChamferBox(parent, 0.26, 0.16, 0.26, 0x5a5650, x, 0.08, z, 'stone', 0.04);
+    map3dCyl(parent, 0.055, 0.075, h, color || 0x4a4842, x, h / 2 + 0.1, z, 12, false, 'metal');
+    map3dSphere(parent, 0.14, glow || 0xffd88a, x, h + 0.18, z, true);
+    map3dCyl(parent, 0.17, 0.1, 0.1, 0x3a3834, x, h + 0.34, z, 12, false, 'metal');
   }
   function map3dWindows(parent, rows, cols, bw, bh, color, y0, zFront, gapX, gapY, wsize) {
     var ws = wsize || 0.42, wh = ws * 0.95;
@@ -2976,6 +3190,182 @@
       }
     }
   }
+  function map3dBuildingDetail(g, loc, type, w, d, h) {
+    var fz = d / 2;
+    map3dChamferBox(g, w + 0.2, 0.16, d + 0.2, 0x6b5848, 0, h + 0.02, 0, 'stone', 0.05);
+    var skipWin = ['livehouse', 'record', 'vintage', 'theater', 'arcade'];
+    if (skipWin.indexOf(type) < 0) {
+      var rows = h >= 3.05 ? 2 : 1, cols = Math.max(2, Math.min(3, Math.floor(w / 0.9)));
+      for (var r = 0; r < rows; r++) for (var c = 0; c < cols; c++) {
+        var wx = -w / 2 + (c + 0.5) * (w / cols), wy = 1.38 + r * 0.94;
+        if (wy > h - 0.28) continue;
+        map3dBox(g, 0.74, 0.84, 0.08, 0x3a3430, wx, wy, fz + 0.015, false, 'wood');
+        map3dBox(g, 0.58, 0.68, 0.06, 0xffe08a, wx, wy, fz + 0.055, true);
+        map3dBox(g, 0.82, 0.07, 0.14, 0x9a8a78, wx, wy - 0.45, fz + 0.05, false, 'stone');
+        map3dBox(g, 0.04, 0.68, 0.04, 0x3a3430, wx, wy, fz + 0.09, false, 'wood');
+      }
+    }
+    [-1, 1].forEach(function (sx) {
+      var px = sx * (w / 2 - 0.25), pz = fz + 0.36;
+      map3dCyl(g, 0.14, 0.18, 0.3, 0x9a6a4a, px, 0.17, pz, 12, false, 'wood');
+      map3dSphere(g, 0.24, 0x4f8f59, px, 0.52, pz, false, 'foliage');
+      map3dSphere(g, 0.16, 0x6aa85f, px + 0.12, 0.68, pz + 0.06, false, 'foliage');
+    });
+    map3dChamferBox(g, 0.58, 0.42, 0.34, 0xd2d0c8, w / 2 + 0.24, 0.48, -d * 0.18, 'metal', 0.05);
+    var fan = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.06, 14), map3dMat(0x3a3a40, false, null, 'metal'));
+    fan.rotation.z = Math.PI / 2; fan.position.set(w / 2 + 0.43, 0.48, -d * 0.18); g.add(fan);
+    map3dCyl(g, 0.04, 0.04, h * 0.68, 0x6a6a70, w / 2 + 0.05, h * 0.42, -d * 0.31, 8, false, 'metal');
+    map3dLampPost(g, -w / 2 - 0.32, fz + 0.56, 1.35, 0x4a4842, 0xffd88a);
+  }
+  function map3dModelDetail326(g, loc, type, w, d, h) {
+    var id = String(loc.id || ''), fz = d / 2, i, x, z;
+    var buildingTypes = ['home', 'apartment', 'school', 'library', 'gym', 'cafe', 'shop', 'bookstore', 'ramen', 'arcade', 'station', 'lovehotel', 'restroom', 'onsen', 'livehouse', 'record', 'vintage', 'theater'];
+    if (buildingTypes.indexOf(type) >= 0) map3dBuildingDetail(g, loc, type, w, d, h);
+    if (id === 'school') {
+      map3dChamferBox(g, 0.92, 1.0, 0.66, 0xe6d8c2, w * 0.28, h + 0.52, fz * 0.08, 'plaster', 0.06);
+      var clk = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.1, 24), map3dMat(0xfff4de, false, null, 'plaster'));
+      clk.rotation.x = Math.PI / 2; clk.position.set(w * 0.28, h + 0.74, fz * 0.08 + 0.38); g.add(clk);
+      map3dBox(g, 0.05, 0.2, 0.03, 0x303030, w * 0.28, h + 0.78, fz * 0.08 + 0.44); map3dBox(g, 0.15, 0.05, 0.03, 0x303030, w * 0.28 + 0.05, h + 0.74, fz * 0.08 + 0.44);
+      map3dCyl(g, 0.045, 0.045, 2.7, 0x8a7a6a, -w * 0.42, 1.35, -d * 0.34, 12, false, 'metal');
+      map3dBox(g, 0.86, 0.44, 0.05, 0xb84a4a, -w * 0.42 + 0.43, 2.36, -d * 0.34, false, 'fabric');
+      for (i = 0; i < 3; i++) map3dChamferBox(g, 2.3 - i * 0.45, 0.12, 0.55, 0xcbbca8, 0, 0.08 + i * 0.11, fz + 0.52 + i * 0.16, 'stone', 0.03);
+    } else if (id === 'library') {
+      [-1, 1].forEach(function (sx) { [-0.24, 0.24].forEach(function (u) { var cx = sx * w * 0.32 + u * w * 0.42; map3dCyl(g, 0.13, 0.15, 2.05, 0xe2d6c4, cx, 1.08, fz + 0.48, 16, false, 'stone'); map3dChamferBox(g, 0.42, 0.14, 0.42, 0xd8cbb8, cx, 2.16, fz + 0.48, 'stone', 0.04); map3dChamferBox(g, 0.42, 0.12, 0.42, 0xd8cbb8, cx, 0.08, fz + 0.48, 'stone', 0.04); }); });
+      map3dChamferBox(g, w * 0.82, 0.22, 0.42, 0xd8cbb8, 0, 2.32, fz + 0.38, 'stone', 0.04);
+      for (i = 0; i < 3; i++) map3dChamferBox(g, w * 0.7 - i * 0.35, 0.11, 0.46, 0xcfc0aa, 0, 0.08 + i * 0.1, fz + 0.72 + i * 0.20, 'stone', 0.03);
+    } else if (id === 'gym') {
+      [-1, 1].forEach(function (sx) { map3dBox(g, 0.12, 2.3, 0.12, 0x4a4e58, sx * w * 0.36, 1.28, fz + 0.3, false, 'metal'); });
+      map3dBox(g, w * 0.74, 0.16, 0.14, 0x4a4e58, 0, 2.42, fz + 0.3, false, 'metal');
+      map3dBox(g, w * 0.58, 1.75, 0.06, 0x9fd8e8, 0, 1.30, fz + 0.08, false, 'glass');
+      var plate = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.11, 12, 28), map3dMat(0x3a3a42, false, null, 'metal'));
+      plate.position.set(w * 0.34, h + 0.48, fz + 0.1); g.add(plate);
+    } else if (id === 'cafe' || id === 'cafe_2') {
+      for (i = 0; i < 6; i++) map3dBox(g, w * 0.12, 0.1, 0.62 + (i % 2) * 0.05, i % 2 ? 0xf2ead8 : 0xb85a4a, -w * 0.34 + i * w * 0.136, 2.12, fz + 0.34, false, 'fabric').rotation.x = 0.16;
+      [-1, 1].forEach(function (sx) { map3dCyl(g, 0.04, 0.04, 2.0, 0x6a5a4a, sx * w * 0.34, 1.0, fz + 0.64, 10, false, 'metal'); });
+      [-1, 1].forEach(function (sx) {
+        var tx = sx * (w * 0.34), tz = fz + 0.86;
+        map3dCyl(g, 0.42, 0.42, 0.07, 0xeadbc2, tx, 0.55, tz, 20, false, 'wood');
+        map3dCyl(g, 0.045, 0.05, 0.52, 0x6a5a4a, tx, 0.27, tz, 10, false, 'metal');
+        [-1, 1].forEach(function (u) { map3dBox(g, 0.28, 0.06, 0.28, 0xb08a66, tx + u * 0.42, 0.32, tz, false, 'wood'); map3dBox(g, 0.28, 0.34, 0.06, 0xb08a66, tx + u * 0.42, 0.52, tz - 0.12, false, 'wood'); });
+      });
+    } else if (id === 'bookstore' || id === 'shop' || id === 'shop_2' || id === 'shop_3') {
+      for (i = 0; i < 5; i++) map3dBox(g, 0.16, 0.26 + (i % 2) * 0.1, 0.2, [0x9a4a4a, 0x4a6a8a, 0x6a8a4a, 0xc8a04a][i % 4], -w * 0.34 + i * 0.23, 0.72, fz + 0.48, false, 'plain');
+      [-1, 1].forEach(function (sx) { map3dBox(g, 0.1, 1.7, 0.1, 0x7a5a3a, sx * w * 0.32, 0.85, fz + 0.7, false, 'wood'); });
+      map3dBox(g, w * 0.7, 0.08, 0.5, 0x8a6a4a, 0, 1.72, fz + 0.54, false, 'wood').rotation.x = 0.12;
+    } else if (id === 'ramen' || id === 'ramen_2') {
+      for (i = -1; i <= 1; i++) { map3dCyl(g, 0.17, 0.17, 0.5, 0x9a3a32, i * 0.48, 0.25, fz + 0.72, 14, false, 'fabric'); map3dCyl(g, 0.22, 0.22, 0.06, 0x6a4a32, i * 0.48, 0.53, fz + 0.72, 16, false, 'wood'); }
+      map3dChamferBox(g, w * 0.62, 0.12, 0.32, 0x8a5a3a, 0, 1.0, fz + 0.6, 'wood', 0.03);
+      for (i = 0; i < 3; i++) { var st = new THREE.Mesh(new THREE.SphereGeometry(0.24 - i * 0.04, 14, 10), map3dMat(0xffffff, false, 0.18 - i * 0.04, 'plain')); st.position.set(i * 0.24 - 0.24, 1.28 + i * 0.22, fz + 0.2); g.add(st); }
+    } else if (id === 'arcade' || id === 'arcade_2' || id === 'arcade_3') {
+      var arch = new THREE.Mesh(new THREE.TorusGeometry(w * 0.32, 0.06, 10, 30, Math.PI), map3dMat(0xff4fa3, true));
+      arch.position.set(0, 2.55, fz + 0.36); g.add(arch);
+      var arch2 = new THREE.Mesh(new THREE.TorusGeometry(w * 0.26, 0.045, 8, 26, Math.PI), map3dMat(0x5fe8ff, true));
+      arch2.position.set(0, 2.55, fz + 0.42); g.add(arch2);
+      [-1, 1].forEach(function (sx) { map3dBox(g, 0.12, 1.9, 0.12, 0x3a3450, sx * w * 0.32, 1.55, fz + 0.36, false, 'metal'); });
+      if (id === 'arcade_3') { for (i = -1; i <= 1; i++) { map3dBox(g, 0.66, 0.95, 0.34, 0x28243a, i * 0.78, 0.62, fz + 0.52, false, 'metal'); map3dBox(g, 0.5, 0.36, 0.04, 0x8ff2ff, i * 0.78, 0.82, fz + 0.7, true); } }
+    } else if (id === 'station' || id === 'station_2') {
+      map3dPitchedRoof(g, w * 0.96, d * 0.72, 0.55, 0x6a7a8a, 0, 2.72, fz * 0.18, 'metal');
+      [-1, 1].forEach(function (sx) { [-1, 1].forEach(function (sz) { map3dCyl(g, 0.07, 0.07, 2.6, 0x4a525c, sx * w * 0.4, 1.3, fz * 0.18 + sz * d * 0.24, 10, false, 'metal'); }); });
+      [-1, 1].forEach(function (sz) { map3dBox(g, w * 1.05, 0.1, 0.12, 0x3a3e46, 0, 0.07, sz * d * 0.48 + fz + 0.5, false, 'metal'); map3dBox(g, w * 0.98, 0.05, 0.08, 0x6a6e76, 0, 0.12, sz * d * 0.48 + fz + 0.42, false, 'metal'); });
+      map3dChamferBox(g, w * 0.64, 0.14, d * 0.52, 0xc8c2b8, 0, 0.18, fz * 0.18, 'stone', 0.04);
+    } else if (id === 'shrine' || id === 'shrine_2') {
+      [-1, 1].forEach(function (sx) {
+        var lx = sx * (w * 0.36), lz = fz + 0.58;
+        map3dChamferBox(g, 0.34, 0.18, 0.34, 0x8a8880, lx, 0.09, lz, 'stone', 0.04);
+        map3dCyl(g, 0.09, 0.12, 0.62, 0x9a9890, lx, 0.46, lz, 12, false, 'stone');
+        map3dBox(g, 0.3, 0.28, 0.3, 0xffd88a, lx, 0.86, lz, true);
+        var lr = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.24, 8), map3dMat(0x8a8880, false, null, 'stone')); lr.position.set(lx, 1.08, lz); g.add(lr);
+      });
+      [0, 1].forEach(function (r) { [-1, 1].forEach(function (sx) { map3dBox(g, 0.06, 0.76, 0.06, 0x7a5a3a, sx * 0.5, 0.45, fz + 0.48 + r * 0.2, false, 'wood'); }); map3dBox(g, 1.16, 0.05, 0.06, 0x7a5a3a, 0, 0.62, fz + 0.48 + r * 0.2, false, 'wood'); });
+      for (i = -1; i <= 1; i++) map3dBox(g, 0.2, 0.24, 0.04, 0xf0e6d2, i * 0.3, 0.76, fz + 0.48, false, 'wood');
+      var rope = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.25, 12), map3dMat(0xd8c08a, false, null, 'fabric'));
+      rope.rotation.z = Math.PI / 2; rope.position.set(0, 1.36, fz + 0.64); g.add(rope);
+      for (i = -1; i <= 1; i++) map3dBox(g, 0.08, 0.28, 0.02, 0xffffff, i * 0.32, 1.2, fz + 0.62, false, 'plain');
+      for (i = 0; i < 3; i++) map3dChamferBox(g, 1.4 - i * 0.18, 0.1, 0.42, 0x9a9890, 0, 0.07 + i * 0.09, fz + 0.78 + i * 0.14, 'stone', 0.03);
+    } else if (id === 'river' || id === 'park_2') {
+      var bridge = new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.12, 10, 28, Math.PI), map3dMat(0xa88a6a, false, null, 'wood'));
+      bridge.position.set(-w * 0.18, 0.15, fz + 0.42); g.add(bridge);
+      map3dChamferBox(g, 2.3, 0.12, 0.42, 0xb09472, -w * 0.18, 0.24, fz + 0.42, 'wood', 0.03);
+      var wg = new THREE.PlaneGeometry(w * 0.94, d * 0.54, 12, 8); map3dScaleUV(wg, 3, 2);
+      var water = new THREE.Mesh(wg, map3dMat(0x5fa8c4, false, null, 'water')); water.rotation.x = -Math.PI / 2; water.position.set(0, 0.04, d * 0.16); g.add(water);
+      map3dTree(g, w * 0.36, fz + 0.7, 1.05, 0x447f52, 0x5a9a62); map3dTree(g, -w * 0.4, -d * 0.3, 0.9, 0x3f7a4a, 0x4f8f59);
+      for (i = 0; i < 5; i++) { map3dCyl(g, 0.03, 0.04, 0.62 + (i % 2) * 0.3, 0x6a8a4a, -w * 0.44 + i * 0.36, 0.35, fz + 0.82, 8, false, 'foliage'); }
+    } else if (id === 'park' || id === 'park_3' || id === 'garden' || id === 'garden_2') {
+      map3dTree(g, w * 0.36, -d * 0.26, 1.0, 0x3f7a4a, 0x4f8f59); map3dTree(g, -w * 0.38, -d * 0.22, 0.85, 0x4a8a55, 0x5fa868);
+      var ring = new THREE.Mesh(new THREE.TorusGeometry(0.78, 0.12, 10, 30), map3dMat(0xc9bca8, false, null, 'stone')); ring.rotation.x = Math.PI / 2; ring.position.set(0, 0.22, fz + 0.32); g.add(ring);
+      map3dCyl(g, 0.64, 0.64, 0.08, 0x6fc4e0, 0, 0.27, fz + 0.32, 24, false, 'water');
+      map3dCyl(g, 0.07, 0.09, 0.9, 0xd0c4b0, 0, 0.7, fz + 0.32, 12, false, 'stone');
+      map3dSphere(g, 0.16, 0x9fe0f0, 0, 1.22, fz + 0.32, true);
+      for (i = 0; i < 4; i++) { map3dBox(g, 0.16, 0.12, 0.16, [0xff7aa8, 0xffd86a, 0x9be08a, 0xb79cff][i], -1.4 + i * 0.9, 0.18, fz + 0.82, false, 'foliage'); }
+    } else if (id === 'onsen' || id === 'onsen_2') {
+      var rim = new THREE.Mesh(new THREE.TorusGeometry(1.32, 0.18, 12, 30), map3dMat(0x8a8880, false, null, 'stone')); rim.rotation.x = Math.PI / 2; rim.position.set(0, 0.22, fz + 0.5); g.add(rim);
+      map3dCyl(g, 1.16, 1.16, 0.1, 0x6fc4d8, 0, 0.26, fz + 0.5, 24, false, 'water');
+      for (i = 0; i < 7; i++) {
+        var rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.22 + (i % 3) * 0.05), map3dMat(i % 2 ? 0x8e8a82 : 0x7c7870, false, null, 'stone'));
+        rock.position.set(Math.cos(i * 0.9) * 1.48, 0.28, fz + 0.5 + Math.sin(i * 0.9) * 1.15); rock.rotation.set(i, i * 0.7, i * 0.3); g.add(rock);
+      }
+      for (i = 0; i < 3; i++) { var sm = new THREE.Mesh(new THREE.SphereGeometry(0.28 - i * 0.05, 14, 10), map3dMat(0xffffff, false, 0.16, 'plain')); sm.position.set(-0.3 + i * 0.3, 0.82 + i * 0.26, fz + 0.42); g.add(sm); }
+    } else if (id === 'beach') {
+      for (i = 0; i < 3; i++) { var wave = new THREE.Mesh(new THREE.TorusGeometry(1.5 + i * 0.42, 0.07, 8, 26, Math.PI), map3dMat(0x8fd4e8, false, null, 'water')); wave.position.set(-0.6, 0.12 + i * 0.04, 2.4 + i * 0.28); g.add(wave); }
+      map3dCyl(g, 0.12, 0.18, 2.2, 0x8a6a4a, -2.4, 1.1, -1.4, 12, false, 'wood');
+      for (i = 0; i < 5; i++) {
+        var leaf = new THREE.Mesh(new THREE.ConeGeometry(0.24, 1.45, 10), map3dMat(i % 2 ? 0x4f9f62 : 0x3f8a55, false, null, 'foliage'));
+        leaf.position.set(-2.4 + Math.cos(i * 1.26) * 0.5, 2.25, -1.4 + Math.sin(i * 1.26) * 0.5); leaf.rotation.z = Math.PI / 2.4; leaf.rotation.y = i * 1.26; g.add(leaf);
+      }
+      var umb = new THREE.Mesh(new THREE.ConeGeometry(1.3, 0.4, 20), map3dMat(0x7ad0ff, false, null, 'fabric')); umb.position.set(0.8, 2.1, 0.6); g.add(umb);
+      for (i = 0; i < 4; i++) map3dSphere(g, 0.09 + (i % 2) * 0.03, [0xffe0c8, 0xffffff, 0xffc8d8, 0xf8e6b0][i], 1.3 + i * 0.34, 0.14, fz + 0.42 + (i % 2) * 0.18, false, 'plain');
+    } else if (id === 'forest') {
+      [[-2.1, -1.4, 1.1], [2.0, -1.2, 0.95], [-1.9, 1.2, 0.85], [1.8, 1.5, 1.05], [0.4, -1.8, 0.9]].forEach(function (p) { map3dTree(g, p[0], p[1], p[2], 0x3f7a4a, 0x569a60); });
+      for (i = 0; i < 5; i++) {
+        var rk = new THREE.Mesh(new THREE.DodecahedronGeometry(0.2 + (i % 3) * 0.06), map3dMat(0x7f827a, false, null, 'stone'));
+        rk.position.set(-1.8 + i * 0.85, 0.18, fz + 0.5 + (i % 2) * 0.5); rk.rotation.set(i, i * 0.8, i * 0.4); g.add(rk);
+      }
+      for (i = 0; i < 4; i++) { map3dCyl(g, 0.05, 0.05, 0.28, 0xf0e6d2, -1.2 + i * 0.55, 0.15, fz + 0.2 + (i % 2) * 0.3, 10, false, 'plain'); map3dSphere(g, 0.13, 0xc85a4a, -1.2 + i * 0.55, 0.38, fz + 0.2 + (i % 2) * 0.3, false, 'plain'); }
+    } else if (id === 'mountain') {
+      for (i = 0; i < 4; i++) {
+        var rk2 = new THREE.Mesh(new THREE.ConeGeometry(1.0 + (i % 2) * 0.35, 1.9 + (i % 3) * 0.4, 14), map3dMat(i % 2 ? 0x637562 : 0x71826b, false, null, 'foliage'));
+        rk2.position.set([-2.1, 2.1, -1.5, 1.5][i], 0.7 + (i % 2) * 0.25, [-1.1, -1.4, 1.4, 1.7][i]); g.add(rk2);
+        map3dSphere(g, 0.75 + (i % 2) * 0.3, 0x4f8f59, [-1.8, 1.8, -1.3, 1.2][i], 0.55 + (i % 2) * 0.15, [-1.6, -1.2, 1.8, 1.6][i], false, 'foliage');
+      }
+      for (i = 0; i < 5; i++) map3dBox(g, 0.55, 0.1, 0.34, 0xc7b08a, 0.6 + i * 0.28, 0.16 + i * 0.32, 1.6 - i * 0.4, false, 'stone').rotation.y = 0.42;
+    } else if (id === 'livehouse') {
+      [-1, 1].forEach(function (sx) {
+        map3dCyl(g, 0.27, 0.27, 0.16, 0x14141c, sx * w * 0.32, 0.34, fz + 0.86, 16, false, 'metal');
+        map3dSphere(g, 0.18, 0xff7ad9, sx * w * 0.32, 0.34, fz + 0.96, true);
+      });
+      [-1, 1].forEach(function (sx) { map3dCyl(g, 0.06, 0.06, 1.9, 0x8a8a92, sx * w * 0.4, 2.7, fz + 0.1, 10, false, 'metal'); });
+      map3dCyl(g, 0.055, 0.055, w * 0.86, 0x8a8a92, 0, 3.62, fz + 0.1, 10, false, 'metal').rotation.z = Math.PI / 2;
+      for (i = -1; i <= 1; i++) map3dSphere(g, 0.14, [0xff4fa3, 0xffd36e, 0x5fe8ff][i + 1], i * w * 0.27, 3.44, fz + 0.25, true);
+    } else if (id === 'record') {
+      [-1, 1].forEach(function (sx) { map3dBox(g, 0.72, 0.58, 0.56, 0x6a523c, sx * w * 0.3, 0.33, fz + 0.52, false, 'wood'); });
+      for (i = 0; i < 4; i++) {
+        var disc = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.04, 8, 22), map3dMat(0x16141c, false, null, 'metal'));
+        disc.position.set(-w * 0.3 + (i % 2) * 0.44, 0.84 + Math.floor(i / 2) * 0.06, fz + 0.5); g.add(disc);
+        map3dCyl(g, 0.07, 0.07, 0.02, [0xffd36e, 0xff6b7f, 0x7ad0ff, 0xb48cff][i], disc.position.x, 0.84 + Math.floor(i / 2) * 0.06, fz + 0.5, 12, true);
+      }
+      var sign = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.44, 0.08, 24), map3dMat(0x141018, false, null, 'neon')); sign.rotation.x = Math.PI / 2; sign.position.set(0, h + 0.48, fz + 0.1); g.add(sign);
+    } else if (id === 'vintage') {
+      [-1, 1].forEach(function (sx) { map3dBox(g, 0.1, 1.6, 0.1, 0x7a6a58, sx * w * 0.34, 0.82, fz + 0.64, false, 'metal'); });
+      var rod = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, w * 0.68, 12), map3dMat(0x8a8a92, false, null, 'metal')); rod.rotation.z = Math.PI / 2; rod.position.set(0, 1.62, fz + 0.64); g.add(rod);
+      ['0xcf7a84', '0x5a7aa8', '0x8a9a5a', '0xd8b36a'].forEach(function (col, idx) {
+        var cnum = Number(String(col).replace('0x', '0x'));
+        map3dBox(g, 0.38, 0.66, 0.16, cnum, -w * 0.23 + idx * w * 0.15, 1.25, fz + 0.64, false, 'fabric');
+      });
+    } else if (id === 'theater') {
+      for (i = -1; i <= 1; i++) map3dBox(g, 0.4, 0.62, 0.06, [0xff6b7f, 0xffb347, 0x7ad0ff][i + 1], i * w * 0.26, 1.85, fz + 0.16, true);
+      [-1, 1].forEach(function (sx) { for (i = 0; i < 3; i++) { var swag = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.6, 12), map3dMat(0x8a2f3a, false, null, 'fabric')); swag.rotation.z = Math.PI / 2 + sx * 0.3; swag.position.set(sx * (w * 0.24 + i * w * 0.14), 2.72 - i * 0.05, fz + 0.34); g.add(swag); } });
+    } else if (id === 'onsen' || id === 'onsen_2') {
+      // extra wooden fence at back
+      [-1, 1].forEach(function (sx) { map3dBox(g, 0.12, 1.05, 0.12, 0x7a5a3a, sx * w * 0.42, 0.52, -d * 0.36, false, 'wood'); });
+      map3dBox(g, w * 0.88, 0.1, 0.1, 0x7a5a3a, 0, 0.92, -d * 0.36, false, 'wood');
+    }
+    if (id === 'home_2') {
+      map3dTree(g, w * 0.32, fz + 0.8, 0.95, 0x3f7a4a, 0x4f8f59); map3dChamferBox(g, 1.4, 0.5, 0.12, 0x9a8a77, 0, 0.28, fz + 0.46, 'stone', 0.04);
+    } else if (id === 'apartment') {
+      for (i = 0; i < 2; i++) { [-1, 1].forEach(function (sx) { map3dChamferBox(g, w * 0.3, 0.1, 0.52, 0x8a7a6a, sx * w * 0.28, 1.25 + i * 0.95, fz + 0.22, 'stone', 0.03); }); }
+      map3dCyl(g, 0.32, 0.32, 0.75, 0xa8a8a8, -w * 0.22, h + 0.5, -d * 0.2, 16, false, 'metal'); map3dCyl(g, 0.36, 0.36, 0.08, 0x6a6a70, -w * 0.22, h + 0.9, -d * 0.2, 16, false, 'metal');
+    }
+  }
   function map3dModel(loc) {
     var g = new THREE.Group();
     var type = String(loc.type || loc.model || 'default').toLowerCase();
@@ -2984,8 +3374,8 @@
     if (type === 'home' || type === 'house') {
       var bw = w || 3.2, bd = d || 3, bh = h || 2.3;
       map3dBox(g, bw, bh, bd, custom || 0xf3e3c8, 0, bh / 2, 0);
-      var roof = new THREE.Mesh(new THREE.ConeGeometry(Math.max(bw, bd) * 0.82, 1.35, 4), map3dMat(custom || 0xb45a35));
-      roof.rotation.y = Math.PI / 4; roof.position.y = bh + 0.68; g.add(roof);
+      map3dPitchedRoof(g, bw + 0.5, bd + 0.4, 1.18, custom || 0xa34a32, 0, bh + 0.02, 0, 'roof');
+      map3dChamferBox(g, 0.42, bh * 0.55, 0.42, 0x8a4a3a, bw * 0.28, bh + 1.0, -bd * 0.18, 'brick', 0.05);
       map3dBox(g, 0.7, 1.25, 0.12, 0x6b3f2a, 0, 0.62, bd / 2 + 0.02);
       map3dBox(g, 0.72, 0.72, 0.1, 0xffe08a, -bw * 0.28, bh * 0.62, bd / 2 + 0.03, true);
       map3dBox(g, 0.72, 0.72, 0.1, 0xffe08a, bw * 0.28, bh * 0.62, bd / 2 + 0.03, true);
@@ -3017,8 +3407,8 @@
       });
       map3dBox(g, 0.5, 0.16, 1.5, 0xb08a62, 0.4, 0.12, 0.6);
     } else if (type === 'mountain') {
-      var mPeak = new THREE.Mesh(new THREE.ConeGeometry(3.0, 5.4, 9), map3dMat(custom || 0x6b7f6a)); mPeak.position.set(0, 2.7, 0); g.add(mPeak);
-      var mSnow = new THREE.Mesh(new THREE.ConeGeometry(1.05, 1.4, 9), map3dMat(0xeef3f6)); mSnow.position.set(0, 4.75, 0); g.add(mSnow);
+      var mPeak = new THREE.Mesh(new THREE.ConeGeometry(3.0, 5.4, 20), map3dMat(custom || 0x6b7f6a, false, null, 'foliage')); mPeak.position.set(0, 2.7, 0); g.add(mPeak);
+      var mSnow = new THREE.Mesh(new THREE.ConeGeometry(1.05, 1.4, 20), map3dMat(0xeef3f6, false, null, 'plain')); mSnow.position.set(0, 4.75, 0); g.add(mSnow);
       [[-2.2, 0.9, 1.1], [2.0, 0.7, 0.9], [-1.9, -1.4, 0.95]].forEach(function (p, i) { map3dCyl(g, 0.1, 0.13, 0.9, 0x5d4633, p[0], 0.45, p[1], 6); map3dSphere(g, p[2], 0x3f7a4a, p[0], 1.25, p[1]); });
       map3dBox(g, 0.7, 0.16, 1.7, 0xc7b08a, 0.9, 0.1, 1.7);
     } else if (type === 'livehouse' || type === 'theater' || type === 'record' || type === 'vintage') {
@@ -3368,6 +3758,7 @@
       map3dBox(g, 0.16, 0.16, 0.16, 0x9fd3a8, -w * 0.3, 1.7, fz3 + 0.05, true); map3dBox(g, 0.16, 0.16, 0.16, 0x7ad0ff, w * 0.3, 1.7, fz3 + 0.05, true);
       map3dBox(g, 0.7, 0.16, 0.38, 0x8a8a92, 0, 0.12, fz3 + 0.35);
     }
+    try { map3dModelDetail326(g, loc, type, w, d, h); } catch (e) {}
     // optional 3D sculpture: loc.model3d color etc preserved for custom SDK data
     return g;
   }
@@ -4184,16 +4575,18 @@
     var positions = new Float32Array(buffer, off, V * 3); off += V * 3 * 4;
     var normals = new Float32Array(buffer, off, V * 3); off += V * 3 * 4;
     var colors = new Float32Array(buffer, off, V * 3); off += V * 3 * 4;
+    var uvs = null;
+    if (version >= 2) { uvs = new Float32Array(buffer, off, V * 2); off += V * 2 * 4; }
     var idx32 = new Uint32Array(buffer, off, I);
     var indices = idx32;
     if (V <= 65535) { indices = new Uint16Array(I); indices.set(idx32); }
-    return { version: version, locCount: locCount, ranges: ranges, positions: positions, normals: normals, colors: colors, indices: indices, vertices: V, indexCount: I };
+    return { version: version, locCount: locCount, ranges: ranges, positions: positions, normals: normals, colors: colors, uvs: uvs, indices: indices, vertices: V, indexCount: I };
   }
   function mapBakeBuildChunk(chunkId) {
     if (!window.THREE) return { ok: false, error: 'THREE 未加载' };
     var chunk = (mapStore.chunks && mapStore.chunks[chunkId]) || (mapStore.manifest && mapStore.manifest.chunks[chunkId] ? mapReadJson(mapChunkFile(chunkId)) : null);
     if (!chunk || !Array.isArray(chunk.locations)) return { ok: false, error: '区块不存在：' + chunkId };
-    var positions = [], normals = [], colors = [], indices = [], ranges = [];
+    var positions = [], normals = [], colors = [], uvs = [], indices = [], ranges = [];
     var tmpColor = new THREE.Color(), v = new THREE.Vector3(), n = new THREE.Vector3();
     chunk.locations.forEach(function (loc) {
       var start = indices.length;
@@ -4207,12 +4600,20 @@
         if (!geom.attributes.normal) geom.computeVertexNormals();
         var na = geom.attributes.normal;
         if (o.material && o.material.color) tmpColor.copy(o.material.color); else tmpColor.setHex(0xffffff);
+        var atlasKind = (o.material && o.material.userData && o.material.userData.atlasKind) || map3dAutoKind(o.material && o.material.color ? o.material.color : 0xffffff, !!(o.material && o.material.isMeshBasicMaterial));
+        var tile = MAP_ATLAS_KINDS.indexOf(atlasKind); if (tile < 0) tile = 0;
+        var atx = tile % 4, aty = Math.floor(tile / 4), ua = geom.attributes.uv;
         var mw = o.matrixWorld, nm = new THREE.Matrix3().getNormalMatrix(mw);
         var base = positions.length / 3;
         for (var i = 0; i < pa.count; i++) {
           v.fromBufferAttribute(pa, i).applyMatrix4(mw); positions.push(v.x, v.y, v.z);
           if (na) { n.fromBufferAttribute(na, i).applyMatrix3(nm); if (n.lengthSq() > 0) n.normalize(); normals.push(n.x, n.y, n.z); } else normals.push(0, 1, 0);
           colors.push(tmpColor.r, tmpColor.g, tmpColor.b);
+          var uu = ua ? ua.getX(i) : 0.5, vv = ua ? ua.getY(i) : 0.5;
+          var fu = uu - Math.floor(uu), fv = vv - Math.floor(vv);
+          var au = (atx + 0.02 + fu * 0.96) / 4;
+          var av = 1 - (aty + 1 - (0.02 + fv * 0.96)) / 4;
+          uvs.push(au, av);
         }
         if (geom.index) { var ix = geom.index; for (var j = 0; j < ix.count; j++) indices.push(base + ix.getX(j)); }
         else { for (var k = 0; k < pa.count; k++) indices.push(base + k); }
@@ -4224,10 +4625,10 @@
     var enc = new TextEncoder(), parts = [], metaLen = 0;
     ranges.forEach(function (r) { var idb = enc.encode(r.id); metaLen += 2 + idb.length + 8; parts.push({ idb: idb, r: r }); });
     var dataOff = (20 + metaLen + 3) & ~3;
-    var totalBytes = dataOff + V * 3 * 4 * 3 + I * 4;
+    var totalBytes = dataOff + V * 3 * 4 * 3 + V * 2 * 4 + I * 4;
     var ab = new ArrayBuffer(totalBytes), dv = new DataView(ab), u8 = new Uint8Array(ab);
-    u8[0] = 0x47; u8[1] = 0x4D; u8[2] = 0x42; u8[3] = 0x31; // GMB1
-    dv.setUint16(4, 1, true); dv.setUint16(6, Math.min(R, 65535), true); dv.setUint32(8, V, true); dv.setUint32(12, I, true); dv.setUint32(16, R, true);
+    u8[0] = 0x47; u8[1] = 0x4D; u8[2] = 0x42; u8[3] = 0x31; // GMB1 magic, version 2 payload with UV
+    dv.setUint16(4, 2, true); dv.setUint16(6, Math.min(R, 65535), true); dv.setUint32(8, V, true); dv.setUint32(12, I, true); dv.setUint32(16, R, true);
     var off = 20;
     parts.forEach(function (p) {
       dv.setUint16(off, p.idb.length, true); off += 2; u8.set(p.idb, off); off += p.idb.length;
@@ -4237,8 +4638,9 @@
     new Float32Array(ab, fo, V * 3).set(positions); fo += V * 3 * 4;
     new Float32Array(ab, fo, V * 3).set(normals); fo += V * 3 * 4;
     new Float32Array(ab, fo, V * 3).set(colors); fo += V * 3 * 4;
+    new Float32Array(ab, fo, V * 2).set(uvs); fo += V * 2 * 4;
     new Uint32Array(ab, fo, I).set(indices);
-    return { ok: true, chunkId: chunkId, buffer: ab, bytes: totalBytes, vertices: V, indices: I, ranges: R, locations: chunk.locations.length };
+    return { ok: true, chunkId: chunkId, buffer: ab, bytes: totalBytes, vertices: V, indices: I, ranges: R, locations: chunk.locations.length, format: 'GMB2', atlasKinds: MAP_ATLAS_KINDS.length };
   }
   function mapBakedRelease(chunkId) {
     var old = mapBakedCache[chunkId];
@@ -4258,11 +4660,13 @@
       geom.setAttribute('position', new THREE.BufferAttribute(data.positions, 3));
       geom.setAttribute('normal', new THREE.BufferAttribute(data.normals, 3));
       geom.setAttribute('color', new THREE.BufferAttribute(data.colors, 3));
+      if (data.uvs) geom.setAttribute('uv', new THREE.BufferAttribute(data.uvs, 2));
       geom.setIndex(new THREE.BufferAttribute(data.indices, 1));
       geom.computeBoundingSphere();
-      var mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+      var matOpts = { vertexColors: true }; if (data.uvs) matOpts.map = map3dAtlasTexture();
+      var mat = new THREE.MeshLambertMaterial(matOpts);
       var mesh = new THREE.Mesh(geom, mat);
-      mesh.userData.bakedRanges = data.ranges; mesh.userData.bakedChunk = chunkId; mesh.userData.bakedKeep = true;
+      mesh.userData.bakedRanges = data.ranges; mesh.userData.bakedChunk = chunkId; mesh.userData.bakedKeep = true; mesh.userData.bakedFormat = 'GMB' + data.version;
       mapBakedCache[chunkId] = mesh;
       return mesh;
     } catch (e) { mapBakedCache[chunkId] = null; return null; }
@@ -4279,7 +4683,7 @@
     mapManifestSave();
     mapBakedRelease(chunkId);
     map3d.bakedMeshes = 0;
-    return { ok: true, chunkId: chunkId, bakedFile: meta.bakedFile, bytes: built.bytes, vertices: built.vertices, indices: built.indices, ranges: built.ranges, locations: built.locations };
+    return { ok: true, chunkId: chunkId, bakedFile: meta.bakedFile, bytes: built.bytes, vertices: built.vertices, indices: built.indices, ranges: built.ranges, locations: built.locations, format: built.format, atlasKinds: built.atlasKinds };
   }
   function mapBakedInvalidate(chunkId) {
     mapBakedRelease(chunkId);
@@ -4346,7 +4750,7 @@
       '地图世界与地点支持自定义扩展字段（add_location 保留未知字段）；3D 字段：x,y 地面坐标；w,d,h 占地/高度，rot 角度，color 颜色，model 可覆盖 type 的模型（home/arcade/park/cafe/lovehotel/restroom/onsen/street/shrine/tower/default）。\n' +
       'add_location 参数：{op:"add_location", location:{id,name,type,privacy,indoor,crowd,secluded,quiet,enterable,desc,x,y,w,d,h,rot,color,model}}；分块模式可加 chunk 指定区块。\n' +
       '版本更新策略：首次安装的本地编译引导只在首次安装运行；APK 更新不重新触发引导，而是由终端执行即刻施工（{op:"construct_now", forceAdult?, forceBake?}，或自动在版本号变化时运行）：补齐/重编译缺失成人内容包、无图才新建默认地图、legacy 转分块、缺烘焙才 AOT，写入 810-data/construct-log.json 并记录到日志。终端按钮（开始编译活动 / 终端即刻施工）走后台异步扩展包生成（startDefaultExpansion 进度回调，不冻结界面）；map_sdk construct_now 保持同步返回。\n' +
-      'AOT 烘焙（降低运行时动态建模压力）：{op:"bake_chunk", id?} 把区块模型合并为 GMB1 二进制几何（baked/<id>.gmb，1 区块 1 个 Mesh / 1 次绘制调用，含按面片范围反查 locId 用于点选）；{op:"bake_loaded"} 烘焙当前已加载区块。烘焙后 manifest.chunks[id] 记录 bakedFile/bakedBytes，运行时直接加载二进制网格，不再逐个程序化建模；修改区块会自动失效旧烘焙。\n' +
+      'AOT 烘焙（降低运行时动态建模压力）：{op:"bake_chunk", id?} 把区块模型合并为 GMB2 二进制几何（baked/<id>.gmb，含顶点色 + UV 图集材质，1 区块 1 个 Mesh / 1 次绘制调用，含按面片范围反查 locId 用于点选，兼容读取旧 GMB1）；{op:"bake_loaded"} 烘焙当前已加载区块。烘焙后 manifest.chunks[id] 记录 bakedFile/bakedBytes，运行时直接加载二进制网格，不再逐个程序化建模；修改区块会自动失效旧烘焙。\n' +
       '由终端「野獸邸」调用 map_sdk 工具建设；810 启动时自动 loadLocalMap()。';
   }
   function mapChunkedCurrentChunk() { return mapStore.manifest ? mapStore.manifest.currentChunk : ''; }
@@ -4712,6 +5116,7 @@
       try {
         if (mapStore.manifest) {
           mapStore.manifest.layoutVersion = 2; mapStore.manifest.layout = 'organic-village-v2'; mapStore.manifest.dataVersion = 4;
+          mapStore.manifest.modelVersion = 2; mapStore.manifest.modelDetail = 'GMB2-atlas-v2';
           mapManifestSave();
         }
       } catch (e) {}
@@ -4720,7 +5125,7 @@
       try { clearSenpaiSync(); stats.senpaiLocId = localMap && localMap.current ? localMap.current : 'home'; save(LS.stats, stats); } catch (e) {}
       addLog('MAP', '重建默认地图：' + (b.locations || 42) + ' 地点 / ' + (b.chunks || 1) + ' 区块 / 烘焙 ' + (bk.baked || 0));
       try { renderMapCard(); } catch (e) {}
-      return { ok: true, locations: b.locations || 42, chunks: b.chunks || 1, baked: bk.baked || 0 };
+      return { ok: true, locations: b.locations || 42, chunks: b.chunks || 1, baked: bk.baked || 0, modelVersion: 2, format: 'GMB2' };
     } catch (e) { return { ok: false, error: String(e && e.message || e) }; }
   }
   function isOldDefaultMapLayout() {
@@ -4731,13 +5136,26 @@
       return Number(man.layoutVersion || (localMap && localMap.layoutVersion) || 0) < 2;
     } catch (e) { return false; }
   }
+  function isOldDefaultModelMap() {
+    try {
+      if (!mapStore.chunked || !mapStore.manifest || !localMap) return false;
+      var man = mapStore.manifest, nm = String(man.name || '');
+      if (nm.indexOf('默认') < 0 && nm.indexOf('810') < 0) return false;
+      return Number(man.modelVersion || (localMap && localMap.modelVersion) || 0) < 2;
+    } catch (e) { return false; }
+  }
   function renderMapUpgradeNotice() {
     try {
       var box = $('#mapUpgradeNote'); if (!box) return;
-      if (!isOldDefaultMapLayout()) { box.style.display = 'none'; return; }
+      var oldLayout = isOldDefaultMapLayout(), oldModel = isOldDefaultModelMap();
+      if (!oldLayout && !oldModel) { box.style.display = 'none'; return; }
       box.style.display = 'block';
       var tx = $('#mapUpgradeText'), cur = (mapStore.manifest && Number(mapStore.manifest.totalLocations)) || (localMap && localMap.locations ? localMap.locations.length : 0);
-      if (tx) tx.textContent = '当前地图是旧版规则网格布局（' + cur + ' 地点）。3.22.0 默认地图已改为更紧凑的自然街巷布局：地点间距更近、坐标与朝向不规则、道路按邻近关系连接。点击下方按钮重建默认地图，会保留你当前所在地点。';
+      if (tx) {
+        if (oldLayout) tx.textContent = '当前地图是旧版规则网格布局（' + cur + ' 地点）。默认地图已改为更紧凑的自然街巷布局，并在 3.26.0 升级为高面数精细建模与 GMB2 材质图集烘焙。点击下方按钮重建默认地图，会保留你当前所在地点。';
+        else tx.textContent = '当前默认地图仍是旧版建模（面数较低、旧材质，' + cur + ' 地点）。3.26.0 已升级为高面数精细建模 + GMB2 材质图集烘焙（16 种程序化材质）。点击下方按钮重建默认地图，会保留你当前所在地点。';
+      }
+      var b = $('#btnMapUpgradeLayout'); if (b) b.textContent = oldLayout ? '升级为自然街区布局（49 地点）' : '重建为精细建模地图（49 地点）';
     } catch (e) {}
   }
   function upgradeDefaultMapLayout() {
@@ -9735,7 +10153,7 @@
     if (r2) r2.addEventListener('click', fetchProcessList);
     var out = $('#termOut');
     if (out && !out.childNodes.length) {
-      termWrite('810 IKSG 内置终端 v3.25.0 · 输入 help 查看内建命令；支持命令历史芯片、运行状态 / 耗时与输出复制；非 root，以应用权限运行 /system/bin/sh', 'meta');
+      termWrite('810 IKSG 内置终端 v3.26.0 · 输入 help 查看内建命令；支持命令历史芯片、运行状态 / 耗时与输出复制；非 root，以应用权限运行 /system/bin/sh', 'meta');
     }
     renderTermHistoryChips();
     termRefreshStatus();
@@ -10380,7 +10798,7 @@
     try { if (Bridge && typeof Bridge.systemInfo === 'function') info = JSON.parse(Bridge.systemInfo() || '{}'); } catch (e) {}
     var rows = [];
     rows.push('== 810 IKSG · Volcano 监督快照 ==');
-    rows.push('version 3.25.0 · pid ' + (info.pid != null ? info.pid : '?') + ' · uptime ' + fmtDur(info.uptimeMs));
+    rows.push('version 3.26.0 · pid ' + (info.pid != null ? info.pid : '?') + ' · uptime ' + fmtDur(info.uptimeMs));
     rows.push('页面 ' + currentTab + ' / ' + toolsMode + ' · ' + (document.hidden ? '后台' : '前台'));
     rows.push('内存 PSS ' + (info.pssKb ? (Math.round(info.pssKb / 102.4) / 10) + ' MB' : '—') + ' · 系统可用 ' + (info.memAvail ? fmtBytes(info.memAvail) + ' / ' + fmtBytes(info.memTotal) : '—'));
     rows.push('线程 ' + (info.threadCount != null ? info.threadCount : '?') + ' · CPU ' + (info.cpus || '?') + ' 核');
@@ -11605,7 +12023,7 @@
   /* ============================================================
    *  First-boot local compile (non-skippable onboarding)
    * ============================================================ */
-  var APP_VERSION = '3.25.0';
+  var APP_VERSION = '3.26.0';
   var ONBOARD_KEY = 'yjsp.onboard.v1';
   var COMPILE_PENDING_KEY = 'yjsp.compile.pending';
   var ADULT_PACK = null;
@@ -14062,7 +14480,7 @@
     setInterval(function () { var dd = null; try { dd = refreshDaily(false); } catch (e) {} if (dd && dd.changed) { try { renderGiftCard(); refreshStats(); } catch (e) {} } }, 60000);
     setTimeout(checkSchedules, 2500);
     buildBuiltin();
-    addLog('APP', '810 IKSG 3.25.0 初始化完成 · 地图拖动惯性 / 双指缩放平移 / 2D 地图拖动缩放 / 防误触优化就绪');
+    addLog('APP', '810 IKSG 3.26.0 初始化完成 · 高面数精细建模 / 16 种程序化材质 / GMB2 图集烘焙 / 旧建模升级提示就绪');
 
     if (settings.notify && Bridge && Bridge.notifyLine) {
       setTimeout(function () {
