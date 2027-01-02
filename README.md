@@ -2,9 +2,9 @@
 
 以「野獣先輩」（真夏の夜の淫夢 / 淫夢梗）为主题的 Android 离线同人陪伴应用，含 NSFW / 18+ 成人内容。签名统一为 **YJSP**（包名 `jp.yjsp.ikskg`）。名字里的 **810** 读作「やじゅう（野獣）」，**IKSG** 读作「イキスギ」。
 
-- 当前版本：**3.14.0**（versionCode 68）
-- APK：`/sdcard/Download/DSH-Go/810-IKSG-3.14.0.apk`，149,714,641 字节，v2+v3 签名 `CN=YJSP`
-- SHA-256：`9a3cead38e127cb45b265fdc30f0d62a0a25a46fccf647c194120db7af994043`
+- 当前版本：**3.15.0**（versionCode 69）
+- APK：\`/sdcard/Download/DSH-Go/810-IKSG-3.15.0.apk\`，150,607,901 字节，v2+v3 签名 `CN=YJSP`
+- SHA-256：\`9f0bcd1c59129d50548bd585323dcfae4964cbb96311d4d0e7f1c0caf861e627\`
 - GitHub：<https://github.com/Nesarf/810-IKSG>（`main`，classic 保护已开启：PR 1 人批准 / dismiss stale reviews / 线性历史 / 禁止强推与删除 / enforce admins）
 - 工程地图：`OPB.md`（MIM / mega-index-map 0.7.2 生成）；`PROJECT INDEX-L1-*.json` 为机器索引，不入库
 
@@ -25,6 +25,7 @@
 - **服装系统（14 头像 = 7 套 × 立绘 / 场景）**：常服、比基尼、女仆装、兔女郎、剑道服、宅家连体衣、温泉浴衣（浅蓝底白花浴衣 + 丸子头；全新生成全身立绘 + 温泉旅馆傍晚场景卡 + 2 个头像，丰满运动身材、全身完整入画）。每套有每分钟状态变化、换装反应（10 分钟冷却，场景版 +1）、互动数值加成；按地点 / 活动 / 天气 / 约会 / 做爱自动换装（自宅→宅家连体衣、红茶馆→女仆装、海滩 / 盛夏→比基尼、温泉旅馆 / 露天温泉 / 夏日祭→浴衣、健身馆 / 学校 / 神社 / 寒冷户外→剑道服、Love Hotel / 做爱→兔女郎、外出→常服）。宅家连体衣内里不穿、前襟拉链可一拉到底，在家胡思乱想 / 聊天提到拉链会触发两种拉链幻想（8 分钟冷却）。
 - **性欲阶段（3.8.0）**：性欲上限 300；一般 / 地点行动为「即刻行动」（`data-mode=instant`），新增持续行动（`data-mode=ongoing`）：把玩胸部 / 逗弄乳头 / 揉捏臀部（10 分钟）、爱抚阴部（10 分钟）、轻柔爱抚（5 分钟）。
   - 性欲 >100 后用即刻行动触碰敏感带 → 解锁前三种持续行动；>150 解锁爱抚阴部；>200 爱抚阴部可能触发高潮（10 秒）；随后余韵休息 30–60 秒，仅可轻柔爱抚；休息结束后 65% 概率先輩希望继续，同意则进入意外缠绵，拒绝则心情 -2。面板 `#lustProgressCard`，受成人内容开关限制。
+- **场景卡扩展（3.15.0）**：新生成并收录 4 张 1200×800 场景事件卡——下北沢の森「森林的午后」、茶沢山「茶沢山山顶」、海滩「夏日海滩」、下北沢ライブハウス「观众席应援」；逐张按各服装先辈设定复核（常服白 T 胸前黑色弧形 ISLANDERS 字样 + 茶棕短裤 + 白/棕运动鞋 + 米白挎包 + 柠檬黄运动发带；海滩湖蓝三点式比基尼 + 白色细带 + 白色细跟高跟凉鞋（湖蓝脚背带 / 脚踝带）+ 湖蓝发夹；Livehouse 先輩为台下观众而非舞台乐手）；四张姿势 / 表情 / 位置各不相同（森林左侧坐姿闭眼浅笑、山顶左侧叉腰遮阳远眺大笑、海滩右侧踏浪眨眼大笑、Livehouse 中央偏右前景观众席举荧光棒大笑）；画廊场景事件卡 7 → 11 张；新增 `YJSP_V315` 画廊导出。
 - **SSE 流式输出（3.14.0）**：原生桥新增 `YJSP.httpPostStream`（HttpURLConnection POST `Accept: text/event-stream`，逐块回调 `window.__yjspStream`，2MB 上限，错误体照常回传）；前端新增 `postJsonStream` 解析 OpenAI SSE `data:` 行、`delta.content`（字符串 / 分段数组）、`reasoning_content` 与 `[DONE]`，无流式桥自动回退 `postJson`；聊天 `requestAiReply` 增量回调实时更新「先輩：…」typing 气泡并滚动，结束后仍走翻译 / 保存 / 渲染；兼容纯 JSON 响应、HTTP 错误与仅 reasoning 响应。
 - **存档自动备份轮换（3.13.0）**：本地保留最近 5 份 `yjsp-save-v1` 快照（设置去除 API Key、stats、chat、codex）；每日首次启动自动备份「每日自动备份」，导入存档前自动备份「导入前自动备份」，可手动「立即备份」并在設定 → 模型健康 & 存档 / 地图 选择任一备份恢复（保留当前本地 API Key）；UI 显示保留份数、最近时间、原因与轮换说明。另新增系统数据字典 `docs/SYSTEMS_DATA.md`（约会评分 / 礼物 / 节日 / 音乐街 / 天气 / 备份口径）。
 - **音乐街深化（3.12.0）**：Livehouse 演出中显示每首歌歌词并同步 VN 舞台台词（4 支乐队各 3 句）；演出结束获得票根（SHM-0001 起编号）、乐队粉丝度（气氛/5 向上取整，累计到单队与总计）与「和先輩合影」（每次演出 1 张，好感 +8 / 占有欲 +3 / 心情 +2，写入合影相册）；演出后可买签名纪念盘（1400 円，好感 +18 / 心情 +8 / 信赖 +4 / 占有欲 +4）；唱片 + 同乐队古着集齐 4 套图鉴套装（完成时好感 +10 / 信赖 +5 / 心情 +5，之后该乐队演出完成额外好感 +5 / 信赖 +3 / 粉丝度 +5）；音乐街面板显示票根 / 粉丝度 / 合影 / 签名盘 / 套装进度。
@@ -68,7 +69,7 @@
   tools/set_branch_protection.sh classic 保护设置脚本
   docs/EROTIC_DATA.md            色色行动/做爱数据字典与口径
   docs/SYSTEMS_DATA.md           约会/礼物/节日/音乐街/天气/备份系统数据口径
-  tests/                         run.sh + check_audio.py + 17 套 Playwright + ai-cache 夹具
+  tests/                         run.sh + check_audio.py + 18 套 Playwright + ai-cache 夹具
   build.sh                       无 Gradle 构建脚本
   yjsp.keystore                  签名密钥（alias YJSP，口令 yjsp810）
   OPB.md                         MIM 工程地图
@@ -95,7 +96,7 @@ bash tests/run.sh
 ```
 
 - 依赖：Node、`/root/workspace/node_modules/playwright-core/index.mjs`（可用 `PLAYWRIGHT_CORE` 覆盖）、Chromium（默认 `/root/.cache/ms-playwright/chromium-1260/chrome-linux-arm64/chrome`，可用 `CHROME_PATH` 覆盖）、`python3` + `mutagen`（音频标签检查）。
-- `tests/run.sh` 会依次执行：`python3 tests/check_audio.py`；`tests/test_ikskg_theme.mjs`（`white=0 lowContrast=0 errors=0`）；17 套 Playwright 共 **444 项断言**：v330 104、v331 47、v340 58、v350_avatar 27、v350_expansion 22、v360_vn 33、v361_construct 15、v370_festival 42、v380_lust 18、v390_health 6、v3100_flow 12、v3110_yukata_map 8、v3110_music_scene 10、v3110_erotic_data 16、v3120_music_deep 8、v3130_backups 9、v3140_stream 9。缺少 `assets/www/ai-cache.js` 时脚本临时复制 116 字符假 Key 夹具并在结束时清理。
+- `tests/run.sh` 会依次执行：`python3 tests/check_audio.py`；`tests/test_ikskg_theme.mjs`（`white=0 lowContrast=0 errors=0`）；18 套 Playwright 共 **448 项断言**：v330 104、v331 47、v340 58、v350_avatar 27、v350_expansion 22、v360_vn 33、v361_construct 15、v370_festival 42、v380_lust 18、v390_health 6、v3100_flow 12、v3110_yukata_map 8、v3110_music_scene 10、v3110_erotic_data 16、v3120_music_deep 8、v3130_backups 9、v3140_stream 9、v3150_scenes 4。缺少 `assets/www/ai-cache.js` 时脚本临时复制 116 字符假 Key 夹具并在结束时清理。
 - 地形生成器：`javac --release 11 -d /tmp/tlclasses src/jp/yjsp/ikskg/TerrainLod.java tools/TerrainLodTest.java && java -cp /tmp/tlclasses TestTerrainLod`。
 
 ## 控制台导出
@@ -107,6 +108,7 @@ bash tests/run.sh
 
 ## 版本摘要
 
+- **3.15.0**：场景卡扩展——新增森林 / 茶沢山 / 海滩 / Livehouse 4 张 1200×800 场景卡，逐张对照服装先辈设定复核（ISLANDERS 白 T、比基尼白色细跟凉鞋湖蓝带、Livehouse 台下观众、森林体型调整为匀称运动型不肉感），四种姿势 / 表情 / 位置各异；画廊场景卡 7 → 11。
 - **3.14.0**：原生 SSE 流式输出（YJSP.httpPostStream + postJsonStream，SSE 解析 / reasoning / 纯 JSON 回退 / 错误回传；聊天 typing 气泡增量更新）。
 - **3.13.0**：存档自动备份轮换（最近 5 份、每日自动 / 导入前自动 / 手动备份、可恢复并保留本地 Key）+ 系统数据字典 docs/SYSTEMS_DATA.md。
 - **3.12.0**：音乐街深化——Livehouse 歌词 / VN 舞台台词、演出票根 SHM 编号、乐队粉丝度、演出合影（每次 1 张）、签名纪念盘、唱片 + 同队古着 4 套图鉴套装（完成奖励与同队演出加成）。

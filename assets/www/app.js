@@ -1722,6 +1722,10 @@
     setDesire: function (v) { stats.desire = clampDesire(Number(v) || 0); save(LS.stats, stats); refreshStats(); return stats.desire; },
     orgasm: lustTryOrgasm, scheduleTick: scheduleLustTick, countdown: startLustCountdown
   };
+  window.YJSP_V315 = {
+    gallery: function () { return JSON.parse(JSON.stringify(GALLERY_DATA)); },
+    eventCount: function () { return GALLERY_DATA.event.length; }
+  };
   window.YJSP_V314 = {
     postStream: postJsonStream,
     parseLine: null,
@@ -7238,7 +7242,11 @@
       { id: 'bunny', name: '夜晚的舞台', sub: '仰拍中近景 · 舞台聚光灯与霓虹 · 动', img: 'gallery/event_bunny.webp', desc: '全黑兔女郎礼服 + 白领结、黑兔耳、黑丝高跟鞋；一手扶兔耳一手叉腰的舞台 pose。' },
       { id: 'kendo', name: '场外实训', sub: '广角略低 · 山林训练场 · 动', img: 'gallery/event_kendo.webp', desc: '深蓝剑道服 + 亮橙马甲/青绿罩衫/黄绿帽粉头巾/背包/水壶/白色护手/户外鞋；挥竹刀，动感广角。' },
       { id: 'homewear', name: '慵懒的午后', sub: '略俯中近景 · 客厅沙发 · 静', img: 'gallery/event_homewear.webp', desc: '斜倚米色沙发、双腿舒展、连体粗跟靴完整入画；奶油白毛绒连帽连体衣（长拉链领口到裆、只露脸手）；热饮曲奇、杂志与绿植。' },
-      { id: 'yukata', name: '温泉旅馆的傍晚', sub: '暖光 · 木质露台与灯笼 · 浴衣', img: 'gallery/event_yukata.webp', desc: '浅蓝底白花浴衣与深蓝腰带、丸子头；温泉旅馆暖色灯笼与木质露台氛围，远处白雾温泉，回眸微笑。' }
+      { id: 'yukata', name: '温泉旅馆的傍晚', sub: '暖光 · 木质露台与灯笼 · 浴衣', img: 'gallery/event_yukata.webp', desc: '浅蓝底白花浴衣与深蓝腰带、丸子头；温泉旅馆暖色灯笼与木质露台氛围，远处白雾温泉，回眸微笑。' },
+            { id: 'forest', name: '森林的午后', sub: '下北沢の森 · 木漏れ日与小溪', img: 'gallery/event_forest.webp', desc: '常服：白色短袖 T 恤（胸前清晰黑色弧形 ISLANDERS 字样）、茶棕短裤、柠檬黄运动发带、黑短发；白/棕运动鞋与米白挎包放在身旁石头上。先輩坐在画面左侧溪边覆苔岩石上，赤脚轻点水面，手拿红黄枫叶闭眼浅笑；右侧木桥、溪流、树影与木漏れ日，安静治愈。' },
+            { id: 'mountain', name: '茶沢山山顶', sub: '山顶观景台 · 下北沢街区与海岸线', img: 'gallery/event_mountain.webp', desc: '常服：白色短袖 T 恤（胸前黑色弧形 ISLANDERS 字样）、茶棕短裤、白/棕运动鞋、米白挎包、柠檬黄运动发带、黑短发。先輩站在左侧石阶顶端，一手叉腰、一手抬到额前遮阳远眺右侧海岸，侧脸张嘴开朗大笑，短发扬起；远景下北沢街区、沙滩海岸线、蓝天白云与野花，清爽明亮。' },
+            { id: 'beach', name: '夏日海滩', sub: '遮阳伞 · 海浪 · 湖蓝比基尼', img: 'gallery/event_beach.webp', desc: '微湿黑色短 bob + 湖蓝发夹、健康浅小麦肤色、丰满运动身材；湖蓝色纯色三角杯三点式比基尼（白色细带绕颈与侧系带），一手提着白色细跟高跟凉鞋（湖蓝脚背带与脚踝带）。先輩在右侧浅水浪花中奔跑踏浪、另一手高举，眨眼张嘴大笑；左侧红白遮阳伞、躺椅与冰镇汽水，碧海蓝天与积云。' },
+            { id: 'livehouse', name: '下北沢ライブハウス', sub: '观众席应援 · 舞台灯光与荧光棒', img: 'gallery/event_livehouse.webp', desc: '先輩是台下观众：常服（白 T 胸前清晰黑色弧形 ISLANDERS 字样 + 茶棕短裤 + 白/棕运动鞋 + 米白挎包 + 柠檬黄运动发带 + 黑短发）站在中央偏右的前景观众席，双手高举绿色荧光棒应援，转头面向镜头张嘴兴奋大笑；左侧中景舞台有乐队成员剪影、鼓组、音箱堆、暖橙紫聚光灯与串灯，周围是观众剪影与成排荧光棒。' },
     ],
     avatar: []
   };
@@ -9161,7 +9169,7 @@
     try { if (Bridge && typeof Bridge.systemInfo === 'function') info = JSON.parse(Bridge.systemInfo() || '{}'); } catch (e) {}
     var rows = [];
     rows.push('== 810 IKSG · Volcano 监督快照 ==');
-    rows.push('version 3.14.0 · pid ' + (info.pid != null ? info.pid : '?') + ' · uptime ' + fmtDur(info.uptimeMs));
+    rows.push('version 3.15.0 · pid ' + (info.pid != null ? info.pid : '?') + ' · uptime ' + fmtDur(info.uptimeMs));
     rows.push('页面 ' + currentTab + ' / ' + toolsMode + ' · ' + (document.hidden ? '后台' : '前台'));
     rows.push('内存 PSS ' + (info.pssKb ? (Math.round(info.pssKb / 102.4) / 10) + ' MB' : '—') + ' · 系统可用 ' + (info.memAvail ? fmtBytes(info.memAvail) + ' / ' + fmtBytes(info.memTotal) : '—'));
     rows.push('线程 ' + (info.threadCount != null ? info.threadCount : '?') + ' · CPU ' + (info.cpus || '?') + ' 核');
@@ -10386,7 +10394,7 @@
   /* ============================================================
    *  First-boot local compile (non-skippable onboarding)
    * ============================================================ */
-  var APP_VERSION = '3.14.0';
+  var APP_VERSION = '3.15.0';
   var ONBOARD_KEY = 'yjsp.onboard.v1';
   var COMPILE_PENDING_KEY = 'yjsp.compile.pending';
   var ADULT_PACK = null;
@@ -12130,7 +12138,7 @@
     setInterval(function () { var dd = null; try { dd = refreshDaily(false); } catch (e) {} if (dd && dd.changed) { try { renderGiftCard(); refreshStats(); } catch (e) {} } }, 60000);
     setTimeout(checkSchedules, 2500);
     buildBuiltin();
-    addLog('APP', '810 IKSG 3.14.0 初始化完成 · 原生 SSE 流式输出（httpPostStream）与聊天增量渲染就绪');
+    addLog('APP', '810 IKSG 3.15.0 初始化完成 · 森林 / 茶沢山 / 海滩 / Livehouse 新场景卡与画廊收录就绪');
 
     if (settings.notify && Bridge && Bridge.notifyLine) {
       setTimeout(function () {
