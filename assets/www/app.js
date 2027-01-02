@@ -1904,6 +1904,20 @@
       return out;
     }
   };
+  window.YJSP_V328 = {
+    quality: mapQualityState,
+    setQuality: function (mode) { var r = setMapQuality(mode); return r && r.ok ? r.state : r; },
+    qualityModes: function () { return Object.keys(MAP_QUALITY_PRESETS).map(function (k) { var p = MAP_QUALITY_PRESETS[k]; return { id: p.id, label: p.label, tileGrid: p.tileGrid, particleScale: p.particleScale, lampStep: p.lampStep }; }); },
+    pinchFactor: mapPinchRadiusFactor,
+    lodPack: function () { var p = mapLodPackInfo(); return p ? { totalTiles: p.totalTiles, worldTilesX: p.worldTilesX, shards: p.shardInfos.length, tileSize: p.tileSize } : null; },
+    lodLocate: function (tx, ty) { var p = mapLodPackInfo(); if (!p) return null; var l = mapLodLocateTile(p, tx, ty); return l ? { tx: l.tx, ty: l.ty, shard: l.shardIndex, file: l.file, offset: l.offset, length: l.length, g: l.g } : null; },
+    lodBuildTest: function () { var g = mapLodBuildGrid(0, 0, 40); return g.ok ? { ok: true, grid: g.grid, tiles: g.tiles, vertices: g.vertices, triangles: g.triangles, bytesRead: g.bytesRead, readCalls: g.readCalls, cacheHits: g.cacheHits, shards: g.shards, startX: g.startX, startY: g.startY, gridDim: g.gridDim, span: g.span } : { ok: false, error: g.error, grid: g.grid }; },
+    lodClearCache: mapLodClearCache,
+    lodState: function () { return Object.assign({}, mapLodState); },
+    particleScale: mapQualityParticleScale,
+    fps: function () { return mapFps; },
+    perfText: function () { var e = $('#mapPerfLine'); return e ? e.textContent : ''; }
+  };
   window.YJSP_V321 = {
     scenes: function () { return JSON.parse(JSON.stringify(LOCATION_SCENE_MAP)); },
     sceneCount: function () { return GALLERY_DATA.event.length; },
@@ -3798,6 +3812,7 @@
     });
     map3d.scene = null; map3d.pickables = []; map3d.beacon = null; map3d.ring = null; map3d.senpaiArrow = null; map3d.senpaiLabel = null;
     map3d.lights = null; map3d.envSky = null; map3d.envStars = null; map3d.envSun = null; map3d.envMoon = null; map3d.envLamps = null; map3d.weatherGroup = null; map3d.particles = null; map3d.routeGroup = null; map3d.scenePos = null; map3d.envCenter = null;
+    map3d.lodStreamMesh = null; try { mapLodToken++; mapLodState.loading = false; mapLodState.ready = false; } catch (e) {}
   }
   function mapLocWorldPos(id) {
     if (!localMap || !Array.isArray(localMap.locations)) return null;
@@ -3987,6 +4002,7 @@
     ground.rotation.x = -Math.PI / 2; ground.position.set(cx, -0.02, cz); scene.add(ground);
     map3d.terrainOverlay = null;
     try { map3dAddTerrainOverlay(scene, cx, cz, groundSize); } catch (e) {}
+    try { map3dStartLodStream(scene, cx, cz, groundSize); } catch (e) {}
     var grid = new THREE.GridHelper(groundSize, 20, 0xd6bca9, 0xe5d2c4);
     grid.position.set(cx, 0, cz); scene.add(grid);
     // 3.23.0 district ground zones & textured road ribbons
@@ -4085,6 +4101,20 @@
     if (!map3d.renderer || map3d.mode !== '3d' || !map3d.scene || !map3d.camera) return;
     if (typeof currentTab !== 'undefined' && currentTab !== 'map') return;
     var dt = Math.min(0.06, Math.max(0, (now - (map3d.lastTime || now)) / 1000)); map3d.lastTime = now;
+    mapFpsFrames++;
+    if (!mapFpsLast) mapFpsLast = now;
+    if (now - mapFpsLast >= 1000) {
+      mapFps = Math.round(mapFpsFrames * 1000 / Math.max(1, now - mapFpsLast)); mapFpsFrames = 0; mapFpsLast = now;
+      try { updateMapPerfLine(); } catch (e) {}
+      if (mapQualityMode === 'auto') {
+        if (mapFps > 0 && mapFps < 20) mapAutoLowStreak++; else mapAutoLowStreak = 0;
+        if (mapAutoLowStreak >= 3 && mapQualityEffective !== 'low' && now - mapLastAutoDown > 10000) {
+          mapAutoLowStreak = 0; mapLastAutoDown = now; mapQualityAutoTier = mapQualityEffective === 'high' ? 'medium' : 'low'; mapQualityEffective = mapQualityAutoTier;
+          try { addLog('MAP3D', '自动画质降级：当前 FPS ' + mapFps + ' → ' + mapQualityEffective); } catch (e) {}
+          setTimeout(function () { try { if (map3d.scene && map3d.mode === '3d') { map3dBuildScene(); map3d.lastTime = 0; } } catch (e) {} }, 30);
+        }
+      }
+    }
     try { map3dUpdateWeatherParticles(dt); } catch (e) {}
     map3dUpdateSenpaiMove(dt);
     try { map3dApplyInertia(dt); } catch (e) {}
@@ -4161,7 +4191,9 @@
       map3d.envMoon.material.opacity = Math.max(0, (env.effectiveNight - 0.22) * 1.3); map3d.envMoon.visible = map3d.envMoon.material.opacity > 0.05;
       if (!map3d.envLamps && map3d.scenePos && localMap) {
         var lgrp = new THREE.Group(), lmat = new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0 }), lgeo = new THREE.SphereGeometry(0.16, 8, 6);
-        localMap.locations.forEach(function (l) {
+        var lampStep = mapQualityPreset().lampStep || 1;
+        localMap.locations.forEach(function (l, idx) {
+          if (lampStep > 1 && idx % lampStep !== 0) return;
           var q = map3d.scenePos[l.id]; if (!q) return;
           var m = new THREE.Mesh(lgeo, lmat); m.position.set(q.x + 0.42, 2.6 + (Number(l.h) || 2.6) * 0.28, q.z + 0.55); lgrp.add(m);
         });
@@ -4184,7 +4216,7 @@
       }
       var type = env.fx && env.fx.particles;
       if (!type || type === 'none') { map3d.particles = null; return; }
-      var c = map3d.envCenter || { x: 0, z: 0 }, R = 24, H = 17, count = env.fx.count || 120, grp = new THREE.Group();
+      var c = map3d.envCenter || { x: 0, z: 0 }, R = 24, H = 17, count = Math.max(8, Math.round((env.fx.count || 120) * mapQualityParticleScale())), grp = new THREE.Group();
       grp.userData.envKeep = true;
       if (type === 'rain') {
         var base = new Float32Array(count * 3), arr = new Float32Array(count * 6), spd = new Float32Array(count);
@@ -4497,7 +4529,7 @@
         if (!map3d.pinch) { map3d.pinch = g3; return; }
         var prev = map3d.pinch;
         var r3 = Math.max(0.78, Math.min(1.28, g3.dist / Math.max(1, prev.dist)));
-        map3d.radius = Math.max(5, Math.min(55, map3d.radius * Math.pow(r3, 0.9)));
+        map3d.radius = Math.max(5, Math.min(55, map3d.radius * mapPinchRadiusFactor(r3)));
         map3dPan(g3.mx - prev.mx, g3.my - prev.my);
         map3d.pinch = g3;
         return;
@@ -9236,6 +9268,15 @@
       });
     });
 
+    var mqSel = $('#selMapQuality');
+    if (mqSel) {
+      mqSel.value = mapQualityMode;
+      mqSel.addEventListener('change', function () {
+        var mr = setMapQuality(mqSel.value);
+        if (mr && mr.ok) { addLog('MAP', '地图画质：' + mapQualityState().mode + ' → ' + mapQualityPreset().label); try { toast('地图画质：' + mapQualityPreset().label + (mapQualityMode === 'auto' ? '（自动）' : '')); } catch (e) {} }
+        haptic(6);
+      });
+    }
     var stsSel = $('#selSubtitleSpeed');
     if (stsSel) {
       stsSel.value = vnSpeedKey();
@@ -10324,7 +10365,7 @@
     var cwl = $('#termCwd'); if (cwl) cwl.textContent = termCwd;
     var out = $('#termOut');
     if (out && !out.childNodes.length) {
-      termWrite('810 IKSG 内置终端 v3.27.0 · 输入 help 查看内建命令；支持命令历史芯片与持久化、运行状态 / 耗时、退出码着色与输出复制；非 root，以应用权限运行 /system/bin/sh', 'meta');
+      termWrite('810 IKSG 内置终端 v3.28.0 · 输入 help 查看内建命令；支持命令历史芯片与持久化、运行状态 / 耗时、退出码着色与输出复制；非 root，以应用权限运行 /system/bin/sh', 'meta');
     }
     renderTermHistoryChips();
     termRefreshStatus();
@@ -10970,7 +11011,7 @@
     try { if (Bridge && typeof Bridge.systemInfo === 'function') info = JSON.parse(Bridge.systemInfo() || '{}'); } catch (e) {}
     var rows = [];
     rows.push('== 810 IKSG · Volcano 监督快照 ==');
-    rows.push('version 3.27.0 · pid ' + (info.pid != null ? info.pid : '?') + ' · uptime ' + fmtDur(info.uptimeMs));
+    rows.push('version 3.28.0 · pid ' + (info.pid != null ? info.pid : '?') + ' · uptime ' + fmtDur(info.uptimeMs));
     rows.push('页面 ' + currentTab + ' / ' + toolsMode + ' · ' + (document.hidden ? '后台' : '前台'));
     rows.push('内存 PSS ' + (info.pssKb ? (Math.round(info.pssKb / 102.4) / 10) + ' MB' : '—') + ' · 系统可用 ' + (info.memAvail ? fmtBytes(info.memAvail) + ' / ' + fmtBytes(info.memTotal) : '—'));
     rows.push('线程 ' + (info.threadCount != null ? info.threadCount : '?') + ' · CPU ' + (info.cpus || '?') + ' 核');
@@ -12217,7 +12258,7 @@
   /* ============================================================
    *  First-boot local compile (non-skippable onboarding)
    * ============================================================ */
-  var APP_VERSION = '3.27.0';
+  var APP_VERSION = '3.28.0';
   var ONBOARD_KEY = 'yjsp.onboard.v1';
   var COMPILE_PENDING_KEY = 'yjsp.compile.pending';
   var ADULT_PACK = null;
@@ -12423,6 +12464,163 @@
       pack: (pack && pack.format === 'yjsp-default-expansion-v2') ? pack : null,
       preview: (preview && preview.version === 2 && Array.isArray(preview.heights) && preview.size) ? preview : null
     };
+  }
+  /* ---- 3.28.0 map quality tiers & streaming terrain LOD tiles ---- */
+  var MAP_QUALITY_KEY = 'yjsp.mapQuality.v1';
+  var MAP_QUALITY_PRESETS = {
+    low: { id: 'low', label: '低', tileGrid: 2, particleScale: 0.4, lampStep: 2 },
+    medium: { id: 'medium', label: '中', tileGrid: 3, particleScale: 0.7, lampStep: 1 },
+    high: { id: 'high', label: '高', tileGrid: 4, particleScale: 1, lampStep: 1 }
+  };
+  var mapQualityMode = 'auto', mapQualityAutoTier = 'medium', mapQualityEffective = 'medium';
+  var mapFps = 0, mapFpsFrames = 0, mapFpsLast = 0, mapAutoLowStreak = 0, mapLastAutoDown = 0;
+  var mapLodState = { loading: false, ready: false, grid: 0, tiles: 0, vertices: 0, triangles: 0, bytesRead: 0, readCalls: 0, cacheHits: 0, shards: 0, error: '', mode: 'medium' };
+  var mapLodCache = {}, mapLodCacheKeys = [], mapLodToken = 0;
+  var MAP_LOD_HEADER = 128, MAP_LOD_TILE_BYTES = 64 * 64 * 4, MAP_LOD_CENTER_X = 18, MAP_LOD_CENTER_Y = 18, MAP_LOD_WORLD_X = 512;
+  function mapQualityLoad() {
+    try {
+      var saved = localStorage.getItem(MAP_QUALITY_KEY) || 'auto';
+      if (['auto', 'high', 'medium', 'low'].indexOf(saved) < 0) saved = 'auto';
+      mapQualityMode = saved;
+    } catch (e) { mapQualityMode = 'auto'; }
+    var dm = Number(navigator.deviceMemory) || 4, hc = Number(navigator.hardwareConcurrency) || 4;
+    mapQualityAutoTier = (dm <= 2 || hc <= 4) ? 'low' : ((dm <= 4 || hc <= 6) ? 'medium' : 'high');
+    mapQualityEffective = mapQualityMode === 'auto' ? mapQualityAutoTier : mapQualityMode;
+    var sel = $('#selMapQuality'); if (sel) sel.value = mapQualityMode;
+    return mapQualityState();
+  }
+  function mapQualityPreset() { return MAP_QUALITY_PRESETS[mapQualityEffective] || MAP_QUALITY_PRESETS.medium; }
+  function mapQualityState() {
+    var p = mapQualityPreset();
+    return { mode: mapQualityMode, autoTier: mapQualityAutoTier, effective: mapQualityEffective, preset: { id: p.id, label: p.label, tileGrid: p.tileGrid, particleScale: p.particleScale, lampStep: p.lampStep }, fps: mapFps, lod: Object.assign({}, mapLodState) };
+  }
+  function mapQualityParticleScale() {
+    if (mapQualityMode === 'auto') return 1;
+    return mapQualityPreset().particleScale || 1;
+  }
+  function mapPinchRadiusFactor(ratio) { return Math.pow(1 / Math.max(0.1, Number(ratio) || 1), 0.9); }
+  function setMapQuality(mode) {
+    mode = String(mode || 'auto');
+    if (['auto', 'high', 'medium', 'low'].indexOf(mode) < 0) return { ok: false, error: 'bad_mode' };
+    mapQualityMode = mode;
+    try { localStorage.setItem(MAP_QUALITY_KEY, mode); } catch (e) {}
+    mapQualityEffective = mode === 'auto' ? mapQualityAutoTier : mode;
+    var sel = $('#selMapQuality'); if (sel) sel.value = mode;
+    mapAutoLowStreak = 0;
+    if (map3d && map3d.scene) { try { map3dBuildScene(); map3d.lastTime = 0; } catch (e) {} }
+    try { map3dApplyEnvironment(false); } catch (e) {}
+    updateMapPerfLine();
+    return { ok: true, state: mapQualityState() };
+  }
+  function updateMapPerfLine() {
+    var el = $('#mapPerfLine'); if (!el) return;
+    var p = mapQualityPreset(), ls = mapLodState;
+    var qlabel = mapQualityMode === 'auto' ? ('自动 → ' + p.label) : p.label;
+    var lodTxt = ls.loading ? ('LOD 瓦片加载中 ' + p.tileGrid + '×' + p.tileGrid) : (ls.ready ? ('LOD 流式 ' + ls.grid + '×' + ls.grid + ' · ' + ls.tiles + ' 瓦片 · ' + (ls.bytesRead / 1024).toFixed(0) + ' KB') : ('地形预览' + (ls.error ? '（' + ls.error + '）' : '')));
+    el.textContent = '地图画质：' + qlabel + ' · FPS ' + (mapFps || '—') + ' · 粒子 ×' + mapQualityParticleScale().toFixed(2) + ' · ' + lodTxt + ' · ' + (map3d && map3d.mode === '3d' ? '3D' : '2D');
+  }
+  function mapLodPackInfo() {
+    var ei = readExpansionPack(), p = ei.pack; if (!p || !Array.isArray(p.shardsMeta)) return null;
+    var total = 0, infos = [];
+    p.shardsMeta.forEach(function (s, i) {
+      var tiles = Number(s.tiles) || 0, bytes = Number(s.bytes) || 0;
+      infos.push({ index: i, file: String(s.file || ('terrain-lod-' + (i < 10 ? '0' : '') + i + '.bin')), tiles: tiles, bytes: bytes, startTile: total });
+      total += tiles;
+    });
+    return { raw: p, shardInfos: infos, totalTiles: total, worldTilesX: Number(p.worldTilesX) || MAP_LOD_WORLD_X, tileSize: Number(p.tileSize) || 64, sampleBytes: Number(p.sampleBytes) || 4, headerBytes: 128 };
+  }
+  function mapLodLocateTile(pack, tx, ty) {
+    if (!pack || tx < 0 || ty < 0) return null;
+    var g = ty * pack.worldTilesX + tx; if (g < 0 || g >= pack.totalTiles) return null;
+    for (var i = 0; i < pack.shardInfos.length; i++) {
+      var sh = pack.shardInfos[i];
+      if (g >= sh.startTile && g < sh.startTile + sh.tiles) {
+        var idx = g - sh.startTile, off = pack.headerBytes + idx * MAP_LOD_TILE_BYTES;
+        if (off + MAP_LOD_TILE_BYTES > sh.bytes) return null;
+        return { g: g, tx: tx, ty: ty, shard: sh, shardIndex: sh.index, offset: off, length: MAP_LOD_TILE_BYTES, file: sh.file };
+      }
+    }
+    return null;
+  }
+  function mapLodCachePut(key, u8) {
+    if (!mapLodCache[key]) mapLodCacheKeys.push(key);
+    mapLodCache[key] = u8;
+    while (mapLodCacheKeys.length > 36) { var old = mapLodCacheKeys.shift(); delete mapLodCache[old]; }
+  }
+  function mapLodClearCache() {
+    mapLodCache = {}; mapLodCacheKeys = []; mapLodState = { loading: false, ready: false, grid: 0, tiles: 0, vertices: 0, triangles: 0, bytesRead: 0, readCalls: 0, cacheHits: 0, shards: 0, error: '', mode: mapQualityEffective };
+    mapLodToken++;
+  }
+  function mapLodBuildGrid(cx, cz, size) {
+    var preset = mapQualityPreset(), N = Math.max(2, Math.min(4, Number(preset.tileGrid) || 3));
+    var pack = mapLodPackInfo();
+    if (!pack) return { ok: false, error: 'no_pack', grid: N };
+    if (!window.YJSP || typeof window.YJSP.mapReadRangeBase64 !== 'function') return { ok: false, error: 'no_range_bridge', grid: N };
+    var startX = MAP_LOD_CENTER_X - Math.floor(N / 2), startY = MAP_LOD_CENTER_Y - Math.floor(N / 2);
+    var tiles = [], bytesRead = 0, readCalls = 0, cacheHits = 0, shardSet = {}, missing = 0;
+    for (var ty = 0; ty < N; ty++) for (var tx = 0; tx < N; tx++) {
+      var wx = startX + tx, wy = startY + ty, key = wx + ',' + wy, u8 = mapLodCache[key];
+      if (!u8) {
+        var loc = mapLodLocateTile(pack, wx, wy); if (!loc) { missing++; continue; }
+        try {
+          var rr = JSON.parse(window.YJSP.mapReadRangeBase64('default-expansion/' + loc.file, loc.offset, loc.length) || '{}');
+          if (!rr.ok || !rr.base64) { missing++; continue; }
+          u8 = new Uint8Array(mapB64ToBuffer(rr.base64));
+          if (u8.length < MAP_LOD_TILE_BYTES) { missing++; continue; }
+          mapLodCachePut(key, u8); bytesRead += MAP_LOD_TILE_BYTES; readCalls++; shardSet[loc.shardIndex] = 1;
+        } catch (e) { missing++; continue; }
+      } else cacheHits++;
+      tiles[ty * N + tx] = u8;
+    }
+    if (missing || tiles.some(function (t) { return !t; })) return { ok: false, error: 'tile_unavailable', grid: N, tiles: N * N - missing, bytesRead: bytesRead, readCalls: readCalls, cacheHits: cacheHits };
+    var gridDim = N * 64, vcount = gridDim * gridDim;
+    var span = Math.max(8, (Number(size) || 30) * (N / 16)), x0 = (Number(cx) || 0) - span / 2, z0 = (Number(cz) || 0) - span / 2, step = span / (gridDim - 1);
+    var yScale = Math.max(1, Math.min(2.2, (Number(size) || 30) * 0.04)) * 1.15;
+    var palette = [0x3f6f9a, 0xd9c48a, 0x6fa85a, 0x3f7a4a, 0x8c8a6a, 0x8b8b8b, 0xf2f4f8, 0x547d4e];
+    var pos = new Float32Array(vcount * 3), col = new Float32Array(vcount * 3), rowStep = gridDim - 1;
+    for (var gy = 0; gy < gridDim; gy++) {
+      var tiy = Math.floor(gy / 64), ly = gy % 64;
+      for (var gx = 0; gx < gridDim; gx++) {
+        var tix = Math.floor(gx / 64), lx = gx % 64, t = tiles[tiy * N + tix];
+        var off = (ly * 64 + lx) * 4, h = t[off] | (t[off + 1] << 8), bio = t[off + 2], sh = t[off + 3];
+        var vi = gy * gridDim + gx, y = 0.065 + (h / 65535) * yScale; if (h < 9000) y = 0.045;
+        pos[vi * 3] = x0 + gx * step; pos[vi * 3 + 1] = y; pos[vi * 3 + 2] = z0 + gy * step;
+        var c = palette[bio % palette.length], br = h < 9000 ? 0.8 : (0.72 + (sh / 255) * 0.34);
+        var r = ((c >> 16) & 255) / 255 * br, gg = ((c >> 8) & 255) / 255 * br, b = (c & 255) / 255 * br;
+        if (h < 9000) { r *= 0.65; gg *= 0.8; b *= 1.08; }
+        col[vi * 3] = Math.min(1, r); col[vi * 3 + 1] = Math.min(1, gg); col[vi * 3 + 2] = Math.min(1, b);
+      }
+    }
+    var idx = new (vcount > 65535 ? Uint32Array : Uint16Array)((gridDim - 1) * (gridDim - 1) * 6), ii = 0;
+    for (var j = 0; j < gridDim - 1; j++) for (var i = 0; i < gridDim - 1; i++) {
+      var a = j * gridDim + i, b2 = a + 1, c2 = a + gridDim, d2 = c2 + 1;
+      idx[ii++] = a; idx[ii++] = c2; idx[ii++] = b2; idx[ii++] = b2; idx[ii++] = c2; idx[ii++] = d2;
+    }
+    return { ok: true, grid: N, tiles: N * N, vertices: vcount, triangles: idx.length / 3, bytesRead: bytesRead, readCalls: readCalls, cacheHits: cacheHits, shards: Object.keys(shardSet).length, startX: startX, startY: startY, gridDim: gridDim, span: span, meshData: { positions: pos, colors: col, indices: idx } };
+  }
+  function map3dStartLodStream(scene, cx, cz, size) {
+    mapLodToken++; var token = mapLodToken, preset = mapQualityPreset();
+    mapLodState = { loading: true, ready: false, grid: preset.tileGrid || 3, tiles: 0, vertices: 0, triangles: 0, bytesRead: 0, readCalls: 0, cacheHits: 0, shards: 0, error: '', mode: mapQualityEffective };
+    updateMapPerfLine();
+    setTimeout(function () {
+      if (token !== mapLodToken || !map3d.scene || map3d.scene !== scene || map3d.mode !== '3d') return;
+      var built = mapLodBuildGrid(cx, cz, size);
+      var st = mapLodState; st.loading = false;
+      if (!built.ok) { st.error = built.error || 'failed'; updateMapPerfLine(); return; }
+      try {
+        if (map3d.lodStreamMesh) { try { scene.remove(map3d.lodStreamMesh); if (map3d.lodStreamMesh.geometry) map3d.lodStreamMesh.geometry.dispose(); if (map3d.lodStreamMesh.material) map3d.lodStreamMesh.material.dispose(); } catch (e) {} map3d.lodStreamMesh = null; }
+        var geom = new THREE.BufferGeometry();
+        geom.setAttribute('position', new THREE.BufferAttribute(built.meshData.positions, 3));
+        geom.setAttribute('color', new THREE.BufferAttribute(built.meshData.colors, 3));
+        geom.setIndex(new THREE.BufferAttribute(built.meshData.indices, 1));
+        geom.computeVertexNormals();
+        var mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: true, opacity: 0.94 });
+        var mesh = new THREE.Mesh(geom, mat); mesh.userData.lodStream = true; mesh.userData.lodGrid = built.grid; mesh.renderOrder = -1;
+        scene.add(mesh); map3d.lodStreamMesh = mesh;
+        st.ready = true; st.grid = built.grid; st.tiles = built.tiles; st.vertices = built.vertices; st.triangles = built.triangles; st.bytesRead = built.bytesRead; st.readCalls = built.readCalls; st.cacheHits = built.cacheHits; st.shards = built.shards; st.error = '';
+      } catch (e) { st.error = String(e && e.message || e); }
+      updateMapPerfLine();
+    }, 30);
   }
   function expansionSummary() {
     var ei = readExpansionPack(), p = ei.pack;
@@ -14595,6 +14793,7 @@
   }
   function init() {
     try { setupResourceAndMapViews(); } catch (e) {}
+    try { mapQualityLoad(); updateMapPerfLine(); } catch (e) {}
     applySettings();
     initRichSdks();
     applyAiCache();
@@ -14675,7 +14874,7 @@
     setInterval(function () { var dd = null; try { dd = refreshDaily(false); } catch (e) {} if (dd && dd.changed) { try { renderGiftCard(); refreshStats(); } catch (e) {} } }, 60000);
     setTimeout(checkSchedules, 2500);
     buildBuiltin();
-    addLog('APP', '810 IKSG 3.27.0 初始化完成 · 底部上下文快捷栏 / 终端历史持久化与搜索优化 / 板块语义配色审计就绪');
+    addLog('APP', '810 IKSG 3.28.0 初始化完成 · 地图画质分级 / LOD 分片流式读取 / FPS 自适应降级 / 双指张开放大修正就绪');
 
     if (settings.notify && Bridge && Bridge.notifyLine) {
       setTimeout(function () {

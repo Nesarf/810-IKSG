@@ -1291,6 +1291,34 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public String mapReadRangeBase64(String path, long offset, int length) {
+            try {
+                JSONObject j = new JSONObject();
+                File f = mapFile(path);
+                if (f == null) { j.put("ok", false); j.put("error", "path outside map"); return j.toString(); }
+                if (!f.exists() || !f.isFile()) { j.put("ok", false); j.put("error", "not found"); return j.toString(); }
+                if (offset < 0 || length <= 0) { j.put("ok", false); j.put("error", "bad range"); return j.toString(); }
+                int limit = Math.min(256 * 1024, length);
+                long pos = Math.min(f.length(), offset);
+                int len = (int) Math.max(0, Math.min(limit, f.length() - pos));
+                byte[] data = new byte[len];
+                try (FileInputStream in = new FileInputStream(f)) {
+                    long skip = pos;
+                    while (skip > 0) { long s = in.skip(skip); if (s <= 0) break; skip -= s; }
+                    int off = 0, n;
+                    while (off < len && (n = in.read(data, off, len - off)) != -1) off += n;
+                }
+                j.put("ok", true);
+                j.put("base64", Base64.encodeToString(data, Base64.NO_WRAP));
+                j.put("bytes", len);
+                j.put("offset", pos);
+                return j.toString();
+            } catch (Exception e) {
+                return "{\"ok\":false,\"error\":" + JSONObject.quote(String.valueOf(e.getMessage())) + "}";
+            }
+        }
+
+        @JavascriptInterface
         public String mapWriteBase64(String path, String b64) {
             try {
                 JSONObject j = new JSONObject();
@@ -1602,7 +1630,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String info() {
-            return "{\"version\":\"3.27.0\",\"package\":\"jp.yjsp.ikskg\",\"signature\":\"YJSP\"}";
+            return "{\"version\":\"3.28.0\",\"package\":\"jp.yjsp.ikskg\",\"signature\":\"YJSP\"}";
         }
     }
 }
