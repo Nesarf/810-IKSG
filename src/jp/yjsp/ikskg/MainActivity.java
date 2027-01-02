@@ -1602,7 +1602,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String info() {
-            return "{\"version\":\"3.18.0\",\"package\":\"jp.yjsp.ikskg\",\"signature\":\"YJSP\"}";
+            return "{\"version\":\"3.19.0\",\"package\":\"jp.yjsp.ikskg\",\"signature\":\"YJSP\"}";
         }
     }
 }

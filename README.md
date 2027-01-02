@@ -2,9 +2,9 @@
 
 以「野獣先輩」（真夏の夜の淫夢 / 淫夢梗）为主题的 Android 离线同人陪伴应用，含 NSFW / 18+ 成人内容。签名统一为 **YJSP**（包名 `jp.yjsp.ikskg`）。名字里的 **810** 读作「やじゅう（野獣）」，**IKSG** 读作「イキスギ」。
 
-- 当前版本：**3.18.0**（versionCode 74）
-- APK：\`/sdcard/Download/DSH-Go/810-IKSG-3.15.0.apk\`，150,607,901 字节，v2+v3 签名 `CN=YJSP`
-- SHA-256：\`9f0bcd1c59129d50548bd585323dcfae4964cbb96311d4d0e7f1c0caf861e627\`
+- 当前版本：**3.19.0**（versionCode 75）
+- APK：`/sdcard/Download/DSH-Go/810-IKSG-3.19.0.apk`，151,091,572 字节，v2+v3 签名 `CN=YJSP`
+- SHA-256：`83a511fb1ac8138794b13768d071ab12c7ead9bfd40433ca48fd02bf8db07bd2`
 - GitHub：<https://github.com/Nesarf/810-IKSG>（`main`，classic 保护已开启：PR 1 人批准 / dismiss stale reviews / 线性历史 / 禁止强推与删除 / enforce admins）
 - 工程地图：`OPB.md`（MIM / mega-index-map 0.7.2 生成）；`PROJECT INDEX-L1-*.json` 为机器索引，不入库
 
@@ -15,7 +15,7 @@
 - **先輩与聊天**：主页「先輩と話す」支持本地规则回复与 OpenAI 兼容模型（本地 / API / 内置缓存 Key，自动回退 deepseek）；实时状态：好感、心情、性欲、精力、信赖、占有欲、活动、路线、服装、地图同步与最近互动。
   - 聊天情境联动：情境栏显示地点 / 进行中活动 / 服装 / 关系 / 约会 / 节日 / 心情与性欲；动态情境短语（问她做什么 / 夸服装 / 邀请一起活动 / 陪她继续 / 约会心情 / 节日祝福 / 问位置 / 连体衣拉链）会生成对话并真实影响数值与持续活动；最近活动摘要展示地点行动、礼物、约会、自主行动与对话。
 - **模型接入**：必须先接入本地模型或 API 并通过「检测并连接」；支援拉取模型列表、预设切换、HTTPS 重试、错误提示、内置 API 恢复、健康检查 / 延迟测速（`#btnModelHealth`，写入 `settings.lastHealth`）。原生 SSE 流式输出已接入（3.14.0，`YJSP.httpPostStream` + `postJsonStream`）。
-- **語録 / 音声 / 音楽 / 画廊**：39 条语录（20 条带音声）、INM 小辞典、223 条 Beast Voice 原声库、3 首内置曲（实时合成主题曲 + `INMU-KING.mp3` + `YAJU-U.mp3`）、音乐播放器、Melos 音频分析、6 张透明立绘 + 6 张场景卡 + 12 头像画廊。
+- **語録 / 音声 / 音楽 / 画廊**：39 条语录（20 条带音声）、INM 小辞典、223 条 Beast Voice 原声库、3 首内置曲（实时合成主题曲 + `INMU-KING.mp3` + `YAJU-U.mp3`）、音乐播放器、Melos 音频分析、7 张透明立绘 + 15 张场景卡 + 14 头像画廊。
 - **本地地图**：Three.js 3D 场景 + 2D 备用；默认 49 地点（含海滩、森林、茶沢山、温泉旅馆、下北泽 Livehouse、唱片行、古着屋、小剧场等），分块 `manifest.json` + `chunks/*.json`（LRU 9 块）与 AOT 烘焙 GMB1 二进制；地点行动 / 互动对话、先輩位置箭头寻路、日程与去偶遇先輩、地图与对话 / 活动 / 约会同步、`/go` `/where` 指令；可重建默认 43 地点地图。
 - **真实地形 LOD 扩展包**：默认展开 `default-expansion/` 为 1 GB～4 GB 真实程序化地形（默认 1,181,116,006 字节 ≈ 1.10 GiB，16 分片、64×64 瓦片、uint16 高度 + 生物群系 + 阴影、CRC32 / 指纹、48×48 预览）；3D 地图叠加预览地形；与 APK 包体预算 ≤ 810 MB 分开计算。
 - **季节天气 × 礼物 × 约会 2.0 × 节日**：
@@ -25,6 +25,7 @@
 - **服装系统（14 头像 = 7 套 × 立绘 / 场景）**：常服、比基尼、女仆装、兔女郎、剑道服、宅家连体衣、温泉浴衣（浅蓝底白花浴衣 + 丸子头；全新生成全身立绘 + 温泉旅馆傍晚场景卡 + 2 个头像，丰满运动身材、全身完整入画）。每套有每分钟状态变化、换装反应（10 分钟冷却，场景版 +1）、互动数值加成；按地点 / 活动 / 天气 / 约会 / 做爱自动换装（自宅→宅家连体衣、红茶馆→女仆装、海滩 / 盛夏→比基尼、温泉旅馆 / 露天温泉 / 夏日祭→浴衣、健身馆 / 学校 / 神社 / 寒冷户外→剑道服、Love Hotel / 做爱→兔女郎、外出→常服）。宅家连体衣内里不穿、前襟拉链可一拉到底，在家胡思乱想 / 聊天提到拉链会触发两种拉链幻想（8 分钟冷却）。
 - **性欲阶段（3.8.0）**：性欲上限 300；一般 / 地点行动为「即刻行动」（`data-mode=instant`），新增持续行动（`data-mode=ongoing`）：把玩胸部 / 逗弄乳头 / 揉捏臀部（10 分钟）、爱抚阴部（10 分钟）、轻柔爱抚（5 分钟）。
   - 性欲 >100 后用即刻行动触碰敏感带 → 解锁前三种持续行动；>150 解锁爱抚阴部；>200 爱抚阴部可能触发高潮（10 秒）；随后余韵休息 30–60 秒，仅可轻柔爱抚；休息结束后 65% 概率先輩希望继续，同意则进入意外缠绵，拒绝则心情 -2。面板 `#lustProgressCard`，受成人内容开关限制。
+- **音乐街街区深化（3.19.0）**：新增 3 张 1200×800 场景卡——下北沢レコード店内、下北沢古着屋店内、下北沢小劇場舞台（阿里云百炼 `qwen-image-3.5` 生成 3 张；唱片行 / 古着屋的乱码文字用本地 OpenCV 清理，未追加付费重生成），画廊场景卡 12 → 15；地图场景图条 / 剧情卡 / 约会面板 / 约会回忆场景映射扩展到 8 类地点（新增 record / vintage / theater_stage）；唱片行每日免费「今日试听」（好感 +3 / 心情 +4 / 信赖 +1 / 粉丝度 +2，已收藏 LP 加成 +4）、古着屋每日免费「今日试搭」（好感 +3 / 心情 +4 / 性欲 +2 / 占有欲 +1，已收藏加成信赖 +2 / 心情 +2）；小剧场 3 部三幕剧目《月夜のセツナ》《下北沢ブルース》《硝子の距離》（逐幕推进至谢幕、票根 TH-0001 起、首演好感 +5、谢幕奖励）；Livehouse 四阶段「入场 → 演出中 → 安可 → 结束」状态机与阶段步骤条；「今日音乐街巡礼」四店印章（同日集齐奖励好感 +8 / 信赖 +4 / 心情 +5 / 占有欲 +2 / 零花钱 +200）；新增 `docs/MUSIC_DISTRICT_DATA.md` 与 `YJSP_V319`。
 - **约会场景缩略图与乐队舞台色（3.18.0）**：约会面板新增 `#dateSceneImg`（约会进行中按当前地点显示森林 / 茶沢山 / 海滩 / Livehouse / 温泉浴衣 / 小剧场场景图）；约会回忆相册按钮带 30×20 场景缩略图，点击回看在剧情卡显示场景大图；Livehouse 音乐街面板按乐队切换舞台强调色（下北沢ボーイズ 黄 / シェルター・ガールズ 粉 / 茶沢ブルース 蓝 / ネオン・ノイズ 紫）与「演出中 / 上一场 · 乐队名」提示，与歌词、BGM、票根、粉丝度、合影联动；新增 `docs/ACTIVITY_DATA.md` 与 `YJSP_V318`。
 - **真机底栏修复（3.17.1）**：截图定位到 Android WebView 上长内容把底栏挤出视口；`.tabbar` 改为 `position:fixed;left:0;right:0;bottom:0;width:100%;z-index:70` 固定在视口底部，`main` 增加 `min-height:0` 与底部安全内边距（84px + safe-area），`#app` 使用 `100vh/100dvh + overflow:hidden`，模态弹窗 z-index 提到 75；主页任意滚动底栏始终可见。
 - **剧情场景图与演出 BGM（3.17.0）**：剧情卡新增 `#storyImg`，`showStory` 自动按当前地点匹配场景图（森林 / 茶沢山 / 海滩 / Livehouse / 温泉浴衣 / 小剧场外观；无场景地点自动隐藏），`restoreStory` 与约会回忆相册同步恢复（回忆条目新增 `img`）；Livehouse 演出开启 BGM（按乐队轮换 `INMU-KING.mp3` / `YAJU-U.mp3`，循环音量 0.32，音乐卡显示曲目并提供「音乐：开 / 静音」按钮，离开 Livehouse 自动停止）；新增 `YJSP_V317`。
@@ -57,7 +58,7 @@
 
 ```
 810-IKSG/
-  AndroidManifest.xml            versionCode 62 / 3.9.0
+  AndroidManifest.xml            versionCode 75 / 3.19.0
   assets/www/index.html          单页 WebView 前端
   assets/www/app.css             黑黄警示带暗色主题（含暗粉成人主题）
   assets/www/app.js              全部前端逻辑（约 11,800 行）
@@ -92,7 +93,7 @@ cd /root/workspace/810-IKSG
 ```
 
 - 需求：Linux / Android 环境、aapt2、JDK 21（`--release 11`）、`/opt/r8/r8.jar` D8、`/opt/android-sdk/bt/android-14/lib/apksigner.jar`、Python 3、Android SDK `android-34`。
-- 流程：`aapt2 compile/link`（不传 `-A assets`，避免非 ASCII 文件名被重编码）→ `javac` → `D8` → `tools/align_apk.py`（从文件系统写入 `assets/`，非 ASCII 名称带 zip UTF-8 标志；音频 / Vosk / lib 强制 STORED 并对齐；避免 `aapt2 -A` 的日文文件名乱码）→ `apksigner` v2+v3 → 复制到 `/sdcard/Download/DSH-Go/810-IKSG-3.9.0.apk`。
+- 流程：`aapt2 compile/link`（不传 `-A assets`，避免非 ASCII 文件名被重编码）→ `javac` → `D8` → `tools/align_apk.py`（从文件系统写入 `assets/`，非 ASCII 名称带 zip UTF-8 标志；音频 / Vosk / lib 强制 STORED 并对齐；避免 `aapt2 -A` 的日文文件名乱码）→ `apksigner` v2+v3 → 复制到 `/sdcard/Download/DSH-Go/810-IKSG-3.19.0.apk`。
 - 签名：keystore `yjsp.keystore`，alias / 口令 `YJSP` / `yjsp810`，证书 `CN=YJSP, OU=810-IKSG, O=YJSP, L=INMU, ST=Tokyo, C=JP`。
 
 ## 测试
@@ -103,7 +104,7 @@ bash tests/run.sh
 ```
 
 - 依赖：Node、`/root/workspace/node_modules/playwright-core/index.mjs`（可用 `PLAYWRIGHT_CORE` 覆盖）、Chromium（默认 `/root/.cache/ms-playwright/chromium-1260/chrome-linux-arm64/chrome`，可用 `CHROME_PATH` 覆盖）、`python3` + `mutagen`（音频标签检查）。
-- `tests/run.sh` 会依次执行：`python3 tests/check_audio.py`；`tests/test_ikskg_theme.mjs`（`white=0 lowContrast=0 errors=0`）；21 套 Playwright 共 **474 项断言**：v330 104、v331 47、v340 58、v350_avatar 27、v350_expansion 22、v360_vn 33、v361_construct 15、v370_festival 42、v380_lust 18、v390_health 6、v3100_flow 12、v3110_yukata_map 8、v3110_music_scene 10、v3110_erotic_data 16、v3120_music_deep 8、v3130_backups 9、v3140_stream 9、v3150_scenes 4、v3160_scene_ui 9、v3170_story_scenes 9、v3180_date_media 8。缺少 `assets/www/ai-cache.js` 时脚本临时复制 116 字符假 Key 夹具并在结束时清理。
+- `tests/run.sh` 会依次执行：`python3 tests/check_audio.py`；`tests/test_ikskg_theme.mjs`（`white=0 lowContrast=0 errors=0`）；22 套 Playwright 共 **499 项断言**：v330 104、v331 47、v340 58、v350_avatar 27、v350_expansion 22、v360_vn 33、v361_construct 15、v370_festival 42、v380_lust 18、v390_health 6、v3100_flow 12、v3110_yukata_map 8、v3110_music_scene 10、v3110_erotic_data 16、v3120_music_deep 8、v3130_backups 9、v3140_stream 9、v3150_scenes 4、v3160_scene_ui 9、v3170_story_scenes 9、v3180_date_media 8、v3190_music_district 25。缺少 `assets/www/ai-cache.js` 时脚本临时复制 116 字符假 Key 夹具并在结束时清理。
 - 地形生成器：`javac --release 11 -d /tmp/tlclasses src/jp/yjsp/ikskg/TerrainLod.java tools/TerrainLodTest.java && java -cp /tmp/tlclasses TestTerrainLod`。
 
 ## 控制台导出
@@ -115,6 +116,7 @@ bash tests/run.sh
 
 ## 版本摘要
 
+- **3.19.0**：音乐街三店场景卡（qwen-image-3.5 生成 3 张 + 乱码文字本地清理）、地图 / 剧情 / 约会 8 类地点场景联动、唱片行每日试听与古着屋每日试搭、小剧场三部三幕剧目、Livehouse 四阶段状态机与阶段步骤条、今日音乐街巡礼四店印章、docs/MUSIC_DISTRICT_DATA.md。
 - **3.18.0**：约会场景缩略图与回忆相册缩略图、Livehouse 乐队舞台强调色与演出状态提示、docs/ACTIVITY_DATA.md。
 - **3.17.1**：真机底栏固定视口底部（position:fixed + main 安全内边距 + 100dvh）解决长内容挤出屏幕问题；3.17.0 剧情/约会场景图与 Livehouse BGM。
 - **3.16.1**：画廊查看器不再遮住底部功能栏（Tab 栏置顶可见可点），底部新增「关闭 · 返回」按钮；测试增至 456 项。

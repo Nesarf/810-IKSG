@@ -1740,6 +1740,18 @@
     dateScene: function () { var el = $('#dateSceneImg'); return el ? { src: el.getAttribute('src') || '', visible: getComputedStyle(el).display !== 'none' } : null; },
     renderDate: renderDateExtras
   };
+  window.YJSP_V319 = {
+    scenes: function () { return JSON.parse(JSON.stringify(LOCATION_SCENE_MAP)); },
+    accents: function () { return Object.assign({}, MUSIC_LOCATION_ACCENTS); },
+    livePhases: function () { return LIVE_PHASES.map(function (p) { return { id: p.id, label: p.label }; }); },
+    livePhase: function () { return livePhaseInfo(stats.liveShow); },
+    recordDaily: recordDailyListen, vintageDaily: vintageDailyTry,
+    theaterPlays: function () { return THEATER_PLAYS.map(function (p) { return { id: p.id, name: p.name, genre: p.genre, accent: p.accent, desc: p.desc, acts: p.acts.map(function (a) { return a.title; }), reward: p.reward }; }); },
+    theaterStart: startTheaterShow, theaterNext: advanceTheaterRun,
+    theaterState: function () { return stats.theaterRun ? JSON.parse(JSON.stringify(stats.theaterRun)) : null; },
+    streetPass: function () { var mc = ensureMusicCollection(), sp = ensureStreetPass(mc); return { date: sp.date, stamps: Object.keys(sp.stamps), count: streetPassCount(mc), claimed: !!sp.claimed }; },
+    renderMusic: renderMusicSceneCard
+  };
   window.YJSP_V317 = {
     showStory: showStory, sceneForLoc: sceneImageForLocId,
     toggleBgm: toggleLiveShowBgm, bgmState: function () { return { on: liveShowBgmOn, track: stats.liveShow ? stats.liveShow.bgmTrack || '' : '', hasAudio: !!liveShowAudio }; },
@@ -2493,7 +2505,6 @@
         if (wxSyn) { var wxSynTxt = applyWeatherSynergy(wxSyn); if (wxSynTxt) resultText += wxSynTxt; }
         if (a.event === 'sensitive') { try { lustOnSensitiveTouch('location'); } catch (e) {} }
         if (a.id === 'live_show' && !(stats.liveShow && stats.liveShow.active)) { try { startLiveShow(); } catch (e) {} }
-        if (a.id === 'theater_show') { try { var mcT = ensureMusicCollection(); mcT.theaterShows = (Number(mcT.theaterShows) || 0) + 1; if (mcT.theaterShows === 1) addFavor(5); save(LS.stats, stats); } catch (e) {} }
         setLastActionResult('location', a.id, placeName + ' · ' + a.label, resultText, { locId: cur && cur.id });
       } catch (e) {}
       stats.lastLocationEvent = placeName + ' · ' + a.label;
@@ -2564,7 +2575,15 @@
     }
     stats.desire = clampDesire(beforeDesire + (a.desire || 0) * mult * outfitModFor('desire') + (canIntimacy() ? 0 : 6));
     if (a.activity) setSenpaiActivity(a.activity);
-    finish(a.label + '：心情 ' + Math.round(stats.mood) + '，性欲 ' + Math.round(stats.desire) + '%' + (dating ? '（约会加成 ×1.5）' : '') + (canIntimacy() ? '' : '（伦理克制让性欲升得更多）'));
+    var special = '';
+    if (a.id === 'record_listen') { var rr = collectRecordAudition(); special = rr.ok ? rr.text : '（今日试听已完成，明天再来）'; }
+    else if (a.id === 'vintage_try') { var vv = collectVintageTryOn(); special = vv.ok ? vv.text : '（今日试搭已完成，明天再来）'; }
+    else if (a.id === 'theater_show') {
+      var tr = beginTheaterRun(null, { silent: true });
+      if (tr.ok) special = '小剧场剧目《' + tr.play.name + '》开演（第 1/' + tr.run.actCount + ' 幕「' + tr.play.acts[0].title + '」· 票根 ' + tr.run.ticketNo + '）';
+      else if (tr.error === 'active' && tr.run) special = '当前剧目《' + tr.run.playName + '》正在上演（第 ' + ((Number(tr.run.act) || 0) + 1) + '/' + (tr.run.actCount || 3) + ' 幕）';
+    }
+    finish(a.label + (special ? '：' + special : '') + '：心情 ' + Math.round(stats.mood) + '，性欲 ' + Math.round(stats.desire) + '%' + (dating ? '（约会加成 ×1.5）' : '') + (canIntimacy() ? '' : '（伦理克制让性欲升得更多）'));
   }
   var map3d = {
     renderer: null, scene: null, camera: null, canvas: null, pickables: [], shownIds: [], beacon: null, ring: null,
@@ -7275,6 +7294,9 @@
             { id: 'beach', name: '夏日海滩', sub: '遮阳伞 · 海浪 · 湖蓝比基尼', img: 'gallery/event_beach.webp', desc: '微湿黑色短 bob + 湖蓝发夹、健康浅小麦肤色、丰满运动身材；湖蓝色纯色三角杯三点式比基尼（白色细带绕颈与侧系带），一手提着白色细跟高跟凉鞋（湖蓝脚背带与脚踝带）。先輩在右侧浅水浪花中奔跑踏浪、另一手高举，眨眼张嘴大笑；左侧红白遮阳伞、躺椅与冰镇汽水，碧海蓝天与积云。' },
             { id: 'livehouse', name: '下北沢ライブハウス', sub: '观众席应援 · 舞台灯光与荧光棒', img: 'gallery/event_livehouse.webp', desc: '先輩是台下观众：常服（白 T 胸前清晰黑色弧形 ISLANDERS 字样 + 茶棕短裤 + 白/棕运动鞋 + 米白挎包 + 柠檬黄运动发带 + 黑短发）站在中央偏右的前景观众席，双手高举绿色荧光棒应援，转头面向镜头张嘴兴奋大笑；左侧中景舞台有乐队成员剪影、鼓组、音箱堆、暖橙紫聚光灯与串灯，周围是观众剪影与成排荧光棒。' },
             { id: 'theater_venue', name: '下北沢小劇場外观', sub: '傍晚街景 · 小剧场入口与暖灯', img: 'gallery/event_theater_venue.webp', desc: '下北沢小劇場建筑外观（场景空镜）：木质门面、红丝绒椭圆招牌与暖色灯泡、剧面具海报、深蓝暖帘、门前自行车与盆栽、街道行人剪影与远处霓虹灯；傍晚暖光，无角色，无文字水印。' },
+            { id: 'record', name: '下北沢レコード店内', sub: '黑胶货架 · 霓虹音符与暖灯', img: 'gallery/event_record.webp', desc: '下北沢レコード室内场景卡（阿里云百炼 qwen-image-3.5 生成，乱码文字本地清理）：左侧整面黑胶墙与彩色唱片脊，中央木箱里斜放三张封套，右侧试听机与霓虹音符灯牌，木地板与暖黄吊灯；无角色空镜，无文字水印。' },
+            { id: 'vintage', name: '下北沢古着屋店内', sub: '砖墙衣架 · 镜灯与更衣帘', img: 'gallery/event_vintage.webp', desc: '下北沢古着屋室内场景卡（阿里云百炼 qwen-image-3.5 生成，乱码文字本地清理）：左排乐队 T 恤与外套衣架，中央椭圆镜与暖色镜灯，前方木桌叠放牛仔与靴子，右侧更衣帘、绿植与暖黄吊灯；无角色空镜，无文字水印。' },
+            { id: 'theater_stage', name: '下北沢小劇場舞台', sub: '红丝绒幕布 · 聚光灯与座椅', img: 'gallery/event_theater_stage.webp', desc: '下北沢小劇場舞台内景卡（阿里云百炼 qwen-image-3.5 生成）：红丝绒大幕与侧幕、中央聚光灯与立麦、木地板舞台、脚灯和前景红绒座椅剪影；无角色空镜，无文字水印。' },
     ],
     avatar: []
   };
@@ -9200,7 +9222,7 @@
     try { if (Bridge && typeof Bridge.systemInfo === 'function') info = JSON.parse(Bridge.systemInfo() || '{}'); } catch (e) {}
     var rows = [];
     rows.push('== 810 IKSG · Volcano 监督快照 ==');
-    rows.push('version 3.18.0 · pid ' + (info.pid != null ? info.pid : '?') + ' · uptime ' + fmtDur(info.uptimeMs));
+    rows.push('version 3.19.0 · pid ' + (info.pid != null ? info.pid : '?') + ' · uptime ' + fmtDur(info.uptimeMs));
     rows.push('页面 ' + currentTab + ' / ' + toolsMode + ' · ' + (document.hidden ? '后台' : '前台'));
     rows.push('内存 PSS ' + (info.pssKb ? (Math.round(info.pssKb / 102.4) / 10) + ' MB' : '—') + ' · 系统可用 ' + (info.memAvail ? fmtBytes(info.memAvail) + ' / ' + fmtBytes(info.memTotal) : '—'));
     rows.push('线程 ' + (info.threadCount != null ? info.threadCount : '?') + ' · CPU ' + (info.cpus || '?') + ' 核');
@@ -10425,7 +10447,7 @@
   /* ============================================================
    *  First-boot local compile (non-skippable onboarding)
    * ============================================================ */
-  var APP_VERSION = '3.18.0';
+  var APP_VERSION = '3.19.0';
   var ONBOARD_KEY = 'yjsp.onboard.v1';
   var COMPILE_PENDING_KEY = 'yjsp.compile.pending';
   var ADULT_PACK = null;
@@ -11824,6 +11846,36 @@
     { id: 'neon_noise', name: 'ネオン・ノイズ', genre: 'シンセポップ', songs: ['ネオンの海', '午前零時の街', 'アンコール'] }
   ];
   var BAND_ACCENTS = { shimokita_boys: '#ffd400', shelter_girls: '#ff5c96', chasawa_blues: '#7ad0ff', neon_noise: '#b48cff' };
+  var MUSIC_LOCATION_ACCENTS = { livehouse: '#b48cff', record: '#ffb347', vintage: '#ff8c69', theater: '#ff6b7f' };
+  var LIVE_PHASES = [
+    { id: 'enter', label: '入场' },
+    { id: 'playing', label: '演出中' },
+    { id: 'encore', label: '安可' },
+    { id: 'ended', label: '结束' }
+  ];
+  var THEATER_STEPS = ['第一幕', '第二幕', '第三幕', '谢幕'];
+  var STREET_PASS_KINDS = ['record', 'vintage', 'live', 'theater'];
+  var STREET_PASS_NAMES = { record: '唱片行试听', vintage: '古着屋试搭', live: 'Livehouse 演出', theater: '小剧场剧目' };
+  var THEATER_PLAYS = [
+    { id: 'moonlight', name: '月夜のセツナ', genre: '青春群像', accent: '#ff6b7f', desc: '放学后的约定与月夜重逢，三幕青春群像剧。', reward: { favor: 5, trust: 3, mood: 4 },
+      acts: [
+        { title: '第一幕 · 放課後の約束', text: '放学后的空教室里，夕阳把两个影子拉得很长。转学生把一封没署名的信塞进戏服箱，约对方在月见台下见面。', line: '……後輩、この台詞、ちょっと恥ずかしいね。でも、続きが気になる。' },
+        { title: '第二幕 · 雨のバス停', text: '雨突然落下，巴士站的灯一闪一闪。等待的人没有撑伞，只把信纸折成纸飞机，朝着月见台的方向放了出去。', line: '雨の音、舞台装置なのに本当に降ってるみたい。……後輩、隣にいてくれてよかった。' },
+        { title: '第三幕 · 月夜の再会', text: '云散开，月光落在舞台中央。两个人隔着一段台阶对视，终于把那句没说完的话说出口，全场安静了一拍。', line: '……月明かりの下、ちゃんと言えたね。後輩も、何か言いたくなった？' }
+      ] },
+    { id: 'shimokita_blues', name: '下北沢ブルース', genre: '音乐剧场', accent: '#ffb347', desc: '旧唱片行、失落的吉他手与下北泽夜晚的三幕音乐剧。', reward: { favor: 4, trust: 4, mood: 5 },
+      acts: [
+        { title: '第一幕 · 閉店間際のレコード店', text: '唱片行即将打烊，落魄的吉他手把最后一张黑胶放进唱机。前奏响起，整条街的灯像被音符依次点亮。', line: 'このイントロ、好きだな。古いレコードの匂いまでしてくる。' },
+        { title: '第二幕 · 路地裏のセッション', text: '吉他手在巷口遇见三个陌生乐手，没有排练，只靠一个眼神接上节拍。鼓点越走越快，观众的脚尖也跟着打拍子。', line: '……後輩、手、一緒に叩こう。このテンポ、気持ちいいね。' },
+        { title: '第三幕 · 夜明けのアンコール', text: '天快亮了，最后一段副歌响起。吉他手终于抬头看向台下，把最后一个和弦留给清晨的街道和仍不愿散去的人。', line: '最後のコード、最高だった。……後輩、またこの劇場に来ようね。' }
+      ] },
+    { id: 'glass_distance', name: '硝子の距離', genre: '心理剧', accent: '#7ad0ff', desc: '一面看不见的玻璃墙，两个人隔着它试探彼此心意的三幕独角戏。', reward: { favor: 5, trust: 4, mood: 4 },
+      acts: [
+        { title: '第一幕 · 見えない壁', text: '舞台中央只有一扇透明的玻璃墙。一个人在这边说话，另一个人在那边贴住玻璃，却听不见声音。', line: '……届いてるのかな。舞台の距離なのに、ちょっと切ない。' },
+        { title: '第二幕 · 指先の合図', text: '两个人同时抬起手，在玻璃两侧对上指尖。灯光从冷白转成暖橙，玻璃上浮出一层薄薄的雾气。', line: '指、重なったみたいに見える。……後輩、今のシーン、好き。' },
+        { title: '第三幕 · 割れないガラス', text: '玻璃没有碎，但两个人终于找到同一句话说出它的角度。幕落之前，他们把额头轻轻贴在玻璃上，安静地笑了。', line: '割れないままでいいんだね。……こういう終わり方、いいな。' }
+      ] }
+  ];
   var MUSIC_LYRICS = {
     shimokita_boys: ['午後の風に ギターを乗せて', '屋上に響く 僕らのコード', '下北沢の夜を 駆け抜けろ'],
     shelter_girls: ['赤いスニーカー 鳴らして進め', '午前二時のステージ 叫べ！', 'アンコールの声 届くまで'],
@@ -11837,13 +11889,13 @@
     { bandId: 'neon_noise', record: 'rec_neon_noise', vintage: 'vin_hoodie', name: 'ネオン・ノイズ 套装', desc: '演出完成时 好感 +5 · 信赖 +3 · 粉丝度 +5' }
   ];
   var RECORD_CATALOG = MUSIC_BANDS.map(function (b, i) {
-    return { id: 'rec_' + b.id, bandId: b.id, name: b.name + '「' + b.songs[0] + '」LP', band: b.name, price: i === 3 ? 1200 : 1000, fx: { favor: 8, mood: 5, possess: 2 }, line: '……このレコード、下北沢でしか買えないやつだよ。後輩、一緒に聴こう？' };
+    return { id: 'rec_' + b.id, bandId: b.id, name: b.name + '「' + b.songs[0] + '」LP', band: b.name, genre: b.genre, tracks: b.songs.slice(), price: i === 3 ? 1200 : 1000, fx: { favor: 8, mood: 5, possess: 2 }, line: '……このレコード、下北沢でしか買えないやつだよ。後輩、一緒に聴こう？' };
   });
   var VINTAGE_CATALOG = [
-    { id: 'vin_tee_boys', name: '下北沢ボーイズ 巡演 T 恤', price: 650, fx: { mood: 6, favor: 6, possess: 2 }, line: '……この古着、昔のライブTだ。後輩、似合う？' },
-    { id: 'vin_tee_girls', name: 'シェルター・ガールズ 旧 T 恤', price: 700, fx: { mood: 7, favor: 7, desire: 2 }, line: 'パンクのTシャツ……後輩とお揃いにして着ようかな。' },
-    { id: 'vin_jacket', name: '茶沢 古着デニムジャケット', price: 980, fx: { mood: 6, trust: 5, possess: 2 }, line: 'いい色に焼けてるね。後輩が選んだなら、着てみよう。' },
-    { id: 'vin_hoodie', name: 'ネオン・ノイズ フーディ', price: 820, fx: { mood: 5, trust: 4, desire: 2 }, line: '夜の街に合いそうだね。……後輩と歩くとき、着るよ。' }
+    { id: 'vin_tee_boys', name: '下北沢ボーイズ 巡演 T 恤', era: '90s 巡演款', price: 650, fx: { mood: 6, favor: 6, possess: 2 }, line: '……この古着、昔のライブTだ。後輩、似合う？' },
+    { id: 'vin_tee_girls', name: 'シェルター・ガールズ 旧 T 恤', era: '2000s 车库现场', price: 700, fx: { mood: 7, favor: 7, desire: 2 }, line: 'パンクのTシャツ……後輩とお揃いにして着ようかな。' },
+    { id: 'vin_jacket', name: '茶沢 古着デニムジャケット', era: '茶沢山古着', price: 980, fx: { mood: 6, trust: 5, possess: 2 }, line: 'いい色に焼けてるね。後輩が選んだなら、着てみよう。' },
+    { id: 'vin_hoodie', name: 'ネオン・ノイズ フーディ', era: '夜行演出服', price: 820, fx: { mood: 5, trust: 4, desire: 2 }, line: '夜の街に合いそうだね。……後輩と歩くとき、着るよ。' }
   ];
   function ensureMusicCollection() {
     if (!stats.musicCollection || typeof stats.musicCollection !== 'object') stats.musicCollection = {};
@@ -11854,13 +11906,67 @@
     if (!mc.seenBands || typeof mc.seenBands !== 'object') mc.seenBands = {};
     if (!mc.signed || typeof mc.signed !== 'object') mc.signed = {};
     if (!Array.isArray(mc.photos)) mc.photos = [];
+    if (!mc.theaterPlays || typeof mc.theaterPlays !== 'object') mc.theaterPlays = {};
+    if (!mc.streetPass || typeof mc.streetPass !== 'object' || mc.streetPass.date !== today()) mc.streetPass = { date: today(), stamps: {}, claimed: false };
+    if (!mc.streetPass.stamps || typeof mc.streetPass.stamps !== 'object') mc.streetPass.stamps = {};
     mc.shows = Number(mc.shows) || 0; mc.theaterShows = Number(mc.theaterShows) || 0;
+    mc.theaterTickets = Number(mc.theaterTickets) || 0; mc.theaterFinished = Number(mc.theaterFinished) || 0;
     mc.totalFans = Number(mc.totalFans) || 0; mc.tickets = Number(mc.tickets) || 0;
     return mc;
   }
   function musicBandForToday(offset) {
     var n = (Number(stats.musicCollection && stats.musicCollection.shows) || 0) + (Number(offset) || 0);
     return MUSIC_BANDS[wxHash32(today() + '|band|' + n) % MUSIC_BANDS.length];
+  }
+  function theaterPlayById(id) {
+    for (var i = 0; i < THEATER_PLAYS.length; i++) if (THEATER_PLAYS[i].id === id) return THEATER_PLAYS[i];
+    return null;
+  }
+  function dailyTheaterPlay() {
+    var mc = ensureMusicCollection();
+    var n = (Number(mc.theaterShows) || 0);
+    return THEATER_PLAYS[wxHash32(today() + '|play|' + n) % THEATER_PLAYS.length];
+  }
+  function livePhaseInfo(ls) {
+    var id = (ls && ls.phase) ? ls.phase : ((ls && ls.done) ? 'ended' : 'idle');
+    var idx = 0;
+    for (var i = 0; i < LIVE_PHASES.length; i++) if (LIVE_PHASES[i].id === id) idx = i;
+    var hist = (ls && Array.isArray(ls.phaseHistory)) ? ls.phaseHistory.slice() : [];
+    return { id: id, idx: idx, label: (LIVE_PHASES[idx] && LIVE_PHASES[idx].label) || '未开演', history: hist };
+  }
+  function musicLocationAccent(type, ls) {
+    if (type === 'livehouse' && ls && (ls.active || ls.done)) return BAND_ACCENTS[ls.bandId] || MUSIC_LOCATION_ACCENTS.livehouse;
+    if (type === 'theater' && stats.theaterRun && stats.theaterRun.active) {
+      var p = theaterPlayById(stats.theaterRun.playId); if (p) return p.accent;
+    }
+    return MUSIC_LOCATION_ACCENTS[type] || '#b48cff';
+  }
+  function ensureStreetPass(mc) {
+    mc = mc || ensureMusicCollection();
+    if (!mc.streetPass || typeof mc.streetPass !== 'object' || mc.streetPass.date !== today()) mc.streetPass = { date: today(), stamps: {}, claimed: false };
+    if (!mc.streetPass.stamps || typeof mc.streetPass.stamps !== 'object') mc.streetPass.stamps = {};
+    return mc.streetPass;
+  }
+  function streetPassCount(mc) {
+    var sp = ensureStreetPass(mc), n = 0;
+    STREET_PASS_KINDS.forEach(function (k) { if (sp.stamps[k]) n++; });
+    return n;
+  }
+  function grantStreetStamp(kind) {
+    var mc = ensureMusicCollection(), sp = ensureStreetPass(mc);
+    if (sp.stamps[kind]) return { ok: true, added: false, bonus: false, count: streetPassCount(mc), text: '' };
+    sp.stamps[kind] = Date.now();
+    var count = streetPassCount(mc);
+    if (count >= STREET_PASS_KINDS.length && !sp.claimed) {
+      sp.claimed = true; sp.claimedAt = Date.now();
+      stats.yen = (Number(stats.yen) || 0) + 200;
+      addFavor(8);
+      stats.trust = Math.min(100, (Number(stats.trust) || 0) + 4);
+      stats.mood = clampState((Number(stats.mood) || 0) + 5);
+      stats.possess = Math.min(100, (Number(stats.possess) || 0) + 2);
+      return { ok: true, added: true, bonus: true, count: count, text: '今日音乐街巡礼 ' + count + '/4 完成：好感 +8 · 信赖 +4 · 心情 +5 · 占有欲 +2 · 零花钱 +200' };
+    }
+    return { ok: true, added: true, bonus: false, count: count, text: '今日音乐街巡礼 ' + count + '/4（' + (STREET_PASS_NAMES[kind] || kind) + '）' };
   }
   function musicSetForBand(bandId) { for (var i = 0; i < MUSIC_SETS.length; i++) if (MUSIC_SETS[i].bandId === bandId) return MUSIC_SETS[i]; return null; }
   function ownedMusicSets() {
@@ -11871,6 +11977,139 @@
   function showLyricFor(ls, idx) {
     var arr = MUSIC_LYRICS[ls && ls.bandId] || [];
     return arr[Math.max(0, Math.min(arr.length - 1, Number(idx) || 0))] || '';
+  }
+  function collectRecordAudition() {
+    if (activeCard().id !== 'senpai') return { ok: false, error: 'card' };
+    var mc = ensureMusicCollection();
+    if (mc.recordAudition && mc.recordAudition.date === today()) return { ok: false, error: 'daily_done' };
+    var band = musicBandForToday(0);
+    var rec = RECORD_CATALOG.filter(function (x) { return x.bandId === band.id; })[0] || RECORD_CATALOG[0];
+    var owned = !!mc.records[rec.id];
+    var fansGain = owned ? 4 : 2;
+    mc.recordAudition = { date: today(), bandId: band.id, recordId: rec.id, fansGain: fansGain, owned: owned, at: Date.now() };
+    mc.bandFans[band.id] = (Number(mc.bandFans[band.id]) || 0) + fansGain;
+    mc.totalFans = (Number(mc.totalFans) || 0) + fansGain;
+    addFavor(3);
+    stats.mood = clampState((Number(stats.mood) || 0) + 4);
+    stats.trust = Math.min(100, (Number(stats.trust) || 0) + 1);
+    var pass = grantStreetStamp('record');
+    var tracks = (rec.tracks || band.songs || []).join(' / ');
+    return {
+      ok: true, bandId: band.id, bandName: band.name, recordId: rec.id, recordName: rec.name,
+      tracks: tracks, owned: owned, fansGain: fansGain, streetPass: pass,
+      text: '试听了「' + rec.name + '」：' + tracks + ' · 好感 +3 · 心情 +4 · 信赖 +1 · 粉丝度 +' + fansGain + (owned ? '（已收藏加成）' : '') + (pass.text ? ' · ' + pass.text : '')
+    };
+  }
+  function recordDailyListen() {
+    var r = collectRecordAudition();
+    if (!r.ok) { if (r.error === 'daily_done') toast('今日试听已完成，明天再来唱片行'); return r; }
+    stageAndSave();
+    showStory('下北沢レコード · 今日试听', '先輩把唱针轻轻放下，黑胶的底噪在暖灯下铺开。她跟着旋律轻轻点头，把一只耳机分给你：「……後輩、この曲、一緒に聴こう。今日の下北沢の音だよ。」\n（' + r.text + '）');
+    addLog('MUSIC', '唱片行今日试听：' + r.recordName + ' · 粉丝度 +' + r.fansGain + ' · 好感 +3 · 心情 +4 · 信赖 +1' + (r.streetPass && r.streetPass.bonus ? ' · 今日音乐街巡礼完成' : ''));
+    refreshStats(); renderMapCard(); try { renderMusicSceneCard(); } catch (e) {}
+    return r;
+  }
+  function collectVintageTryOn() {
+    if (activeCard().id !== 'senpai') return { ok: false, error: 'card' };
+    var mc = ensureMusicCollection();
+    if (mc.vintageTryOn && mc.vintageTryOn.date === today()) return { ok: false, error: 'daily_done' };
+    var idx = wxHash32(today() + '|vintage') % VINTAGE_CATALOG.length;
+    var item = VINTAGE_CATALOG[idx];
+    var owned = !!mc.vintage[item.id];
+    var set = MUSIC_SETS.filter(function (st) { return st.vintage === item.id; })[0];
+    var band = set ? (MUSIC_BANDS.filter(function (b) { return b.id === set.bandId; })[0] || null) : null;
+    var moodGain = owned ? 6 : 4;
+    addFavor(3);
+    stats.mood = clampState((Number(stats.mood) || 0) + moodGain);
+    stats.desire = clampDesire((Number(stats.desire) || 0) + 2);
+    stats.possess = Math.min(100, (Number(stats.possess) || 0) + 1);
+    if (owned) stats.trust = Math.min(100, (Number(stats.trust) || 0) + 2);
+    mc.vintageTryOn = { date: today(), itemId: item.id, owned: owned, moodGain: moodGain, at: Date.now() };
+    var pass = grantStreetStamp('vintage');
+    return {
+      ok: true, itemId: item.id, itemName: item.name, era: item.era || '', owned: owned,
+      bandId: band ? band.id : '', bandName: band ? band.name : '', moodGain: moodGain, streetPass: pass,
+      text: '试搭「' + item.name + '」（' + (item.era || '古着') + '）：好感 +3 · 心情 +' + moodGain + ' · 性欲 +2 · 占有欲 +1' + (owned ? ' · 信赖 +2（已收藏加成）' : '') + (pass.text ? ' · ' + pass.text : '')
+    };
+  }
+  function vintageDailyTry() {
+    var r = collectVintageTryOn();
+    if (!r.ok) { if (r.error === 'daily_done') toast('今日试搭已完成，明天再来古着屋'); return r; }
+    stageAndSave();
+    showStory('下北沢古着屋 · 今日试搭', '先輩从衣架上取下「' + r.itemName + '」，对着镜灯比了比肩线，又转身在你面前轻轻晃了晃衣角：「……どう？後輩、似合ってる？今日はこれにしようかな。」\n（' + r.text + '）');
+    addLog('MUSIC', '古着屋今日试搭：' + r.itemName + ' · 好感 +3 · 心情 +' + r.moodGain + ' · 性欲 +2 · 占有欲 +1' + (r.streetPass && r.streetPass.bonus ? ' · 今日音乐街巡礼完成' : ''));
+    refreshStats(); renderMapCard(); try { renderMusicSceneCard(); } catch (e) {}
+    return r;
+  }
+  function beginTheaterRun(playId, opts) {
+    if (activeCard().id !== 'senpai') return { ok: false, error: 'card' };
+    var mc = ensureMusicCollection();
+    if (stats.theaterRun && stats.theaterRun.active) return { ok: false, error: 'active', run: JSON.parse(JSON.stringify(stats.theaterRun)) };
+    var play = theaterPlayById(playId) || dailyTheaterPlay();
+    var firstShow = (Number(mc.theaterShows) || 0) === 0;
+    mc.theaterShows = (Number(mc.theaterShows) || 0) + 1;
+    mc.theaterTickets = (Number(mc.theaterTickets) || 0) + 1;
+    var ticketNo = 'TH-' + String(mc.theaterTickets).padStart(4, '0');
+    var run = { active: true, playId: play.id, playName: play.name, genre: play.genre, act: 0, actCount: play.acts.length, ticketNo: ticketNo, startedAt: Date.now(), finishedAt: 0, accent: play.accent };
+    stats.theaterRun = run;
+    mc.lastTheater = { playId: play.id, playName: play.name, ticketNo: ticketNo, date: today(), at: Date.now() };
+    mc.theaterPlays[play.id] = (Number(mc.theaterPlays[play.id]) || 0) + 1;
+    if (firstShow) { addFavor(5); addLog('MUSIC', '小剧场首演加成：好感 +5'); }
+    var pass = grantStreetStamp('theater');
+    return { ok: true, run: run, play: play, firstShow: firstShow, streetPass: pass };
+  }
+  function showTheaterAct(run, extra) {
+    var play = theaterPlayById(run && run.playId) || THEATER_PLAYS[0];
+    var idx = Math.max(0, Math.min(play.acts.length - 1, Number(run && run.act) || 0));
+    var act = play.acts[idx], stageNo = idx + 1;
+    showStory('下北沢小劇場 · ' + act.title, act.text + '\n（《' + play.name + '》第 ' + stageNo + '/' + play.acts.length + ' 幕 · 票根 ' + run.ticketNo + (extra ? ' · ' + extra : '') + '）');
+    try { vnSayAction('小剧场 · ' + play.name + ' · ' + act.title, act.text + '\n（第 ' + stageNo + '/' + play.acts.length + ' 幕「' + act.title + '」· 票根 ' + run.ticketNo + ' · 先輩小声说：「' + act.line + '」）', [{ who: '先輩', text: act.line }], null); } catch (e) {}
+  }
+  function startTheaterShow(playId) {
+    var r = beginTheaterRun(playId, {});
+    if (!r.ok) {
+      if (r.error === 'active') toast('已有一场剧目正在上演，请先推进到谢幕');
+      else if (r.error === 'card') toast('只有先輩本体可以观看小剧场');
+      return r;
+    }
+    stats.mood = clampState((Number(stats.mood) || 0) + 6);
+    stats.trust = Math.min(100, (Number(stats.trust) || 0) + 2);
+    addFavor(3);
+    try { setSenpaiActivity('看电影'); } catch (e) {}
+    try { var wx = weatherPlaceSynergy('theater'); if (wx) applyWeatherSynergy(wx); } catch (e) {}
+    stageAndSave();
+    showTheaterAct(r.run, '');
+    addLog('MUSIC', '小剧场开演《' + r.play.name + '》：' + r.run.ticketNo + ' · 第 1/' + r.run.actCount + ' 幕' + (r.firstShow ? ' · 首演好感 +5' : '') + (r.streetPass && r.streetPass.text ? ' · ' + r.streetPass.text : ''));
+    refreshStats(); renderMapCard(); try { renderMusicSceneCard(); } catch (e) {}
+    return { ok: true, playId: r.play.id, playName: r.play.name, ticket: r.run.ticketNo, act: 0, actCount: r.run.actCount, firstShow: r.firstShow };
+  }
+  function advanceTheaterRun() {
+    var run = stats.theaterRun;
+    if (!run || !run.active) { toast('当前没有正在上演的小剧场剧目'); return { ok: false, error: 'no_run' }; }
+    var play = theaterPlayById(run.playId) || THEATER_PLAYS[0];
+    if ((Number(run.act) || 0) + 1 >= play.acts.length) {
+      run.active = false; run.finished = true; run.finishedAt = Date.now();
+      var mc = ensureMusicCollection();
+      mc.theaterFinished = (Number(mc.theaterFinished) || 0) + 1;
+      var rw = play.reward || { favor: 4, trust: 3, mood: 4 };
+      addFavor(rw.favor || 0);
+      stats.trust = Math.min(100, (Number(stats.trust) || 0) + (rw.trust || 0));
+      stats.mood = clampState((Number(stats.mood) || 0) + (rw.mood || 0));
+      stageAndSave();
+      var finalLine = play.acts[play.acts.length - 1].line || '';
+      var msg = '《' + play.name + '》谢幕，红丝绒幕布缓缓合上，全场掌声响起。先輩轻轻拍了拍手，转头看你：「' + finalLine + '」\n（演出完成：第 ' + play.acts.length + '/' + play.acts.length + ' 幕 · 票根 ' + run.ticketNo + ' · 好感 +' + (rw.favor || 0) + ' · 信赖 +' + (rw.trust || 0) + ' · 心情 +' + (rw.mood || 0) + ' · 小剧场已完成 ' + mc.theaterFinished + ' 场）';
+      showStory('下北沢小劇場 · 谢幕', msg);
+      try { vnSayAction('小剧场 · ' + play.name + ' · 谢幕', msg, [], null); } catch (e) {}
+      addLog('MUSIC', '小剧场完成《' + play.name + '》：票根 ' + run.ticketNo + ' · 好感 +' + (rw.favor || 0) + ' · 信赖 +' + (rw.trust || 0) + ' · 心情 +' + (rw.mood || 0));
+      refreshStats(); renderMapCard(); try { renderMusicSceneCard(); } catch (e) {}
+      return { ok: true, finished: true, playId: play.id, playName: play.name, ticket: run.ticketNo };
+    }
+    run.act = (Number(run.act) || 0) + 1;
+    stageAndSave();
+    showTheaterAct(run, '');
+    addLog('MUSIC', '小剧场《' + play.name + '》推进至第 ' + (run.act + 1) + '/' + play.acts.length + ' 幕「' + play.acts[run.act].title + '」');
+    refreshStats(); renderMapCard(); try { renderMusicSceneCard(); } catch (e) {}
+    return { ok: true, finished: false, act: run.act, title: play.acts[run.act].title, playName: play.name, ticket: run.ticketNo };
   }
   function takeShowPhoto() {
     var ls = stats.liveShow;
@@ -11945,19 +12184,26 @@
     var mc = ensureMusicCollection();
     var band = musicBandForToday(0);
     var bgmTrack = liveShowBgmTrack(band.id);
-    stats.liveShow = { active: true, done: false, bandId: band.id, bandName: band.name, genre: band.genre, songs: band.songs.slice(), song: 0, hype: 0, lastLyric: '', bgmTrack: bgmTrack, bgmOn: liveShowBgmOn, startedAt: Date.now() };
+    stats.liveShow = { active: true, done: false, bandId: band.id, bandName: band.name, genre: band.genre, songs: band.songs.slice(), song: 0, hype: 0, lastLyric: '', bgmTrack: bgmTrack, bgmOn: liveShowBgmOn, phase: 'enter', phaseHistory: [{ phase: 'enter', at: Date.now() }], startedAt: Date.now() };
     startLiveShowBgm(bgmTrack);
     save(LS.stats, stats);
-    addLog('MUSIC', 'Livehouse 开演：' + band.name + '（' + band.genre + '）· 下北沢ライブハウス');
-    showStory('Livehouse · ' + band.name, '下北沢ライブハウス的地下空间挤满了人，霓虹灯牌下音箱轰响。今晚是「' + band.name + '」（' + band.genre + '），先輩把荧光棒塞到你手里：「……後輩、ちゃんとついてきてね。この街の音、最高だから！」\n（演出开始：共 3 首曲目；点击「跟着节奏」推进，完成后解锁演出纪念与后续约会）');
+    addLog('MUSIC', 'Livehouse 开演：' + band.name + '（' + band.genre + '）· 下北沢ライブハウス · 阶段：入场');
+    showStory('Livehouse · ' + band.name, '下北沢ライブハウス的地下空间挤满了人，霓虹灯牌下音箱轰响。今晚是「' + band.name + '」（' + band.genre + '），先輩把荧光棒塞到你手里：「……後輩、ちゃんとついてきてね。この街の音、最高だから！」\n（演出开始：入场 → 演出中 → 安可 → 结束 四阶段 · 共 3 首曲目；点击「入场 / 跟着节奏」推进，完成后解锁演出纪念与后续约会）');
     refreshStats(); renderMapCard();
-    return { ok: true, band: band.id, bandName: band.name, genre: band.genre, songs: band.songs.slice() };
+    return { ok: true, band: band.id, bandName: band.name, genre: band.genre, songs: band.songs.slice(), phase: 'enter' };
+  }
+  function pushLivePhase(ls, phase) {
+    if (!ls) return;
+    if (!Array.isArray(ls.phaseHistory)) ls.phaseHistory = [];
+    ls.phase = phase;
+    ls.phaseHistory.push({ phase: phase, at: Date.now() });
   }
   function advanceLiveShow() {
     var ls = stats.liveShow;
     if (!ls || !ls.active) return { ok: false, error: 'no_show' };
     var band = MUSIC_BANDS.filter(function (b) { return b.id === ls.bandId; })[0] || MUSIC_BANDS[0];
     var songName = band.songs[Math.min(ls.song, band.songs.length - 1)] || band.songs[0];
+    if (!ls.phase || ls.phase === 'enter') pushLivePhase(ls, 'playing');
     var gainHype = 24 + (wxHash32(today() + '|hype|' + (ls.song || 0) + '|' + (ls.hype || 0)) % 9);
     ls.hype = Math.min(100, (Number(ls.hype) || 0) + gainHype);
     ls.lastLyric = showLyricFor(ls, ls.song);
@@ -11967,7 +12213,10 @@
     addFavor(2);
     var mc = ensureMusicCollection();
     if (ls.song >= 3) {
+      if (ls.phase !== 'encore') pushLivePhase(ls, 'encore');
+      ls.encoreAt = Date.now();
       ls.active = false; ls.done = true; ls.finishedAt = Date.now();
+      pushLivePhase(ls, 'ended');
       mc.shows = (Number(mc.shows) || 0) + 1;
       mc.lastBand = band.id; mc.lastShowAt = Date.now();
       mc.seenBands[band.id] = true;
@@ -11981,17 +12230,19 @@
       stats.trust = Math.min(100, (Number(stats.trust) || 0) + 6 + (setOn ? 3 : 0));
       stats.mood = clampState((Number(stats.mood) || 0) + 10);
       addFavor(12 + (setOn ? 5 : 0));
+      var pass = grantStreetStamp('live');
       stageAndSave();
-      addLog('MUSIC', 'Livehouse 演出结束：' + band.name + ' · 安可！气氛 ' + ls.hype + '% · 票根 ' + mc.lastTicket.no + ' · 粉丝度 +' + fansGain + ' · 好感 +' + (12 + (setOn ? 5 : 0)) + ' · 信赖 +' + (6 + (setOn ? 3 : 0)) + ' · 心情 +10' + (setOn ? ' · 套装加成生效' : ''));
-      showStory('Livehouse · 安可结束', band.name + ' 的演出在全场安可声中落幕。先輩的额发被汗打湿，眼睛却亮得惊人：「……最高だったね。後輩、このバンドのレコード、下北沢レコードにあったよね？一緒に探そう。」\n（演出完成：气氛 ' + ls.hype + '% · 票根 ' + mc.lastTicket.no + ' · 粉丝度 +' + fansGain + ' · 好感 +' + (12 + (setOn ? 5 : 0)) + ' · 信赖 +' + (6 + (setOn ? 3 : 0)) + ' · 心情 +10 · 共完成 Livehouse 演出 ' + mc.shows + ' 场' + (setOn ? ' · 图鉴套装加成生效' : '') + '；可合影、买签名纪念盘，或带先輩去约会）');
+      addLog('MUSIC', 'Livehouse 演出结束：' + band.name + ' · 安可！气氛 ' + ls.hype + '% · 票根 ' + mc.lastTicket.no + ' · 粉丝度 +' + fansGain + ' · 好感 +' + (12 + (setOn ? 5 : 0)) + ' · 信赖 +' + (6 + (setOn ? 3 : 0)) + ' · 心情 +10 · 阶段：入场 → 演出中 → 安可 → 结束' + (setOn ? ' · 套装加成生效' : '') + (pass.text ? ' · ' + pass.text : ''));
+      showStory('Livehouse · 安可结束', band.name + ' 的演出在全场安可声中落幕。先輩的额发被汗打湿，眼睛却亮得惊人：「……最高だったね。後輩、このバンドのレコード、下北沢レコードにあったよね？一緒に探そう。」\n（演出完成：气氛 ' + ls.hype + '% · 票根 ' + mc.lastTicket.no + ' · 粉丝度 +' + fansGain + ' · 好感 +' + (12 + (setOn ? 5 : 0)) + ' · 信赖 +' + (6 + (setOn ? 3 : 0)) + ' · 心情 +10 · 共完成 Livehouse 演出 ' + mc.shows + ' 场' + (setOn ? ' · 图鉴套装加成生效' : '') + (pass.text ? ' · ' + pass.text : '') + '；可合影、买签名纪念盘，或带先輩去约会）');
       refreshStats(); renderMapCard();
-      return { ok: true, finished: true, band: band.id, hype: ls.hype, shows: mc.shows, ticket: mc.lastTicket.no, fansGain: fansGain, setBonus: setOn };
+      return { ok: true, finished: true, band: band.id, hype: ls.hype, shows: mc.shows, ticket: mc.lastTicket.no, fansGain: fansGain, setBonus: setOn, phase: 'ended' };
     }
     stageAndSave();
-    try { vnSayAction('Livehouse · ' + band.name + '「' + songName + '」', '舞台灯光扫过人群，音箱震得胸口发烫。歌词：「' + ls.lastLyric + '」\n（第 ' + ls.song + '/3 首 · 气氛 ' + ls.hype + '% · 好感 +2 · 心情 +2 · 性欲 +2）', [{ who: '先輩', text: '……後輩、今の歌詞、一緒に歌おう！' }], null); } catch (e) {}
-    addLog('MUSIC', 'Livehouse 演出中：' + band.name + '「' + songName + '」· ' + ls.song + '/3 · 歌词「' + ls.lastLyric + '」· 气氛 ' + ls.hype + '% · 好感 +2 · 心情 +2 · 性欲 +2');
+    var phLabel = livePhaseInfo(ls).label;
+    try { vnSayAction('Livehouse · ' + band.name + '「' + songName + '」', '舞台灯光扫过人群，音箱震得胸口发烫。歌词：「' + ls.lastLyric + '」\n（阶段：' + phLabel + ' · 第 ' + ls.song + '/3 首 · 气氛 ' + ls.hype + '% · 好感 +2 · 心情 +2 · 性欲 +2）', [{ who: '先輩', text: '……後輩、今の歌詞、一緒に歌おう！' }], null); } catch (e) {}
+    addLog('MUSIC', 'Livehouse 演出中（' + phLabel + '）：' + band.name + '「' + songName + '」· ' + ls.song + '/3 · 歌词「' + ls.lastLyric + '」· 气氛 ' + ls.hype + '% · 好感 +2 · 心情 +2 · 性欲 +2');
     refreshStats(); renderMapCard();
-    return { ok: true, finished: false, song: ls.song, songName: songName, lyric: ls.lastLyric, hype: ls.hype };
+    return { ok: true, finished: false, song: ls.song, songName: songName, lyric: ls.lastLyric, hype: ls.hype, phase: ls.phase };
   }
   function buyMusicItem(kind, id) {
     if (activeCard().id !== 'senpai') return { ok: false, error: 'card' };
@@ -12057,25 +12308,48 @@
       var show = ['livehouse', 'record', 'vintage', 'theater'].indexOf(type) >= 0;
       card.style.display = show ? 'block' : 'none';
       if (!show) { stopLiveShowBgm(); return; }
+      if (type !== 'livehouse') stopLiveShowBgm();
       var title = $('#musicSceneTitle'), hint = $('#musicSceneHint'), text = $('#musicSceneText'), acts = $('#musicSceneActions'), col = $('#musicCollectionLine');
+      var phaseStrip = $('#musicPhaseStrip');
       var mc = ensureMusicCollection();
+      var ls = stats.liveShow;
       var photoThumb = $('#musicPhotoThumb');
       if (photoThumb) { if (type === 'livehouse' && mc.photos && mc.photos.length) { photoThumb.src = mc.photos[mc.photos.length - 1].img || 'gallery/event_livehouse.webp'; photoThumb.style.display = 'block'; } else { photoThumb.style.display = 'none'; } }
       var setsOwned = ownedMusicSets();
-      if (col) col.textContent = '音乐街图鉴：唱片 ' + Object.keys(mc.records).length + '/4 · 古着 ' + Object.keys(mc.vintage).length + '/4 · Livehouse 演出 ' + (mc.shows || 0) + ' 场 · 小剧场 ' + (mc.theaterShows || 0) + ' 场 · 票根 ' + (mc.tickets || 0) + ' · 粉丝度 ' + (mc.totalFans || 0) + ' · 合影 ' + (mc.photos ? mc.photos.length : 0) + ' · 签名盘 ' + Object.keys(mc.signed || {}).length + '/4 · 套装 ' + setsOwned.length + '/4';
+      if (col) col.textContent = '音乐街图鉴：唱片 ' + Object.keys(mc.records).length + '/4 · 古着 ' + Object.keys(mc.vintage).length + '/4 · Livehouse 演出 ' + (mc.shows || 0) + ' 场 · 小剧场 ' + (mc.theaterShows || 0) + ' 场（完成 ' + (mc.theaterFinished || 0) + ' 场） · 票根 ' + (mc.tickets || 0) + ' / TH ' + (mc.theaterTickets || 0) + ' · 粉丝度 ' + (mc.totalFans || 0) + ' · 合影 ' + (mc.photos ? mc.photos.length : 0) + ' · 签名盘 ' + Object.keys(mc.signed || {}).length + '/4 · 套装 ' + setsOwned.length + '/4 · 今日巡礼 ' + streetPassCount(mc) + '/4';
+      card.style.setProperty('--band-accent', musicLocationAccent(type, ls));
+      card.setAttribute('data-loc', type);
       acts.innerHTML = '';
       function mk(act, id, label, disabled, cls) { var b = document.createElement('button'); b.type = 'button'; b.className = 'btn small ' + (cls || 'y'); b.textContent = label; b.disabled = !!disabled; b.setAttribute('data-music-act', act); if (id) b.setAttribute('data-music-id', id); acts.appendChild(b); return b; }
+      function renderPhase(steps, current, doneAll) {
+        if (!phaseStrip) return;
+        phaseStrip.innerHTML = '';
+        if (!steps || !steps.length) { phaseStrip.style.display = 'none'; return; }
+        phaseStrip.style.display = 'flex';
+        steps.forEach(function (label, i) {
+          var sp = document.createElement('span'); sp.className = 'music-phase-step';
+          var state = (doneAll || i < current) ? 'done' : (i === current ? 'current' : 'todo');
+          sp.className += ' ' + state; sp.setAttribute('data-phase-state', state); sp.textContent = label;
+          phaseStrip.appendChild(sp);
+        });
+      }
       if (type === 'livehouse') {
-        var ls = stats.liveShow;
         var accentBand = ls && (ls.active || ls.done) ? ls.bandId : 'neon_noise';
-        card.style.setProperty('--band-accent', BAND_ACCENTS[accentBand] || '#b48cff');
+        card.style.setProperty('--band-accent', BAND_ACCENTS[accentBand] || MUSIC_LOCATION_ACCENTS.livehouse);
         if (title) title.textContent = '下北沢ライブハウス · Livehouse';
         if (hint) hint.textContent = (ls && ls.active) ? ('演出中 · ' + ls.bandName) : (ls && ls.done ? ('上一场 · ' + ls.bandName) : '乐队与地下音乐');
+        var liveLabels = LIVE_PHASES.map(function (p) { return p.label; });
+        if (ls && (ls.active || ls.done)) {
+          var lph = livePhaseInfo(ls);
+          renderPhase(liveLabels, lph.idx, ls.phase === 'ended');
+          card.setAttribute('data-phase', lph.id);
+        } else { renderPhase([], 0, false); card.setAttribute('data-phase', 'idle'); }
         if (ls && ls.active) {
           var band = MUSIC_BANDS.filter(function (b) { return b.id === ls.bandId; })[0] || MUSIC_BANDS[0];
           var songName = band.songs[Math.min(ls.song, band.songs.length - 1)];
-          if (text) text.textContent = '正在演出：' + band.name + '（' + band.genre + '）· 第 ' + (ls.song + 1) + '/3 首「' + songName + '」· 歌词「' + showLyricFor(ls, ls.song) + '」· 气氛 ' + ls.hype + '% · BGM ' + (ls.bgmTrack || '—') + '（' + (liveShowBgmOn ? '播放中' : '已静音') + '）· 先輩正跟着鼓点看着你。';
-          mk('live_next', null, '跟着节奏 / 合唱', false, 'y');
+          var lpi = livePhaseInfo(ls);
+          if (text) text.textContent = '阶段 ' + (lpi.idx + 1) + '/4 · ' + lpi.label + ' · 正在演出：' + band.name + '（' + band.genre + '）· 第 ' + (ls.song + 1) + '/3 首「' + songName + '」· 歌词「' + showLyricFor(ls, ls.song) + '」· 气氛 ' + ls.hype + '% · BGM ' + (ls.bgmTrack || '—') + '（' + (liveShowBgmOn ? '播放中' : '已静音') + '）· 先輩正跟着鼓点看着你。';
+          mk('live_next', null, ls.phase === 'enter' ? '入场 / 跟着节奏' : '跟着节奏 / 合唱', false, 'y');
           mk('bgm_toggle', null, liveShowBgmOn ? '音乐：开' : '音乐：静音', false, '');
         } else if (ls && ls.done) {
           var b2 = MUSIC_BANDS.filter(function (b) { return b.id === ls.bandId; })[0] || MUSIC_BANDS[0];
@@ -12087,37 +12361,68 @@
           mk('live_chat', null, '聊聊刚才的演出', false, '');
           mk('bgm_toggle', null, liveShowBgmOn ? '音乐：开' : '音乐：静音', false, '');
         } else {
-          if (text) text.textContent = '下北沢ライブハウス今晚有地下乐队演出。霓虹灯、音箱墙与 3 首曲目，先輩在人群里等你一起跟着节奏。';
+          if (text) text.textContent = '下北沢ライブハウス今晚有地下乐队演出。霓虹灯、音箱墙与 3 首曲目，先輩在人群里等你一起跟着节奏（入场 → 演出中 → 安可 → 结束）。';
           mk('live_start', null, '开始看演出', false, 'y');
         }
       } else if (type === 'record') {
+        renderPhase([], 0, false);
+        card.setAttribute('data-phase', 'store');
         if (title) title.textContent = '下北沢レコード · 唱片行';
-        if (hint) hint.textContent = '黑胶与独立厂牌';
-        if (text) text.textContent = '黑胶、CD 与独立厂牌堆到天花板；先輩在唱片架间慢慢翻找，偶尔回头看你一眼。图鉴套装（同乐队 LP + 古着）：已集齐 ' + setsOwned.length + '/4；完成套装后该乐队演出享受加成。';
+        var audDone = !!(mc.recordAudition && mc.recordAudition.date === today());
+        var todayBand = musicBandForToday(0);
+        var todayRec = RECORD_CATALOG.filter(function (x) { return x.bandId === todayBand.id; })[0] || RECORD_CATALOG[0];
+        if (hint) hint.textContent = audDone ? '今日试听已完成' : '今日推荐 · ' + todayBand.name;
+        if (text) text.textContent = '黑胶、CD 与独立厂牌堆到天花板；先輩在唱片架间慢慢翻找，偶尔回头看你一眼。今日推荐 LP：' + todayRec.name + '（' + todayRec.genre + ' · ' + (todayRec.tracks || []).join(' / ') + '）。' + (audDone ? '今日试听印记已收集。' : '每日首次试听免费，可积累该乐队粉丝度与巡礼印章。') + '图鉴套装（同乐队 LP + 古着）：已集齐 ' + setsOwned.length + '/4。';
+        mk('record_listen', null, audDone ? '今日试听已完成' : '今日试听（免费）', audDone, audDone ? '' : 'y');
         RECORD_CATALOG.forEach(function (r) {
           var owned = !!mc.records[r.id];
           mk('buy_record', r.id, (owned ? '已收藏 · ' : '') + r.name + (owned ? '' : '（' + r.price + ' 円）'), owned, owned ? '' : 'y');
         });
       } else if (type === 'vintage') {
+        renderPhase([], 0, false);
+        card.setAttribute('data-phase', 'store');
         if (title) title.textContent = '下北沢古着屋 · Vintage';
-        if (hint) hint.textContent = '乐队 T 恤与古着';
-        if (text) text.textContent = '旧乐队 T 恤、牛仔与军装外套挤满衣架，先輩挑了几件在身前比了比。图鉴套装（同乐队 LP + 古着）：已集齐 ' + setsOwned.length + '/4。';
+        var tryDone = !!(mc.vintageTryOn && mc.vintageTryOn.date === today());
+        var todayV = VINTAGE_CATALOG[wxHash32(today() + '|vintage') % VINTAGE_CATALOG.length];
+        if (hint) hint.textContent = tryDone ? '今日试搭已完成' : '今日试搭 · ' + todayV.name;
+        if (text) text.textContent = '旧乐队 T 恤、牛仔与军装外套挤满衣架，先輩挑了几件在身前比了比。今日试搭：' + todayV.name + '（' + (todayV.era || '古着') + '）。' + (tryDone ? '今日试搭印记已收集。' : '每日首次试搭免费，可增加好感、心情、性欲与占有欲。') + '图鉴套装（同乐队 LP + 古着）：已集齐 ' + setsOwned.length + '/4。';
+        mk('vintage_try', null, tryDone ? '今日试搭已完成' : '今日试搭（免费）', tryDone, tryDone ? '' : 'y');
         VINTAGE_CATALOG.forEach(function (v) {
           var owned2 = !!mc.vintage[v.id];
           mk('buy_vintage', v.id, (owned2 ? '已收藏 · ' : '') + v.name + (owned2 ? '' : '（' + v.price + ' 円）'), owned2, owned2 ? '' : 'y');
         });
       } else if (type === 'theater') {
         if (title) title.textContent = '下北沢小劇場 · Theater';
-        if (hint) hint.textContent = '演出与后台';
-        if (text) text.textContent = '木质舞台、红丝绒座椅与小剧场特有的热度。已看 ' + (mc.theaterShows || 0) + ' 场；雨天的室内舞台尤其合适。';
-        mk('theater_show', null, '看小剧场演出', false, 'y');
-        mk('theater_backstage', null, '后台探班', false, '');
+        var run = stats.theaterRun;
+        var activeRun = run && run.active;
+        var finishedRun = run && !run.active && run.finished;
+        if (activeRun) {
+          var playA = theaterPlayById(run.playId) || THEATER_PLAYS[0];
+          card.style.setProperty('--band-accent', playA.accent);
+          card.setAttribute('data-phase', 'act-' + run.act);
+          renderPhase(THEATER_STEPS, run.act, false);
+          if (hint) hint.textContent = '上演中 · 《' + playA.name + '》第 ' + (run.act + 1) + '/' + playA.acts.length + ' 幕';
+          var actA = playA.acts[Math.min(run.act, playA.acts.length - 1)];
+          if (text) text.textContent = '正在上演《' + playA.name + '》（' + playA.genre + '）· 第 ' + (run.act + 1) + '/' + playA.acts.length + ' 幕「' + actA.title + '」· 票根 ' + run.ticketNo + ' · ' + playA.desc;
+          mk('theater_next', null, run.act + 1 >= playA.acts.length ? '谢幕 / 全场鼓掌' : '继续看下一幕', false, 'y');
+          mk('theater_backstage', null, '后台探班', false, '');
+        } else {
+          card.setAttribute('data-phase', finishedRun ? 'ended' : 'idle');
+          if (finishedRun) renderPhase(THEATER_STEPS, THEATER_STEPS.length, true); else renderPhase([], 0, false);
+          if (finishedRun) card.style.setProperty('--band-accent', run.accent || MUSIC_LOCATION_ACCENTS.theater);
+          if (hint) hint.textContent = finishedRun ? ('上一场 · 《' + run.playName + '》') : '剧目与后台';
+          if (text) text.textContent = '木质舞台、红丝绒座椅与小剧场特有的热度。已看 ' + (mc.theaterShows || 0) + ' 场 · 完成 ' + (mc.theaterFinished || 0) + ' 场；雨天的室内舞台尤其合适。可选三幕剧目，逐幕推进至谢幕。';
+          mk('theater_show', null, '看今日推荐剧目', false, 'y');
+          THEATER_PLAYS.forEach(function (p) { mk('theater_start', p.id, '剧目：' + p.name + '（' + p.genre + '）', false, ''); });
+          mk('theater_backstage', null, '后台探班', false, '');
+        }
       }
     } catch (e) {}
   }
   var LOCATION_SCENE_MAP = {
     forest: { galleryId: 'forest' }, mountain: { galleryId: 'mountain' }, beach: { galleryId: 'beach' },
-    livehouse: { galleryId: 'livehouse' }, onsen: { galleryId: 'yukata' }, theater: { galleryId: 'theater_venue' }
+    livehouse: { galleryId: 'livehouse' }, onsen: { galleryId: 'yukata' }, record: { galleryId: 'record' },
+    vintage: { galleryId: 'vintage' }, theater: { galleryId: 'theater_stage' }
   };
   function currentLocationScene() {
     var cur = mapCurrent(); if (!cur) return null;
@@ -12158,6 +12463,10 @@
       else if (act === 'buy_signed') buySignedRecord();
       else if (act === 'buy_record') buyMusicItem('record', id);
       else if (act === 'buy_vintage') buyMusicItem('vintage', id);
+      else if (act === 'record_listen') recordDailyListen();
+      else if (act === 'vintage_try') vintageDailyTry();
+      else if (act === 'theater_start') startTheaterShow(id);
+      else if (act === 'theater_next') advanceTheaterRun();
       else if (act === 'theater_show') doLocationAction('theater_show');
       else if (act === 'theater_backstage') doLocationAction('theater_backstage');
       try { renderMusicSceneCard(); } catch (e) {}
@@ -12243,7 +12552,7 @@
     setInterval(function () { var dd = null; try { dd = refreshDaily(false); } catch (e) {} if (dd && dd.changed) { try { renderGiftCard(); refreshStats(); } catch (e) {} } }, 60000);
     setTimeout(checkSchedules, 2500);
     buildBuiltin();
-    addLog('APP', '810 IKSG 3.18.0 初始化完成 · 约会场景缩略图 / 回忆相册缩略图 / Livehouse 乐队舞台色与状态提示就绪');
+    addLog('APP', '810 IKSG 3.19.0 初始化完成 · 音乐街三店场景卡与每日互动 / 小剧场三幕剧目 / Livehouse 四阶段舞台就绪');
 
     if (settings.notify && Bridge && Bridge.notifyLine) {
       setTimeout(function () {
