@@ -734,3 +734,9 @@ body.sex-theme .music-scene-card{background:linear-gradient(180deg,rgba(255,92,1
 .map-scene-strip{border:1px solid rgba(255,212,0,.30);background:linear-gradient(180deg,rgba(255,212,0,.05),rgba(0,0,0,.10));color:var(--ink)}
 .map-scene-strip .card-title h3{color:var(--y)}
 body.sex-theme .map-scene-strip{border-color:rgba(255,92,150,.38)}
+
+/* ---------- 3.16.1 gallery viewer keeps bottom tabbar visible ---------- */
+body.gv-open .tabbar{z-index:70}
+body.gv-open #galleryViewer{padding-bottom:calc(54px + env(safe-area-inset-bottom,0px));box-sizing:border-box}
+body.gv-open #galleryViewer .gv-actions{padding-bottom:8px;flex-wrap:wrap}
+body.gv-open #galleryViewer .gv-actions .btn{min-width:78px}

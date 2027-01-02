@@ -20,7 +20,7 @@ async function make(seed){
     window.__asyncStart=0; window.__syncStart=0; window.__asyncArgs=null;
     function persist(){ try{ localStorage.setItem('__map', JSON.stringify(window.__map)); localStorage.setItem('__bin', JSON.stringify(window.__bin)); }catch(e){} }
     const todayS=(()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();})();
-    localStorage.setItem('yjsp.onboard.v1','done'); localStorage.setItem('yjsp.app.version', seed.appVersion||'3.16.0');
+    localStorage.setItem('yjsp.onboard.v1','done'); localStorage.setItem('yjsp.app.version', seed.appVersion||'3.16.1');
     var st=Object.assign({}, seed.stats||{}); st.day=todayS; st.dailyDay=todayS; st.stateAt=Date.now(); st.activityUntil=Date.now()+1800000; st.autoNextAt=Date.now()+3600000; st.activitySetAt=0;
     if(st.senpaiLocId===undefined) st.senpaiLocId='home';
     if(!st.outfitFxAt) st.outfitFxAt={};
@@ -87,6 +87,11 @@ const getStats=(page)=>page.evaluate(()=>JSON.parse(localStorage.getItem('yjsp.s
   await page.locator('#btnMapSceneView').click(); await page.waitForTimeout(180);
   const gv=await page.evaluate(()=>({disp:getComputedStyle(document.querySelector('#galleryViewer')).display,txt:document.querySelector('#galleryViewer').textContent.slice(0,120)}));
   check('open gallery big image button opens viewer on current scene', gv.disp!=='none' && (gv.txt.indexOf('森林的午后')>=0 || gv.txt.indexOf('森林')>=0), {disp:gv.disp,txt:gv.txt.slice(0,50)});
+  const bar=await page.evaluate(()=>{ const tb=document.querySelector('#tabbar'); const r=tb.getBoundingClientRect(); const el=document.elementFromPoint(Math.round(r.left+r.width/2), Math.round(r.top+r.height/2)); const btn=document.querySelector('#gvCloseBottom'); const br=btn?btn.getBoundingClientRect():null; return {gvOpen:document.body.classList.contains('gv-open'), z:getComputedStyle(tb).zIndex, topEl:!!(el&&el.closest&&el.closest('#tabbar')), closeBtn:!!btn&&br.width>0&&br.height>0}; });
+  check('gallery viewer keeps bottom tabbar visible on top & provides bottom close button', bar.gvOpen && bar.topEl && bar.closeBtn && Number(bar.z)>=70, bar);
+  await page.click('#gvCloseBottom'); await page.waitForTimeout(160);
+  const closed=await page.evaluate(()=>({disp:getComputedStyle(document.querySelector('#galleryViewer')).display, body:document.body.classList.contains('gv-open')}));
+  check('bottom close button hides viewer & restores body state', closed.disp==='none' && closed.body===false, closed);
   check('U1a no page errors', errors.length===0, errors.slice(0,2)); await page.context().close();
 }
 {

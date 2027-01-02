@@ -7504,6 +7504,7 @@
     if (!v) return;
     v.classList.add('show');
     v.setAttribute('aria-hidden', 'false');
+    try { document.body.classList.add('gv-open'); } catch (e) {}
     var img = $('#gvImage');
     var fb = $('#gvFallback');
     if (img) {
@@ -7523,6 +7524,7 @@
   function closeGalleryViewer() {
     var v = $('#galleryViewer');
     if (v) { v.classList.remove('show'); v.setAttribute('aria-hidden', 'true'); }
+    try { document.body.classList.remove('gv-open'); } catch (e) {}
     galleryViewerOpen = false;
   }
   function bindGallery() {
@@ -7534,6 +7536,7 @@
       });
     });
     var close = $('#gvClose'); if (close) close.addEventListener('click', closeGalleryViewer);
+    var closeBottom = $('#gvCloseBottom'); if (closeBottom) closeBottom.addEventListener('click', closeGalleryViewer);
     var prev = $('#gvPrev'); if (prev) prev.addEventListener('click', function () { openGalleryViewer(galleryKind, galleryIndex - 1); });
     var next = $('#gvNext'); if (next) next.addEventListener('click', function () { openGalleryViewer(galleryKind, galleryIndex + 1); });
     var setBtn = $('#gvAvatarBtn');
@@ -9174,7 +9177,7 @@
     try { if (Bridge && typeof Bridge.systemInfo === 'function') info = JSON.parse(Bridge.systemInfo() || '{}'); } catch (e) {}
     var rows = [];
     rows.push('== 810 IKSG · Volcano 监督快照 ==');
-    rows.push('version 3.16.0 · pid ' + (info.pid != null ? info.pid : '?') + ' · uptime ' + fmtDur(info.uptimeMs));
+    rows.push('version 3.16.1 · pid ' + (info.pid != null ? info.pid : '?') + ' · uptime ' + fmtDur(info.uptimeMs));
     rows.push('页面 ' + currentTab + ' / ' + toolsMode + ' · ' + (document.hidden ? '后台' : '前台'));
     rows.push('内存 PSS ' + (info.pssKb ? (Math.round(info.pssKb / 102.4) / 10) + ' MB' : '—') + ' · 系统可用 ' + (info.memAvail ? fmtBytes(info.memAvail) + ' / ' + fmtBytes(info.memTotal) : '—'));
     rows.push('线程 ' + (info.threadCount != null ? info.threadCount : '?') + ' · CPU ' + (info.cpus || '?') + ' 核');
@@ -10399,7 +10402,7 @@
   /* ============================================================
    *  First-boot local compile (non-skippable onboarding)
    * ============================================================ */
-  var APP_VERSION = '3.16.0';
+  var APP_VERSION = '3.16.1';
   var ONBOARD_KEY = 'yjsp.onboard.v1';
   var COMPILE_PENDING_KEY = 'yjsp.compile.pending';
   var ADULT_PACK = null;
@@ -12173,7 +12176,7 @@
     setInterval(function () { var dd = null; try { dd = refreshDaily(false); } catch (e) {} if (dd && dd.changed) { try { renderGiftCard(); refreshStats(); } catch (e) {} } }, 60000);
     setTimeout(checkSchedules, 2500);
     buildBuiltin();
-    addLog('APP', '810 IKSG 3.16.0 初始化完成 · 地点场景图联动 / 合影缩略图 / 小剧场外观卡就绪');
+    addLog('APP', '810 IKSG 3.16.1 初始化完成 · 画廊查看器保留底部功能栏与底部关闭返回按钮');
 
     if (settings.notify && Bridge && Bridge.notifyLine) {
       setTimeout(function () {
