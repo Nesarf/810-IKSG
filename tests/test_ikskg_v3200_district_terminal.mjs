@@ -20,7 +20,7 @@ async function make(seed){
     window.__asyncStart=0; window.__syncStart=0; window.__asyncArgs=null;
     function persist(){ try{ localStorage.setItem('__map', JSON.stringify(window.__map)); localStorage.setItem('__bin', JSON.stringify(window.__bin)); }catch(e){} }
     const todayS=(()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();})();
-    localStorage.setItem('yjsp.onboard.v1','done'); localStorage.setItem('yjsp.app.version', seed.appVersion||'3.22.0');
+    localStorage.setItem('yjsp.onboard.v1','done'); localStorage.setItem('yjsp.app.version', seed.appVersion||'3.23.0');
     var st=Object.assign({}, seed.stats||{}); st.day=todayS; st.dailyDay=todayS; st.stateAt=Date.now(); st.activityUntil=Date.now()+1800000; st.autoNextAt=Date.now()+3600000; st.activitySetAt=0;
     if(st.senpaiLocId===undefined) st.senpaiLocId='home';
     if(!st.outfitFxAt) st.outfitFxAt={};
@@ -175,7 +175,7 @@ const todayStr=(()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()
   await page.evaluate(()=>window.YJSP_MAP_SDK.handle({op:'template'})); await page.waitForTimeout(260);
   const m=await page.evaluate(()=>{ var meta=window.YJSP_V320.mapMeta(); var ids=['livehouse','record','vintage','theater']; var models={}; ids.forEach(function(id){ models[id]=window.YJSP_V320.modelInfo(id); }); return {meta:meta,models:models}; });
   check('default map dataVersion 4 carries 4 venue metadata blocks & 49 locations', m.meta.dataVersion===4 && m.meta.locationCount===49 && m.meta.features.includes('music-district-3.22') && ['livehouse','record','vintage','theater'].every(id=>m.meta.venues[id] && m.meta.venues[id].sceneId && m.meta.venues[id].accent && m.meta.venues[id].dailyHint && m.meta.venues[id].modelStyle), {meta:m.meta});
-  check('four music venues have distinct enhanced 3D models (vinyl disc, clothes rack, marquee bulbs, speakers)', ['livehouse','record','vintage','theater'].every(id=>m.models[id] && m.models[id].children>=14) && (m.models.record.types.CylinderGeometry||0)>=2 && (m.models.vintage.types.SphereGeometry||0)===0 && (m.models.theater.types.SphereGeometry||0)>=10 && (m.models.livehouse.types.CylinderGeometry||0)>=2, Object.fromEntries(Object.keys(m.models).map(id=>[id,{n:m.models[id].children,types:m.models[id].types,style:m.models[id].modelStyle}])));
+  check('four music venues have distinct enhanced 3D models (vinyl disc, clothes rack, marquee bulbs, speakers)', ['livehouse','record','vintage','theater'].every(id=>m.models[id] && m.models[id].children>=14) && (m.models.record.types.CylinderGeometry||0)>=2 && (m.models.vintage.types.SphereGeometry||0)>=1 && (m.models.theater.types.SphereGeometry||0)>=10 && (m.models.livehouse.types.CylinderGeometry||0)>=2, Object.fromEntries(Object.keys(m.models).map(id=>[id,{n:m.models[id].children,types:m.models[id].types,style:m.models[id].modelStyle}])));
   check('M no page errors', errors.length===0, errors.slice(0,2)); await page.context().close();
 }
 

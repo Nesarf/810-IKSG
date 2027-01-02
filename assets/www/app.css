@@ -831,3 +831,7 @@ body.sex-theme .term-out .ansi-cyan{color:#8ff2ff}
 .map-upgrade-note{margin:8px 0;padding:8px 10px;border:1px solid rgba(255,212,0,.48);border-radius:12px;background:linear-gradient(180deg,rgba(255,212,0,.10),rgba(255,212,0,.03));color:var(--ink)}
 .map-upgrade-note .eng-meta{color:#f4f0e4;margin-bottom:2px}
 body.sex-theme .map-upgrade-note{border-color:rgba(255,92,150,.48);background:linear-gradient(180deg,rgba(255,92,150,.10),rgba(255,92,150,.03))}
+
+/* ---------- 3.23.0 map district line & exploration ---------- */
+.map-district-line{margin:6px 0;padding:7px 9px;border-left:3px solid var(--y);border-radius:8px;background:rgba(255,212,0,.07);color:#f4f0e4;line-height:1.6}
+body.sex-theme .map-district-line{border-left-color:#ff9cc4;background:rgba(255,92,150,.09);color:#f4e7ee}

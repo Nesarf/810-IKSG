@@ -1788,6 +1788,18 @@
     },
     isOldLayout: isOldDefaultMapLayout, upgradeLayout: upgradeDefaultMapLayout
   };
+  window.YJSP_V323 = {
+    districts: function () { return JSON.parse(JSON.stringify(MAP_DISTRICTS)); },
+    locations: function () {
+      var w = defaultMapWorld();
+      return w.locations.map(function (l) { var d = mapDistrictOf(l); return { id: l.id, name: l.name, subName: d.subName || l.subName || '', displayName: l.name + (d.subName ? '「' + d.subName + '」' : ''), district: l.district, districtName: d.name, districtColor: d.color, districtDesc: d.desc }; });
+    },
+    exploration: function () { var ex = ensureMapExplored(); return { total: mapExploredTotal(), count: mapExploredCount(), visited: Object.keys(ex), current: localMap ? localMap.current : '', currentDistrict: localMap ? mapDistrictOf(mapCurrent()).name : '' }; },
+    nextUnexplored: function () { var l = mapNextUnexplored(); return l ? { id: l.id, name: l.name, district: mapDistrictOf(l).name } : null; },
+    exploreNext: exploreNextLocation,
+    nearby: function () { var cur = mapCurrent(); if (!cur) return []; return mapAdjacentIds(cur.id).map(function (id) { var l = mapLocById(id); return l ? { id: l.id, name: l.name, district: mapDistrictOf(l).name, distanceM: mapDistanceMeters(cur, l) } : null; }).filter(Boolean).sort(function (a, b) { return a.distanceM - b.distanceM; }); },
+    modelChildren: function (id) { var l = (localMap && mapLocById(id)) || defaultMapWorld().locations.filter(function (x) { return x.id === id; })[0]; if (!l) return 0; var g = map3dModel(l); return g.children.length; }
+  };
   window.YJSP_V321 = {
     scenes: function () { return JSON.parse(JSON.stringify(LOCATION_SCENE_MAP)); },
     sceneCount: function () { return GALLERY_DATA.event.length; },
@@ -2031,6 +2043,71 @@
     onsen_2: [-0.1, -4.9, -5], beach: [5.5, -4.4, 4], forest: [-1.7, -5.7, 0], mountain: [-5.5, -5.6, 0],
     livehouse: [2.7, -1.5, 5], record: [3.9, -0.6, -6], vintage: [4.7, -2.2, 8], theater: [2.4, -3.0, -4], street_7: [4.7, -3.5, -9]
   };
+  var MAP_DISTRICTS = {
+    residential: { id: 'residential', name: '住宅区', short: '住宅区', color: '#d9b477', desc: '野獃邸、公寓、学校与社区花园，安静的生活街区。' },
+    station: { id: 'station', name: '站前商业区', short: '站前', color: '#5fe8ff', desc: '下北沢駅、站前广场、街机厅与巴士站，人声与霓虹交汇。' },
+    shopping: { id: 'shopping', name: '本通り商店街', short: '商店街', color: '#ffb347', desc: '红茶馆、杂货铺、旧书店与拉面屋，灯笼下的小店连成一片。' },
+    music: { id: 'music', name: '音乐街', short: '音乐街', color: '#b48cff', desc: 'Livehouse、唱片行、古着屋与小剧场，下北泽的声音都从这里出发。' },
+    riverside: { id: 'riverside', name: '河岸绿地', short: '河岸', color: '#8ff0a0', desc: '河堤步道、河畔公园、街角公园与稻荷小祠，傍晚适合散步。' },
+    nature: { id: 'nature', name: '茶沢山麓', short: '山麓', color: '#ff8c69', desc: '茶沢山、下北沢の森、温泉、神社与海滩，城市边缘的自然风景。' }
+  };
+  var MAP_LOCATION_ENRICH = {
+    home: { district: 'residential', subName: '野獃邸本馆 · 服务器与 3D 打印房' },
+    cafe: { district: 'shopping', subName: '琥珀红茶馆 · 窗边座位' },
+    street: { district: 'shopping', subName: '下北沢街角 · 晚风小吃香' },
+    arcade: { district: 'station', subName: '霓虹音游机台与抓娃娃机' },
+    park: { district: 'riverside', subName: '喷泉广场与夜间长椅' },
+    restroom: { district: 'riverside', subName: '公园公厕 · 隔音单间' },
+    onsen: { district: 'nature', subName: '白雾木屋 · 包场汤池' },
+    garden: { district: 'residential', subName: '四季花坛与社区长椅' },
+    shop: { district: 'shopping', subName: '旧书、唱片与小玩意儿' },
+    street_1: { district: 'shopping', subName: '本通り · 灯笼商店街' },
+    lovehotel: { district: 'station', subName: '私密休息室 · 夜间霓虹' },
+    arcade_2: { district: 'station', subName: '音游机台专门店' },
+    alley: { district: 'station', subName: '后巷 · 旧木箱与壁灯' },
+    shrine: { district: 'nature', subName: '下北沢神社 · 鸟居与绘马架' },
+    station: { district: 'station', subName: '下北沢駅 · 小田急线站口' },
+    street_2: { district: 'station', subName: '站前广场 · 巴士候车处' },
+    ramen: { district: 'shopping', subName: '深夜豚骨拉面屋' },
+    street_3: { district: 'riverside', subName: '铃兰通 · 牵手散步小路' },
+    cafe_2: { district: 'shopping', subName: '街角手冲咖啡角落' },
+    bookstore: { district: 'shopping', subName: '旧书店 · 纸香与旧书堆' },
+    river: { district: 'riverside', subName: '河堤步道 · 傍晚河风' },
+    gym: { district: 'residential', subName: '健身馆 · 器械与训练区' },
+    street_4: { district: 'shopping', subName: '南口商店街 · 小本生意' },
+    park_2: { district: 'riverside', subName: '河畔公园 · 草地与长椅' },
+    school: { district: 'residential', subName: '下北沢高校 · 放学后的校园' },
+    shop_2: { district: 'shopping', subName: '音像店 · CD 与黑胶' },
+    street_5: { district: 'station', subName: '东口斑马线 · 车流不多' },
+    station_2: { district: 'station', subName: '东口巴士站 · 通往各处' },
+    apartment: { district: 'residential', subName: '野獃公寓 · 留宿小窝' },
+    vending: { district: 'residential', subName: '夜里亮灯的自动贩卖机' },
+    street_6: { district: 'residential', subName: '樱并木 · 春日花道' },
+    ramen_2: { district: 'shopping', subName: '味噌拉面本铺' },
+    library: { district: 'residential', subName: '社区图书馆 · 安静阅览室' },
+    park_3: { district: 'residential', subName: '小公园 · 秋千与长椅' },
+    shrine_2: { district: 'riverside', subName: '稻荷小祠 · 巷子深处' },
+    home_2: { district: 'residential', subName: '野獃别馆 · 带庭院的别院' },
+    garden_2: { district: 'residential', subName: '屋顶花园 · 城市小绿洲' },
+    street_7: { district: 'nature', subName: '夕焼け坂 · 看夕阳的坡道' },
+    shop_3: { district: 'shopping', subName: '3D 打印小店 · 定制小物' },
+    arcade_3: { district: 'station', subName: '复古游戏厅 · 老式街机' },
+    restroom_2: { district: 'station', subName: '车站公厕 · 隔音单间' },
+    onsen_2: { district: 'nature', subName: '露天温泉 · 星空汤池' },
+    beach: { district: 'nature', subName: '海风沙滩 · 浪花与遮阳伞' },
+    forest: { district: 'nature', subName: '下北沢の森 · 木漏れ日小径' },
+    mountain: { district: 'nature', subName: '茶沢山 · 俯瞰街区与海岸' },
+    livehouse: { district: 'music', subName: '下北沢ライブハウス · 地下舞台' },
+    record: { district: 'music', subName: '下北沢レコード · 黑胶与试听机' },
+    vintage: { district: 'music', subName: '下北沢古着屋 · 旧衣与衣架' },
+    theater: { district: 'music', subName: '下北沢小劇場 · 红绒三幕舞台' }
+  };
+  function mapDistrictOf(loc) {
+    var id = typeof loc === 'string' ? loc : (loc && loc.id);
+    var en = MAP_LOCATION_ENRICH[id] || (loc && loc.district ? { district: loc.district, subName: loc.subName || '' } : null);
+    var d = en && MAP_DISTRICTS[en.district] ? MAP_DISTRICTS[en.district] : null;
+    return { id: d ? d.id : '', name: d ? d.name : '未分区', short: d ? d.short : '未分区', color: d ? d.color : '#b9b4a7', desc: d ? d.desc : '', subName: en ? (en.subName || '') : '' };
+  }
   function defaultMapWorld() {
     var W = 7, H = 6;
     // [id, name, type, desc]
@@ -2042,39 +2119,39 @@
       ['park', '街角公园', 'park', '夜里几乎没人的户外绿地，长椅与路灯都在。'],
       ['restroom', '公园公厕・隔音单间', 'restroom', '有隔音单间的公共厕所。'],
       ['onsen', '温泉旅馆', 'onsen', '可包场的温泉，白雾与木屋。'],
-      ['garden', '社区花园', 'park', '种着四季花草的小花园。'],
-      ['shop', '杂货铺', 'shop', '卖旧书、唱片与小玩意儿的杂货铺。'],
+      ['garden', '社区花园「花時計」', 'park', '种着四季花草的小花园。'],
+      ['shop', '杂货铺「小倉」', 'shop', '卖旧书、唱片与小玩意儿的杂货铺。'],
       ['street_1', '本通り商店街', 'street', '商店街的主干道，两侧挂着灯笼。'],
       ['lovehotel', 'Love Hotel', 'lovehotel', '可进入的私密室内。'],
-      ['arcade_2', '音游专门店', 'arcade', '以音游机台为主的小店。'],
+      ['arcade_2', '音游专门店「RHYTHM」', 'arcade', '以音游机台为主的小店。'],
       ['alley', '后巷', 'alley', '安静无人的后巷，堆着旧木箱。'],
       ['shrine', '下北沢神社', 'shrine', '小神社，鸟居与绘马架。'],
       ['station', '下北沢駅', 'station', '电车与小田急线经过的车站。'],
       ['street_2', '站前广场', 'street', '车站前的广场与巴士站。'],
       ['ramen', '拉面屋', 'ramen', '深夜也营业的拉面屋。'],
       ['street_3', '铃兰通', 'street', '安静的小街，适合牵手散步。'],
-      ['cafe_2', '咖啡角落', 'cafe', '街角的小咖啡店。'],
-      ['bookstore', '旧书店', 'bookstore', '堆满旧书的书店，空气里有纸香。'],
+      ['cafe_2', '咖啡角落「月灯」', 'cafe', '街角的小咖啡店。'],
+      ['bookstore', '旧书店「紙月」', 'bookstore', '堆满旧书的书店，空气里有纸香。'],
       ['river', '河堤步道', 'river', '沿着小河的散步道，傍晚风很舒服。'],
-      ['gym', '健身馆', 'gym', '先輩偶尔来锻炼的健身馆。'],
+      ['gym', '健身馆「IRON」', 'gym', '先輩偶尔来锻炼的健身馆。'],
       ['street_4', '南口商店街', 'street', '南口的小商店街。'],
       ['park_2', '河畔公园', 'park', '河边的公园，草地很软。'],
       ['school', '下北沢高校', 'school', '两人的学校，放学后很安静。'],
-      ['shop_2', '音像店', 'shop', '卖 CD 与黑胶的音像店。'],
+      ['shop_2', '音像店「レコードの灯」', 'shop', '卖 CD 与黑胶的音像店。'],
       ['street_5', '东口斑马线', 'street', '车流不多的路口。'],
       ['station_2', '东口巴士站', 'station', '通往各处的巴士站。'],
       ['apartment', '野獃公寓', 'apartment', '先輩名下的小公寓，偶尔用来留宿。'],
       ['vending', '自动贩卖机角落', 'vending', '夜里亮着灯的自动贩卖机。'],
       ['street_6', '樱并木', 'street', '两侧种着樱树的小路。'],
       ['ramen_2', '味噌拉面本铺', 'ramen', '味噌拉面很出名。'],
-      ['library', '社区图书馆', 'bookstore', '安静明亮的图书馆。'],
-      ['park_3', '小公园', 'park', '只有秋千和长椅的小公园。'],
+      ['library', '社区图书馆「静寂」', 'bookstore', '安静明亮的图书馆。'],
+      ['park_3', '小公园「どんぐり」', 'park', '只有秋千和长椅的小公园。'],
       ['shrine_2', '稻荷小祠', 'shrine', '藏在巷子深处的小祠。'],
       ['home_2', '野獃别馆', 'home', '先輩的另一处住所，带庭院。'],
       ['garden_2', '屋顶花园', 'park', '屋顶上的小花园。'],
       ['street_7', '夕焼け坂', 'street', '看夕阳很美的坡道。'],
-      ['shop_3', '3D 打印小店', 'shop', '能定制小物件的 3D 打印店。'],
-      ['arcade_3', '复古游戏厅', 'arcade', '摆满老式街机的游戏厅。'],
+      ['shop_3', '3D 打印小店「LAYER」', 'shop', '能定制小物件的 3D 打印店。'],
+      ['arcade_3', '复古游戏厅「8BIT」', 'arcade', '摆满老式街机的游戏厅。'],
       ['restroom_2', '车站公厕', 'restroom', '车站旁的公厕，也有隔音单间。'],
       ['onsen_2', '露天温泉', 'onsen', '能看见星星的露天温泉。'],
       ['beach', '海滩', 'beach', '能看见海的沙滩，夏天适合穿比基尼；海风、浪花与冰镇汽水都在这里。'],
@@ -2091,9 +2168,11 @@
       var def = MAP_TYPE_DEFAULTS[type] || MAP_TYPE_DEFAULTS.shop;
       var col = idx % W, r = Math.floor(idx / W);
       var lp = DEFAULT_MAP_LAYOUT[id] || [col * 1.3, r * 1.3, 0];
+      var en = MAP_LOCATION_ENRICH[id] || {};
       var loc = {
         id: id, name: name, type: type, privacy: def.privacy, indoor: def.indoor, crowd: def.crowd,
         secluded: !!def.secluded, quiet: !!def.quiet, enterable: true,
+        district: en.district || 'shopping', subName: en.subName || '',
         x: Math.round((lp[0] + 6) * 100) / 100, y: Math.round((lp[1] + 6) * 100) / 100,
         w: def.w, d: def.d, h: def.h, rot: Number(lp[2]) || 0, desc: desc
       };
@@ -2321,6 +2400,87 @@
     var pref = list.filter(function (l) { return l.type === 'restroom' || l.quiet; })[0] || list[0];
     return pref || { id: null, name: '附近的公厕隔音单间' };
   }
+  function ensureMapExplored() {
+    if (!stats.mapExplored || typeof stats.mapExplored !== 'object') stats.mapExplored = {};
+    return stats.mapExplored;
+  }
+  function mapAllKnownLocations() {
+    var out = [], seen = {};
+    if (localMap && Array.isArray(localMap.locations)) localMap.locations.forEach(function (l) { if (l && l.id && !seen[l.id]) { seen[l.id] = true; out.push(l); } });
+    if (mapStore.chunked && mapStore.manifest) {
+      Object.keys(mapStore.manifest.chunks || {}).forEach(function (cid) {
+        var ch = mapPeekChunk(cid);
+        ((ch && ch.locations) || []).forEach(function (l) { if (l && l.id && !seen[l.id]) { seen[l.id] = true; out.push(l); } });
+      });
+    }
+    return out;
+  }
+  function mapExploredTotal() {
+    return (mapStore.chunked && mapStore.manifest && Number(mapStore.manifest.totalLocations)) || mapAllKnownLocations().length || (localMap && localMap.locations ? localMap.locations.length : 0);
+  }
+  function mapExploredCount() {
+    var ex = ensureMapExplored(), known = {}, n = 0, all = mapAllKnownLocations();
+    all.forEach(function (l) { known[l.id] = true; });
+    Object.keys(ex).forEach(function (id) { if (!all.length || known[id]) n++; });
+    return Math.min(n, mapExploredTotal() || n);
+  }
+  function markMapVisited(locId) {
+    try {
+      if (!locId) return false;
+      var loc = mapLocById(locId) || ensureMapLocation(locId);
+      if (!loc) return false;
+      var ex = ensureMapExplored();
+      if (ex[loc.id]) return false;
+      var d = mapDistrictOf(loc);
+      ex[loc.id] = { at: Date.now(), name: loc.name, district: d.id, districtName: d.name, subName: d.subName || loc.subName || '' };
+      save(LS.stats, stats);
+      addLog('MAP', '发现新地点：' + loc.name + (d.subName ? '「' + d.subName + '」' : '') + ' · ' + d.name + '（已探索 ' + mapExploredCount() + '/' + mapExploredTotal() + '）');
+      try { renderMapDistrictLine(); } catch (e) {}
+      return true;
+    } catch (e) { return false; }
+  }
+  function mapDistanceMeters(a, b) {
+    if (!a || !b) return 0;
+    var dx = (Number(a.x) || 0) - (Number(b.x) || 0), dy = (Number(a.y) || 0) - (Number(b.y) || 0);
+    return Math.max(1, Math.round(Math.sqrt(dx * dx + dy * dy) * 8));
+  }
+  function renderMapDistrictLine() {
+    var el = $('#mapDistrictLine'); if (!el) return;
+    if (!localMap || !Array.isArray(localMap.locations)) { el.style.display = 'none'; return; }
+    el.style.display = 'block';
+    var cur = mapCurrent(), d = mapDistrictOf(cur), ex = ensureMapExplored();
+    var total = mapExploredTotal(), visited = mapExploredCount();
+    var adj = mapAdjacentIds(localMap.current).map(function (id) { return mapLocById(id); }).filter(Boolean);
+    adj.sort(function (a, b) { return mapDistanceMeters(cur, a) - mapDistanceMeters(cur, b); });
+    var near = adj.slice(0, 4).map(function (l) { return l.name + ' ' + mapDistanceMeters(cur, l) + 'm'; }).join(' / ');
+    el.textContent = '街区：' + d.name + ' · 当前：' + (cur ? cur.name + (d.subName ? '「' + d.subName + '」' : '') : '—') + ' · 已探索 ' + visited + '/' + total + ' · 相邻 ' + adj.length + ' 处' + (near ? ' · 最近：' + near : '');
+    var btn = $('#btnMapExploreNext');
+    if (btn) { btn.disabled = visited >= total && total > 0; btn.textContent = visited >= total && total > 0 ? '全地点已探索' : '探索未访问地点'; }
+  }
+  function mapNextUnexplored() {
+    if (!localMap) return null;
+    var cur = mapCurrent(); if (!cur) return null;
+    var ex = ensureMapExplored(), dist = mapDistanceMap(cur.id);
+    var all = mapAllKnownLocations().filter(function (l) { return l && l.id !== cur.id && !ex[l.id]; });
+    if (!all.length) return null;
+    all.sort(function (a, b) {
+      var da = dist[a.id] === undefined ? 999 : dist[a.id], db = dist[b.id] === undefined ? 999 : dist[b.id];
+      if (da !== db) return da - db;
+      return mapDistanceMeters(cur, a) - mapDistanceMeters(cur, b);
+    });
+    return all[0];
+  }
+  function exploreNextLocation() {
+    var nxt = mapNextUnexplored();
+    if (!nxt) { toast('所有地点都已经探索过了'); return { ok: false, error: 'all_explored' }; }
+    var loc = ensureMapLocation(nxt.id) || nxt;
+    var res = syncMapTo(loc.id, { source: '探索', label: '探索未访问地点', follow: true, holdMs: 40 * 60000, reasonLabel: '街区探索' });
+    if (res && res.ok) {
+      toast('探索新地点：' + loc.name + (loc.subName ? '「' + loc.subName + '」' : ''));
+      addLog('MAP', '街区探索：前往 ' + loc.name + '（' + mapDistrictOf(loc).name + '）');
+    }
+    return { ok: !!(res && res.ok), loc: loc, res: res };
+  }
   function mapMoveTo(id) {
     if (!localMap) { toast('本地地图尚未建设'); return; }
     if (id !== localMap.current && mapAdjacentIds(localMap.current).indexOf(id) < 0) { toast('那里不在相邻路径上'); return; }
@@ -2341,6 +2501,7 @@
     var dateHit = false;
     try { dateHit = onDateStopReached(id); } catch (e) {}
     try { maybeAutoOutfit('移动'); } catch (e) {}
+    try { markMapVisited(id); } catch (e) {}
     renderMapCard(); if (!dateHit) toast('当前地点：' + (cur ? cur.name : id));
   }
   function renderMapCard() {
@@ -2355,6 +2516,8 @@
       return;
     }
     var cur = mapCurrent(), places = nearbyPrivatePlaces(), adj = mapAdjacentIds(localMap.current);
+    try { markMapVisited(localMap.current); } catch (e) {}
+    try { renderMapDistrictLine(); } catch (e) {}
     var bytes = mapStore.chunked ? (Number(mapStore.manifest.totalBytes) || JSON.stringify(localMap).length) : JSON.stringify(localMap).length;
     function fmtBytes(n) { n = Number(n) || 0; if (n >= 1073741824) return (n / 1073741824).toFixed(2) + ' GB'; if (n >= 1048576) return (n / 1048576).toFixed(1) + ' MB'; if (n >= 1024) return Math.round(n / 1024) + ' KB'; return n + ' B'; }
     if (hint) {
@@ -2376,7 +2539,8 @@
         var b = document.createElement('button'); b.type = 'button';
         b.className = 'map-loc' + (loc.id === localMap.current ? ' current' : '');
         var tag = loc.indoor ? (loc.privacy === 'private' ? '私密室内' : loc.privacy === 'public' ? '公共室内' : '室内') : (loc.secluded ? '少人户外' : '户外');
-        b.textContent = loc.name + ' · ' + tag;
+        var dd = mapDistrictOf(loc), explored = !!ensureMapExplored()[loc.id];
+        b.textContent = loc.name + (dd.subName ? '「' + dd.subName + '」' : '') + ' · ' + tag + (explored ? ' · 已探索' : ' · 未探索');
         if (loc.id !== localMap.current && adj.indexOf(loc.id) < 0) b.classList.add('far');
         b.addEventListener('click', function () { mapMoveTo(loc.id); });
         list.appendChild(b);
@@ -3024,6 +3188,113 @@
         for (var oi2 = -1; oi2 <= 1; oi2 += 2) { map3dCyl(g, 0.09, 0.09, 1.6, 0x5f4a38, oi2 * 1.4, 0.8, 2.8, 8); map3dSphere(g, 0.2, 0xffcf7a, oi2 * 1.4, 1.7, 2.8, true); }
       }
     }
+    /* 3.23.0 per-location detail layer: refined props, signs, lamps, furniture & greenery */
+    var id = String(loc.id || ''), fz3 = (Number(loc.d) || 3) / 2 + 0.72;
+    if (id === 'home') {
+      map3dBox(g, 0.7, 0.35, 0.5, 0x8a4a35, -w * 0.28, 0.42, fz3); map3dCyl(g, 0.09, 0.09, 1.3, 0x7a6a5c, w * 0.38, 0.65, fz3); map3dSphere(g, 0.16, 0xffd27a, w * 0.38, 1.35, fz3, true);
+    } else if (id === 'home_2') {
+      map3dCyl(g, 0.85, 0.85, 0.12, 0x5f9fc4, -w * 0.25, 0.08, fz3 + 0.7, 20); map3dSphere(g, 0.3, 0x8fd3a8, w * 0.32, 0.35, fz3 + 0.5); map3dCyl(g, 0.07, 0.07, 1.2, 0x8a5a3a, w * 0.32, 0.6, fz3 + 0.5, 8); map3dBox(g, w * 0.75, 0.35, 0.12, 0x9a8a77, 0, 0.3, fz3 + 0.42);
+    } else if (id === 'apartment') {
+      [-1, 1].forEach(function (sx) { map3dBox(g, w * 0.28, 0.12, 0.4, 0x8a7a6a, sx * w * 0.28, h * 0.62, fz3 + 0.18); map3dBox(g, w * 0.28, 0.12, 0.4, 0x8a7a6a, sx * w * 0.28, h * 0.3, fz3 + 0.18); map3dCyl(g, 0.06, 0.06, 0.35, 0x6a5a4a, sx * w * 0.28, h * 0.68, fz3 + 0.36, 6); });
+      map3dBox(g, 0.9, 0.6, 0.9, 0x9a8a78, -w * 0.22, h + 0.55, -d * 0.2);
+    } else if (id === 'school') {
+      [-1, 1].forEach(function (sx) { map3dCyl(g, 0.18, 0.18, 2.0, 0x8a7a68, sx * w * 0.34, 1.0, fz3 + 0.4, 10); map3dBox(g, 0.5, 0.12, 0.12, 0x6a5a4a, sx * w * 0.34, 1.95, fz3 + 0.4); });
+      var clk = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.08, 18), map3dMat(0xfff4de)); clk.rotation.x = Math.PI / 2; clk.position.set(0, h * 0.78, d / 2 + 0.08); g.add(clk);
+      map3dCyl(g, 0.05, 0.05, 2.6, 0x8a7a6a, -w * 0.42, 1.3, -d * 0.35, 8); map3dBox(g, 0.8, 0.42, 0.05, 0xb44a4a, -w * 0.42 + 0.4, 2.25, -d * 0.35);
+      map3dBox(g, 2.2, 0.14, 0.5, 0xcfc0a8, 0, 0.12, fz3 + 0.2);
+    } else if (id === 'library') {
+      [-1, 1].forEach(function (sx) { map3dCyl(g, 0.16, 0.16, 2.2, 0xd8cbb8, sx * w * 0.28, 1.1, fz3 + 0.4, 10); map3dBox(g, 0.46, 0.12, 0.46, 0xd8cbb8, sx * w * 0.28, 2.25, fz3 + 0.4); });
+      map3dBox(g, w * 0.72, 0.12, 0.55, 0xcbbba6, 0, 0.12, fz3 + 0.55); map3dBox(g, w * 0.5, 0.12, 0.12, 0xdfd2bd, 0, h + 0.5, d / 2 + 0.1, true);
+    } else if (id === 'gym') {
+      [-1, 1].forEach(function (sx) { map3dCyl(g, 0.3, 0.3, 0.16, 0x3a3a42, sx * 0.22, 0.5, fz3 + 0.35, 12); map3dCyl(g, 0.3, 0.3, 0.16, 0x3a3a42, sx * 0.22, 0.5, fz3 - 0.3, 12); map3dBox(g, 0.16, 0.08, 0.65, 0xffd400, sx * 0.22, 0.5, fz3 + 0.03, true); });
+      map3dBox(g, w * 0.6, 0.2, 0.3, 0x4a4a55, 0, 0.12, fz3 + 0.1);
+    } else if (id === 'cafe' || id === 'cafe_2') {
+      map3dCyl(g, 0.42, 0.42, 0.08, 0xf0e2c8, -w * 0.34, 0.55, fz3 + 0.52, 16); map3dCyl(g, 0.05, 0.05, 0.9, 0x7a5a3a, -w * 0.34, 0.45, fz3 + 0.52, 8);
+      map3dBox(g, 0.42, 0.68, 0.08, 0x4a3a2a, w * 0.34, 0.48, fz3 + 0.32); map3dSphere(g, 0.1, 0xff8a7a, w * 0.26, 0.85, fz3 + 0.25);
+      map3dBox(g, w * 0.68, 0.3, 0.18, 0x8a5a3a, 0, 0.32, fz3 + 0.4);
+    } else if (id === 'bookstore') {
+      map3dBox(g, 0.72, 0.5, 0.52, 0x8a6a4a, -w * 0.3, 0.3, fz3 + 0.45); map3dBox(g, 0.68, 0.12, 0.48, 0xd9c49a, -w * 0.3, 0.61, fz3 + 0.45);
+      for (var bki = 0; bki < 4; bki++) map3dBox(g, 0.18, 0.28 + (bki % 2) * 0.1, 0.26, [0x9a4a4a, 0x4a6a8a, 0x6a8a4a, 0xc8a04a][bki], -w * 0.28 + bki * 0.24, 0.72, fz3 + 0.45);
+      map3dSphere(g, 0.14, 0xffd27a, w * 0.34, 1.25, fz3 + 0.3, true);
+    } else if (id === 'shop' || id === 'shop_2' || id === 'shop_3') {
+      map3dBox(g, w * 0.6, 0.16, 0.42, id === 'shop_3' ? 0x5fe8ff : 0xd9b36a, 0, 2.0, fz3 + 0.26);
+      if (id === 'shop_2') { [-0.3, 0, 0.3].forEach(function (x) { map3dCyl(g, 0.24, 0.24, 0.05, 0x141018, x, 0.75, fz3 + 0.38, 16); map3dCyl(g, 0.09, 0.09, 0.06, 0xffb347, x, 0.75, fz3 + 0.39, 12); }); }
+      else if (id === 'shop_3') { map3dBox(g, 0.55, 0.55, 0.5, 0x22222a, -w * 0.3, 0.48, fz3 + 0.42); map3dBox(g, 0.34, 0.24, 0.34, 0x5fe8ff, -w * 0.3, 0.78, fz3 + 0.42, true); map3dBox(g, 0.46, 0.4, 0.4, 0x9a7a5a, w * 0.32, 0.35, fz3 + 0.4); }
+      else { map3dBox(g, 0.52, 0.42, 0.45, 0x9a7a5a, -w * 0.32, 0.35, fz3 + 0.4); map3dBox(g, 0.4, 0.32, 0.4, 0x7a6a5a, w * 0.3, 0.3, fz3 + 0.36); }
+    } else if (id === 'ramen' || id === 'ramen_2') {
+      for (var nri = -1; nri <= 1; nri++) map3dBox(g, 0.38, 0.62, 0.04, 0x8f2733, nri * 0.46, 1.45, fz3 + 0.18);
+      map3dSphere(g, 0.19, 0xff5a4a, -w * 0.36, 1.55, fz3 + 0.26, true); map3dSphere(g, 0.19, 0xffd36e, w * 0.36, 1.55, fz3 + 0.26, true);
+      [0, 1, 2].forEach(function (i) { var st = new THREE.Mesh(new THREE.CylinderGeometry(0.22 - i * 0.04, 0.28 - i * 0.04, 0.055, 12), new THREE.MeshBasicMaterial({ color: 0xf4f0e4, transparent: true, opacity: 0.28 - i * 0.06 })); st.position.set(0, 1.0 + i * 0.18, fz3 + 0.2); g.add(st); });
+    } else if (id === 'arcade' || id === 'arcade_2' || id === 'arcade_3') {
+      map3dBox(g, 1.25, 0.08, 0.68, id === 'arcade_3' ? 0x4a3a6a : 0x24203a, 0, 0.12, fz3 + 0.62);
+      for (var ai2 = 0; ai2 < 4; ai2++) map3dBox(g, 0.24, 0.05, 0.24, [0x5fe8ff, 0xff4fa3, 0xffd400, 0xb48cff][(ai2 + (id === 'arcade_2' ? 1 : 0)) % 4], -0.42 + ai2 * 0.28, 0.18, fz3 + 0.62, true);
+      if (id === 'arcade_3') [-1, 1].forEach(function (sx) { map3dBox(g, 0.22, 1.4, 0.2, 0x24203a, sx * w * 0.3, 0.78, fz3 + 0.25); map3dBox(g, 0.19, 0.3, 0.05, 0x8ff2ff, sx * w * 0.3, 1.15, fz3 + 0.36, true); });
+    } else if (id === 'station' || id === 'station_2') {
+      var stclk = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.08, 16), map3dMat(0xfff4de)); stclk.rotation.x = Math.PI / 2; stclk.position.set(0, h * 0.72, d / 2 + 0.08); g.add(stclk);
+      map3dBox(g, w * 0.7, 0.12, 0.55, 0x5a6a7a, 0, 2.6, fz3 + 0.32); map3dBox(g, 0.16, 2.4, 0.16, 0x4a5a6a, -w * 0.32, 1.2, fz3 + 0.32);
+      if (id === 'station_2') { map3dCyl(g, 0.08, 0.08, 1.7, 0x8a7a6a, w * 0.36, 0.85, fz3 + 0.42, 8); map3dBox(g, 0.55, 0.4, 0.08, 0xffd400, w * 0.36, 1.55, fz3 + 0.42, true); map3dBox(g, 1.2, 0.12, 0.4, 0x9a8a78, 0, 0.42, fz3 + 0.62); }
+      else { map3dBox(g, w * 0.5, 0.72, 0.55, 0xd8d2c8, 0, 0.56, fz3 + 0.28); map3dBox(g, w * 0.42, 0.16, 0.36, 0x3c6e9a, 0, 1.02, fz3 + 0.28); }
+    } else if (id === 'shrine' || id === 'shrine_2') {
+      [-1, 1].forEach(function (sx) { map3dCyl(g, 0.1, 0.12, 1.5, 0xb33a2f, sx * 0.62, 0.75, fz3 + 0.62, 8); });
+      map3dBox(g, 1.7, 0.14, 0.16, 0xb33a2f, 0, 1.5, fz3 + 0.62); map3dBox(g, 1.35, 0.1, 0.12, 0xb33a2f, 0, 1.2, fz3 + 0.62);
+      map3dBox(g, 0.55, 0.3, 0.36, 0x6a4a32, 0, 0.34, fz3 + 0.28); map3dBox(g, 0.4, 0.08, 0.26, 0xffd36e, 0, 0.52, fz3 + 0.28, true);
+      if (id === 'shrine_2') [-1, 1].forEach(function (sx) { map3dSphere(g, 0.15, 0xe8e2d6, sx * 0.62, 0.85, fz3 + 0.38); });
+    } else if (id === 'river' || id === 'park_2') {
+      [-1, 1].forEach(function (sx) { map3dBox(g, 1.2, 0.12, 0.3, 0x8a6a4a, sx * 0.9, 0.36, fz3 + 0.42); map3dBox(g, 0.12, 0.55, 0.12, 0x6a4a32, sx * 0.9 - 0.45, 0.18, fz3 + 0.42); map3dBox(g, 0.12, 0.55, 0.12, 0x6a4a32, sx * 0.9 + 0.45, 0.18, fz3 + 0.42); });
+      for (var ri = 0; ri < 5; ri++) map3dCyl(g, 0.035, 0.04, 0.72 + (ri % 2) * 0.25, 0x6a8a4a, -1.2 + ri * 0.58, 0.42, fz3 + 0.72, 5);
+    } else if (id === 'park' || id === 'park_3' || id === 'garden' || id === 'garden_2') {
+      if (id === 'park') { map3dCyl(g, 0.75, 0.85, 0.28, 0xc9bca8, 0, 0.2, fz3 + 0.25, 18); map3dCyl(g, 0.58, 0.58, 0.06, 0x6fc4e0, 0, 0.36, fz3 + 0.25, 18); map3dCyl(g, 0.06, 0.06, 0.8, 0xc9bca8, 0, 0.65, fz3 + 0.25, 8); }
+      else if (id === 'park_3') { [-1, 1].forEach(function (sx) { map3dCyl(g, 0.05, 0.05, 1.35, 0x7a5a3a, sx * 0.55, 0.68, fz3 + 0.5, 6); }); map3dBox(g, 1.1, 0.08, 0.1, 0x7a5a3a, 0, 1.35, fz3 + 0.5); [-0.28, 0.28].forEach(function (x) { map3dBox(g, 0.04, 0.65, 0.04, 0x8a7a68, x, 0.95, fz3 + 0.5); map3dBox(g, 0.26, 0.06, 0.16, 0x6a5a4a, x, 0.62, fz3 + 0.5); }); }
+      else if (id === 'garden_2') { [-1, 1].forEach(function (sx) { map3dBox(g, w * 0.42, 0.32, 0.18, 0x9a7a5a, sx * w * 0.26, 0.3, fz3); [-0.5, 0, 0.5].forEach(function (x) { map3dSphere(g, 0.14, 0x72b87a, x, 0.55, fz3); }); }); }
+    } else if (id === 'street_1' || id === 'street_4' || id === 'street_6' || id === 'street_7') {
+      if (id === 'street_6') { [-1, 1].forEach(function (sx) { map3dCyl(g, 0.14, 0.18, 1.9, 0x6a4a32, sx * (w * 0.38), 0.95, fz3 + 0.45, 8); map3dSphere(g, 0.62, 0xf2a3bf, sx * (w * 0.38), 2.1, fz3 + 0.45); map3dSphere(g, 0.38, 0xf7c5d8, sx * (w * 0.38) + 0.3, 2.35, fz3 + 0.35); }); }
+      else if (id === 'street_7') { map3dBox(g, 0.9, 0.22, 0.12, 0xb33a2f, w * 0.28, 2.1, fz3 + 0.18, true); map3dCyl(g, 0.07, 0.07, 1.9, 0x6a4a32, w * 0.38, 0.95, fz3 + 0.18, 6); }
+      else { for (var li = -2; li <= 2; li++) map3dSphere(g, 0.13, 0xff5a4a, li * w * 0.18, 2.25, fz3 + 0.25, true); map3dBox(g, w * 0.86, 0.05, 0.02, 0x7a6a58, 0, 2.25, fz3 + 0.25); }
+    } else if (id === 'street_2' || id === 'street_3' || id === 'street_5') {
+      if (id === 'street_5') { [-1, 1].forEach(function (sx) { map3dCyl(g, 0.07, 0.07, 1.8, 0x4a4a50, sx * (w * 0.38), 0.9, fz3 + 0.3, 6); map3dBox(g, 0.26, 0.62, 0.16, 0x22222a, sx * (w * 0.38), 1.65, fz3 + 0.3); map3dSphere(g, 0.08, sx < 0 ? 0xff4a4a : 0x5fe8a0, sx * (w * 0.38), 1.82, fz3 + 0.38, true); }); }
+      else if (id === 'street_2') { map3dCyl(g, 0.07, 0.07, 1.6, 0x8a7a68, w * 0.32, 0.8, fz3 + 0.5, 8); map3dBox(g, 0.55, 0.36, 0.08, 0x4a8ac4, w * 0.32, 1.55, fz3 + 0.5, true); map3dBox(g, 1.0, 0.12, 0.38, 0x9a8a78, -w * 0.24, 0.42, fz3 + 0.52); }
+      else { for (var fl = -1; fl <= 1; fl++) { map3dBox(g, 0.55, 0.28, 0.36, 0x8a6a4a, fl * 0.75, 0.28, fz3 + 0.45); [-0.16, 0.16].forEach(function (x) { map3dSphere(g, 0.12, [0xff7aa8, 0xffd86a, 0xb79cff][(fl + 1) % 3], fl * 0.75 + x, 0.54, fz3 + 0.45, true); }); } }
+    } else if (id === 'alley') {
+      map3dBox(g, 0.12, 1.9, 0.12, 0x4a4a52, -w * 0.36, 0.95, -d * 0.3); map3dBox(g, 0.12, 1.6, 0.12, 0x5a5a62, w * 0.32, 0.8, -d * 0.24);
+      [-0.32, 0.02, 0.36].forEach(function (x, i) { map3dBox(g, 0.48, 0.4 + (i % 2) * 0.12, 0.42, 0x8a6a4a, x, 0.35, fz3 + 0.42); });
+      map3dSphere(g, 0.15, 0xffd27a, w * 0.36, 2.05, fz3 + 0.12, true); map3dBox(g, 0.06, 0.06, 0.3, 0x4a423c, w * 0.32, 2.05, fz3 + 0.02);
+      var pdl = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.02, 18), new THREE.MeshBasicMaterial({ color: 0x7aa8c4, transparent: true, opacity: 0.28 })); pdl.position.set(-0.1, 0.08, fz3 + 0.2); g.add(pdl);
+    } else if (id === 'vending') {
+      map3dBox(g, 0.8, 1.45, 0.5, 0xd8dce2, -w * 0.28, 0.78, fz3 + 0.2); map3dBox(g, 0.66, 0.62, 0.05, 0xfff4d0, -w * 0.28, 1.05, fz3 + 0.47, true);
+      for (var vi2 = 0; vi2 < 4; vi2++) map3dBox(g, 0.1, 0.13, 0.04, [0xff5a5a, 0x5fe8a0, 0xffd400, 0x5fa8ff][vi2], -w * 0.28 - 0.24 + vi2 * 0.16, 0.8, fz3 + 0.49, true);
+      map3dBox(g, 0.42, 0.64, 0.42, 0x4a7aa8, w * 0.28, 0.34, fz3 + 0.3);
+    } else if (id === 'onsen_2') {
+      for (var oi3 = 0; oi3 < 9; oi3++) map3dSphere(g, 0.2 + (oi3 % 2) * 0.05, 0x8a8880, Math.cos(oi3 * 0.8) * 1.9, 0.24, 2.0 + Math.sin(oi3 * 0.8) * 1.3);
+      [-1, 1].forEach(function (sx) { map3dBox(g, 0.14, 1.05, 0.14, 0x7a5a3a, sx * 2.0, 0.55, 3.0); map3dBox(g, 1.9, 0.12, 0.14, 0x7a5a3a, sx * 1.5, 0.88, 3.0); });
+      [0, 1, 2].forEach(function (i) { var sm = new THREE.Mesh(new THREE.SphereGeometry(0.3 - i * 0.05, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.18 })); sm.position.set(-0.4 + i * 0.4, 0.8 + i * 0.28, 2.2); g.add(sm); });
+    } else if (id === 'beach') {
+      map3dCyl(g, 0.06, 0.06, 1.7, 0x8a5a3a, -2.2, 0.85, -0.9, 8); map3dCyl(g, 0.95, 0.95, 0.18, 0x7ad0ff, -2.2, 1.75, -0.9, 16);
+      map3dBox(g, 1.5, 0.12, 0.55, 0xffd86a, 0.9, 0.3, 1.35); map3dSphere(g, 0.18, 0xff4a4a, -0.1, 0.28, 0.2); map3dSphere(g, 0.18, 0xffffff, 0.16, 0.28, 0.1); map3dSphere(g, 0.18, 0x5fa8ff, 0.03, 0.28, 0.32);
+      map3dBox(g, 0.26, 1.25, 0.08, 0x5fe8ff, 2.35, 0.72, 0.25);
+    } else if (id === 'forest') {
+      map3dBox(g, 0.95, 0.28, 0.34, 0x7a5a3a, 0.9, 0.2, fz3 + 0.35); [-0.6, 0.6].forEach(function (x) { map3dCyl(g, 0.05, 0.05, 0.45, 0xf4e7d0, x, 0.28, fz3 + 0.25, 6); map3dSphere(g, 0.13, 0xe86a6a, x, 0.56, fz3 + 0.25); }); map3dSphere(g, 0.32, 0x8a8a8a, -1.1, 0.22, fz3 + 0.45);
+    } else if (id === 'mountain') {
+      map3dBox(g, 1.8, 0.14, 1.0, 0x9a7a5a, 0.4, 1.35, 0.9); [-0.45, 0.85].forEach(function (x) { map3dBox(g, 0.08, 0.9, 0.08, 0x6a4a32, x, 0.85, 0.9); }); map3dSphere(g, 0.22, 0xffd36e, 1.2, 1.85, 0.9, true);
+      [-1, 1].forEach(function (sx) { map3dCyl(g, 0.06, 0.06, 1.1, 0x6a4a32, sx * 2.0, 0.6, 1.6, 6); map3dSphere(g, 0.16, 0xffd36e, sx * 2.0, 1.2, 1.6, true); });
+    } else if (id === 'livehouse') {
+      [-1, 1].forEach(function (sx) { map3dCyl(g, 0.05, 0.05, 1.1, 0x8a8a92, sx * 0.9, 0.55, fz3 + 0.85, 6); }); map3dBox(g, 2.1, 0.05, 0.05, 0x8a8a92, 0, 1.05, fz3 + 0.85);
+      map3dBox(g, 0.55, 0.95, 0.16, 0x3a2a5a, w * 0.36, h * 0.82, fz3 + 0.04); map3dSphere(g, 0.13, 0xff4fa3, w * 0.36, h * 0.9, fz3 + 0.14, true); map3dBox(g, 0.08, 0.65, 0.08, 0xff4fa3, w * 0.36, h * 0.82, fz3 + 0.14, true);
+    } else if (id === 'record') {
+      [-0.55, 0.0, 0.55].forEach(function (x) { map3dBox(g, 0.46, 0.7, 0.46, 0x5a4a3a, x, 0.36, fz3 + 0.38); map3dBox(g, 0.34, 0.3, 0.04, 0xe85a7d, x, 0.55, fz3 + 0.63, true); });
+      map3dCyl(g, 0.38, 0.38, 0.05, 0x141018, -w * 0.36, h * 0.45, fz3 + 0.18, 16);
+    } else if (id === 'vintage') {
+      map3dBox(g, 0.32, 0.55, 0.3, 0x8a6a4a, -w * 0.34, 0.28, fz3 + 0.45); map3dSphere(g, 0.26, 0xd8b8a0, -w * 0.34, 0.85, fz3 + 0.45);
+      map3dBox(g, 0.5, 0.68, 0.3, 0x4a5a7a, -w * 0.34, 1.15, fz3 + 0.45); map3dBox(g, 0.38, 0.5, 0.28, 0xcf7a84, w * 0.28, 0.28, fz3 + 0.45); map3dBox(g, 0.5, 0.16, 0.3, 0x8a6a4a, w * 0.28, 0.58, fz3 + 0.45);
+    } else if (id === 'theater') {
+      [-1, 1].forEach(function (sx) { map3dCyl(g, 0.08, 0.08, 1.25, 0xc9a04a, sx * (w * 0.43), 0.62, fz3 + 0.28, 8); map3dSphere(g, 0.15, 0xffd36e, sx * (w * 0.43), 1.32, fz3 + 0.28, true); });
+      map3dBox(g, w * 0.72, 0.1, 0.06, 0xb33a4a, 0, 1.02, fz3 + 0.28); [0, 1, 2].forEach(function (i) { map3dBox(g, 0.34, 0.46, 0.06, [0xff6b7f, 0xffb347, 0x7ad0ff][i], -w * 0.24 + i * w * 0.24, 1.95, fz3 + 0.05, true); });
+    } else if (id === 'lovehotel') {
+      [-0.22, 0.22].forEach(function (x, i) { map3dSphere(g, 0.15, 0xff4fa3, x - 0.08, 2.1, fz3 + 0.2, true); map3dSphere(g, 0.15, 0xff4fa3, x + 0.08, 2.1, fz3 + 0.2, true); map3dCyl(g, 0.15, 0.15, 0.08, 0xff4fa3, x, 2.0, fz3 + 0.2, 10); });
+      map3dBox(g, 0.9, 0.14, 0.58, 0x4a3a4a, 0, 1.7, fz3 + 0.3);
+    } else if (id === 'restroom' || id === 'restroom_2') {
+      map3dBox(g, 0.16, 0.16, 0.16, 0x9fd3a8, -w * 0.3, 1.7, fz3 + 0.05, true); map3dBox(g, 0.16, 0.16, 0.16, 0x7ad0ff, w * 0.3, 1.7, fz3 + 0.05, true);
+      map3dBox(g, 0.7, 0.16, 0.38, 0x8a8a92, 0, 0.12, fz3 + 0.35);
+    }
     // optional 3D sculpture: loc.model3d color etc preserved for custom SDK data
     return g;
   }
@@ -3238,12 +3509,27 @@
     try { map3dAddTerrainOverlay(scene, cx, cz, groundSize); } catch (e) {}
     var grid = new THREE.GridHelper(groundSize, 20, 0xd6bca9, 0xe5d2c4);
     grid.position.set(cx, 0, cz); scene.add(grid);
-    // paths
-    var pathMat = new THREE.LineBasicMaterial({ color: 0xc9a58b });
+    // 3.23.0 district ground zones & textured road ribbons
+    try {
+      var dz = {};
+      localMap.locations.forEach(function (l) { var p = pos[l.id]; if (!p) return; var d = mapDistrictOf(l); if (!dz[d.id]) dz[d.id] = { x: 0, z: 0, n: 0, pts: [], color: d.color }; dz[d.id].x += p.x; dz[d.id].z += p.z; dz[d.id].n++; dz[d.id].pts.push(p); });
+      Object.keys(dz).forEach(function (k) {
+        var g = dz[k]; if (!g.n || g.n < 2) return; var ax = g.x / g.n, az = g.z / g.n, rad = 4;
+        g.pts.forEach(function (p) { rad = Math.max(rad, Math.sqrt((p.x - ax) * (p.x - ax) + (p.z - az) * (p.z - az)) + 3.2); });
+        var mat = new THREE.MeshLambertMaterial({ color: parseInt(String(g.color || '#c9a58b').slice(1), 16), transparent: true, opacity: 0.14 });
+        var disc = new THREE.Mesh(new THREE.CircleGeometry(rad, 30), mat); disc.rotation.x = -Math.PI / 2; disc.position.set(ax, 0.012, az); scene.add(disc);
+      });
+    } catch (e) {}
+    var roadColors = { residential: 0xcdbca8, station: 0xa9c7d1, shopping: 0xdbb99a, music: 0xb7a6d9, riverside: 0xa9c9af, nature: 0xb4c49a };
     (localMap.edges || []).forEach(function (e) {
       var a = pos[e[0]], b = pos[e[1]]; if (!a || !b) return;
-      var geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(a.x, 0.08, a.z), new THREE.Vector3(b.x, 0.08, b.z)]);
-      scene.add(new THREE.Line(geo, pathMat));
+      var dx2 = b.x - a.x, dz2 = b.z - a.z, len = Math.sqrt(dx2 * dx2 + dz2 * dz2); if (len < 0.05) return;
+      var la = mapLocById(e[0]), lb = mapLocById(e[1]), dd = mapDistrictOf(la && la.district ? la : (lb || {}));
+      var roadMat = new THREE.MeshLambertMaterial({ color: roadColors[dd.id] || 0xc9a58b });
+      var road = new THREE.Mesh(new THREE.BoxGeometry(len, 0.05, 0.56), roadMat);
+      road.position.set((a.x + b.x) / 2, 0.06, (a.z + b.z) / 2); road.rotation.y = -Math.atan2(dz2, dx2); scene.add(road);
+      var center = new THREE.Mesh(new THREE.BoxGeometry(len * 0.86, 0.02, 0.05), map3dMat(0xf6ebe0));
+      center.position.set((a.x + b.x) / 2, 0.095, (a.z + b.z) / 2); center.rotation.y = road.rotation.y; scene.add(center);
     });
     // buildings / markers
     map3d.pickables = []; map3d.shownIds = []; map3d.labelCount = 0; map3d.bakedMeshes = 0;
@@ -4216,6 +4502,7 @@
     opts = opts || {};
     if (!localMap) return { ok: false, error: 'no map' };
     var loc = ensureMapLocation(locId); if (!loc) return { ok: false, error: 'location missing: ' + locId };
+    try { markMapVisited(loc.id); } catch (e) {}
     var fromId = localMap.current, fromLoc = mapLocById(fromId);
     var moved = fromId !== loc.id;
     if (moved) {
@@ -8944,7 +9231,7 @@
     if (r2) r2.addEventListener('click', fetchProcessList);
     var out = $('#termOut');
     if (out && !out.childNodes.length) {
-      termWrite('810 IKSG 内置终端 v3.22.0 · 输入 help 查看内建命令；支持命令历史芯片、运行状态 / 耗时与输出复制；非 root，以应用权限运行 /system/bin/sh', 'meta');
+      termWrite('810 IKSG 内置终端 v3.23.0 · 输入 help 查看内建命令；支持命令历史芯片、运行状态 / 耗时与输出复制；非 root，以应用权限运行 /system/bin/sh', 'meta');
     }
     renderTermHistoryChips();
     termRefreshStatus();
@@ -9589,7 +9876,7 @@
     try { if (Bridge && typeof Bridge.systemInfo === 'function') info = JSON.parse(Bridge.systemInfo() || '{}'); } catch (e) {}
     var rows = [];
     rows.push('== 810 IKSG · Volcano 监督快照 ==');
-    rows.push('version 3.22.0 · pid ' + (info.pid != null ? info.pid : '?') + ' · uptime ' + fmtDur(info.uptimeMs));
+    rows.push('version 3.23.0 · pid ' + (info.pid != null ? info.pid : '?') + ' · uptime ' + fmtDur(info.uptimeMs));
     rows.push('页面 ' + currentTab + ' / ' + toolsMode + ' · ' + (document.hidden ? '后台' : '前台'));
     rows.push('内存 PSS ' + (info.pssKb ? (Math.round(info.pssKb / 102.4) / 10) + ' MB' : '—') + ' · 系统可用 ' + (info.memAvail ? fmtBytes(info.memAvail) + ' / ' + fmtBytes(info.memTotal) : '—'));
     rows.push('线程 ' + (info.threadCount != null ? info.threadCount : '?') + ' · CPU ' + (info.cpus || '?') + ' 核');
@@ -10814,7 +11101,7 @@
   /* ============================================================
    *  First-boot local compile (non-skippable onboarding)
    * ============================================================ */
-  var APP_VERSION = '3.22.0';
+  var APP_VERSION = '3.23.0';
   var ONBOARD_KEY = 'yjsp.onboard.v1';
   var COMPILE_PENDING_KEY = 'yjsp.compile.pending';
   var ADULT_PACK = null;
@@ -13207,6 +13494,7 @@
 
     try { selectResourceTab('quotes', true); } catch (e) {}
     loadLocalMap();
+    try { if (localMap) markMapVisited(localMap.current); } catch (e) {}
     restoreStory();
     try { restoreActivityDialogue(); } catch (e) {}
     try { bindVnBox(); vnRestoreLatest(); } catch (e) {}
@@ -13227,7 +13515,7 @@
     addPresetTracks();
 
     bindHome();
-    try { bindChatContext(); bindFestival(); bindDate2(); bindGiftWish(); bindLustProgression(); bindDataTools(); bindMusicScene(); bindDistrictUI(); var bsv = $('#btnMapSceneView'); if (bsv && !bsv.__msv) { bsv.__msv = true; bsv.addEventListener('click', function () { if (!openCurrentScene()) toast('当前地点暂无场景图'); }); } var bmu = $('#btnMapUpgradeLayout'); if (bmu && !bmu.__mub) { bmu.__mub = true; bmu.addEventListener('click', function () { upgradeDefaultMapLayout(); }); } $$('#generalActions .action-btn').forEach(function (b) { b.setAttribute('data-mode', 'instant'); }); } catch (e) {}
+    try { bindChatContext(); bindFestival(); bindDate2(); bindGiftWish(); bindLustProgression(); bindDataTools(); bindMusicScene(); bindDistrictUI(); var bsv = $('#btnMapSceneView'); if (bsv && !bsv.__msv) { bsv.__msv = true; bsv.addEventListener('click', function () { if (!openCurrentScene()) toast('当前地点暂无场景图'); }); } var bmu = $('#btnMapUpgradeLayout'); if (bmu && !bmu.__mub) { bmu.__mub = true; bmu.addEventListener('click', function () { upgradeDefaultMapLayout(); }); } var bme = $('#btnMapExploreNext'); if (bme && !bme.__meb) { bme.__meb = true; bme.addEventListener('click', function () { exploreNextLocation(); }); } $$('#generalActions .action-btn').forEach(function (b) { b.setAttribute('data-mode', 'instant'); }); } catch (e) {}
     try { autoBackupOnInit(); } catch (e) {}
     try { renderGiftCard(); applyWeatherUI(); } catch (e) {}
     bindQuotes();
@@ -13270,7 +13558,7 @@
     setInterval(function () { var dd = null; try { dd = refreshDaily(false); } catch (e) {} if (dd && dd.changed) { try { renderGiftCard(); refreshStats(); } catch (e) {} } }, 60000);
     setTimeout(checkSchedules, 2500);
     buildBuiltin();
-    addLog('APP', '810 IKSG 3.22.0 初始化完成 · 49 地点紧凑自然街区布局 / 邻近街巷连边 / 旧地图升级提示就绪');
+    addLog('APP', '810 IKSG 3.23.0 初始化完成 · 六大街区与 49 地点富化名称 / 地图探索机制 / 逐地点 3D 精细建模与彩色街巷道路就绪');
 
     if (settings.notify && Bridge && Bridge.notifyLine) {
       setTimeout(function () {

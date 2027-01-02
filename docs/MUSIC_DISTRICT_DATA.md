@@ -206,3 +206,61 @@
 
 - 新增 `tests/test_ikskg_v3220_map_layout.mjs`：7 项断言，覆盖 dataVersion 4 / layoutVersion 2 / organic-village-v2、紧凑坐标与朝向多样性、100 条邻近连边全图连通、旧地图升级提示条与一键升级保留当前地点。
 - `tests/test_ikskg_v340.mjs` 分块测试改用 gridSize 3 适配紧凑布局；全量回归 25 套共 543 项断言 pass，音频检查 223 语音 + 6 曲目 pass，主题审计 white=0 / lowContrast=0 / errors=0。
+
+## 21. 3.23.0 六大街区与地点名称
+
+- `MAP_DISTRICTS` 6 个街区：
+  - `residential` 住宅区（#d9b477，11 地点：野獃邸、别馆、公寓、花园、学校等）
+  - `station` 站前商业区（#5fe8ff，10 地点：駅、站前广场、街机厅、巴士站等）
+  - `shopping` 本通り商店街（#ffb347，11 地点：红茶馆、杂货铺、旧书店、拉面屋等）
+  - `music` 音乐街（#b48cff，4 地点：Livehouse、唱片行、古着屋、小剧场）
+  - `riverside` 河岸绿地（#8ff0a0，6 地点：河堤、河畔公园、街角公园、小祠等）
+  - `nature` 茶沢山麓（#ff8c69，7 地点：森林、茶沢山、温泉、海滩、神社等）
+- `MAP_LOCATION_ENRICH` 为全部 49 地点补充 `district` 与 `subName`；`defaultMapWorld` 写入地点对象，`mapDistrictOf(loc)` 返回 `{id,name,short,color,desc,subName}`。
+- 部分泛化地点名增加具体招牌（保留原关键词，避免影响寻路与别名匹配）：杂货铺「小倉」、音游专门店「RHYTHM」、咖啡角落「月灯」、旧书店「紙月」、健身馆「IRON」、音像店「レコードの灯」、社区图书馆「静寂」、小公园「どんぐり」、3D 打印小店「LAYER」、复古游戏厅「8BIT」、社区花园「花時計」；核心测试地点名（野獃邸 / 红茶馆 / 街机厅 / 温泉旅馆 / 拉面屋等）保持不变。
+- 展示辅助 `displayName = name + '「' + subName + '」'`，用于地图卡地点芯片与街区信息行。
+
+## 22. 3.23.0 地图探索机制
+
+- 状态：`stats.mapExplored = { locId: { at, name, district, districtName, subName } }`；首次到达时由 `markMapVisited(locId)` 写入并记日志。
+- 探索统计：`mapExploredTotal()` 读取 manifest.totalLocations 或全部已知地点；`mapExploredCount()` 只统计当前地图已知地点。
+- 地图卡新增 `#mapDistrictLine`：`街区：… · 当前：地点「副名称」 · 已探索 n/49 · 相邻 N 处 · 最近：…`（距离按坐标欧氏距离 ×8 估算为米）。
+- 新增按钮 `#btnMapExploreNext` 与 `exploreNextLocation()`：选择当前未访问地点中 BFS 距离最近、再按欧氏距离最近的地点并 `syncMapTo` 前往；全部访问后按钮禁用为「全地点已探索」。
+- 地图地点芯片显示 `地点名「副名称」· 室内外类型 · 已探索/未探索`。
+- `mapMoveTo()` / `syncMapTo()` / 初次加载 / 渲染地图时都会尝试标记当前地点，旧存档无需手动初始化。
+- 新增 `YJSP_V323`: `districts() / locations() / exploration() / nextUnexplored() / exploreNext() / nearby() / modelChildren(id)`。
+
+## 23. 3.23.0 3D 建模与道路精细化
+
+- 六大街区地面：3D 场景按街区计算地点中心与半径，在地面上绘制半透明街区色块（透明度 0.14），快速区分住宅区 / 站前 / 商店街 / 音乐街 / 河岸 / 山麓。
+- 道路升级：原细线替换为 0.56 宽的道路带（按街区着色：住宅米灰、站前浅蓝、商店街暖棕、音乐街紫灰、河岸浅绿、山麓浅橄榄）与 0.05 宽中心线；每个街巷边生成两条 BoxGeometry，形成清晰可走路线。
+- 逐地点细节层（在 `map3dModel` 末尾按 `loc.id` 追加）：
+  - home / home_2：花坛、门灯、池塘、庭院小树与矮墙；
+  - apartment：双层阳台、栏杆、屋顶水箱；
+  - school：校门柱、时钟、旗杆与门前台阶；
+  - library：立柱、台阶与顶部灯牌；
+  - gym：哑铃与入口地垫；
+  - cafe / cafe_2：圆桌、遮阳伞、菜单板、花盆与长凳；
+  - bookstore：书车、成堆书本与纸灯笼；
+  - shop / shop_2 / shop_3：条纹招牌、唱片展示、3D 打印机与木箱；
+  - ramen / ramen_2：暖帘、红灯笼与蒸汽柱；
+  - arcade / arcade_2 / arcade_3：音游踏板、彩色按键、街机屏幕；
+  - station / station_2：站钟、站台雨棚、列车车厢与巴士站牌；
+  - shrine / shrine_2：鸟居、赛钱箱、石狐与灯笼；
+  - river / park_2：木桥、芦苇与长椅；
+  - park / park_3 / garden / garden_2：喷泉、秋千、花坛与屋顶栏杆；
+  - street_1 / street_4 / street_6 / street_7：成串灯笼、樱花树与坡道灯牌；
+  - street_2 / street_3 / street_5：巴士站牌、花箱与交通信号灯；
+  - alley：管道、木箱、壁灯、水洼；
+  - vending：第二台自动贩卖机、饮料展示与回收箱；
+  - onsen_2：岩石汤池、木栅栏与蒸汽；
+  - beach：第二把遮阳伞、沙滩球、冲浪板与躺椅；
+  - forest：倒木、蘑菇与岩石；mountain：观景台栏杆、灯柱与山顶灯；
+  - livehouse / record / vintage / theater：排队护栏、唱片木箱、服装展示架、售票窗口与金色立柱；
+  - lovehotel：霓虹心形灯与门廊；restroom / restroom_2：男女标识灯与门前台阶。
+- `YJSP_V323.modelChildren(id)` 可查询各地点模型子节点数（如 school 33、river 31、theater 30、livehouse 21）。
+
+## 24. 3.23.0 测试
+
+- 新增 `tests/test_ikskg_v3230_map_mechanics_models.mjs`：11 项断言，覆盖 6 大街区、49 地点 district/subName、富化名称、模型细节子节点、街区信息行、附近距离排序、探索下一地点按钮与 API 持久化。
+- 全量回归：26 套共 554 项断言 pass；音频检查 223 语音 + 6 曲目 pass；主题审计 white=0 / lowContrast=0 / errors=0。

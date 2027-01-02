@@ -20,7 +20,7 @@ async function make(seed){
     window.__asyncStart=0; window.__syncStart=0; window.__asyncArgs=null;
     function persist(){ try{ localStorage.setItem('__map', JSON.stringify(window.__map)); localStorage.setItem('__bin', JSON.stringify(window.__bin)); }catch(e){} }
     const todayS=(()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();})();
-    localStorage.setItem('yjsp.onboard.v1','done'); localStorage.setItem('yjsp.app.version', seed.appVersion||'3.22.0');
+    localStorage.setItem('yjsp.onboard.v1','done'); localStorage.setItem('yjsp.app.version', seed.appVersion||'3.23.0');
     var st=Object.assign({}, seed.stats||{}); st.day=todayS; st.dailyDay=todayS; st.stateAt=Date.now(); st.activityUntil=Date.now()+1800000; st.autoNextAt=Date.now()+3600000; st.activitySetAt=0;
     if(st.senpaiLocId===undefined) st.senpaiLocId='home';
     if(!st.outfitFxAt) st.outfitFxAt={};
@@ -71,10 +71,10 @@ const getStats=(page)=>page.evaluate(()=>JSON.parse(localStorage.getItem('yjsp.s
   const auto=await page.evaluate(()=>{ var l=window.YJSP_V39.backups(); var day=localStorage.getItem('yjsp.backup.autoDay'); var again=window.YJSP_V39.autoBackup(); return {l:l, day:day, again:again, after:window.YJSP_V39.backups().length}; });
   check('daily auto backup created once on init (reason 每日自动备份, day guard)', auto.l.length===1 && auto.l[0].reason==='每日自动备份' && !!auto.day && auto.again.skipped===true && auto.after===1, {n:auto.l.length,reason:auto.l[0]&&auto.l[0].reason,again:auto.again});
   const pay=auto.l[0].payload;
-  check('backup payload is yjsp-save-v1, API key stripped, stats/chat included', pay.format==='yjsp-save-v1' && pay.version==='3.22.0' && pay.settings && !pay.settings.aiKey && pay.stats.favor===12000 && Array.isArray(pay.chat) && typeof pay.codex==='object' && auto.l[0].chars>0, {fmt:pay.format,key:pay.settings&&pay.settings.aiKey,chars:auto.l[0].chars});
+  check('backup payload is yjsp-save-v1, API key stripped, stats/chat included', pay.format==='yjsp-save-v1' && pay.version==='3.23.0' && pay.settings && !pay.settings.aiKey && pay.stats.favor===12000 && Array.isArray(pay.chat) && typeof pay.codex==='object' && auto.l[0].chars>0, {fmt:pay.format,key:pay.settings&&pay.settings.aiKey,chars:auto.l[0].chars});
   // rotation: clear then create 6 manual backups
   const rot=await page.evaluate(()=>{ localStorage.removeItem('yjsp.backups.v1'); for(var i=1;i<=6;i++) window.YJSP_V39.backupNow('b'+i); var l=window.YJSP_V39.backups(); return {l:l, stored:JSON.parse(localStorage.getItem('yjsp.backups.v1')||'[]').length}; });
-  check('keeps newest 5 backups and rotates oldest (b6..b2)', rot.l.length===5 && rot.stored===5 && rot.l.map(b=>b.reason).join(',')==='b6,b5,b4,b3,b2' && rot.l[0].payload.format==='yjsp-save-v1' && rot.l.every(b=>b.version==='3.22.0'), {reasons:rot.l.map(b=>b.reason),n:rot.l.length});
+  check('keeps newest 5 backups and rotates oldest (b6..b2)', rot.l.length===5 && rot.stored===5 && rot.l.map(b=>b.reason).join(',')==='b6,b5,b4,b3,b2' && rot.l[0].payload.format==='yjsp-save-v1' && rot.l.every(b=>b.version==='3.23.0'), {reasons:rot.l.map(b=>b.reason),n:rot.l.length});
   // restore newest (favor 12000, settings key kept locally)
   const rest=await page.evaluate(()=>{ window.YJSP_V39.importSave({format:'yjsp-save-v1', settings:{aiKey:'', aiModel:'tmp-model'}, stats:{favor:777, mood:33}, chat:[{who:'bot',jp:'x'}]}); var mid=JSON.parse(localStorage.getItem('yjsp.stats.v1')||'{}'); var r=window.YJSP_V39.restoreBackup(0); var s=JSON.parse(localStorage.getItem('yjsp.stats.v1')||'{}'); var set=JSON.parse(localStorage.getItem('yjsp.settings.v1')||'{}'); return {mid:mid.favor,r:r,favor:s.favor,key:set.aiKey,model:set.aiModel,chat:(JSON.parse(localStorage.getItem('yjsp.chat.v1')||'[]')||[]).length}; });
   check('restoreSelected backup restores stats/chat and keeps local API key', rest.mid===777 && rest.r.ok===true && rest.favor===12000 && rest.key==='sk-local-secret' && rest.chat>=1, {mid:rest.mid,favor:rest.favor,key:rest.key,model:rest.model});
