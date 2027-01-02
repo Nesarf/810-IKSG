@@ -1427,14 +1427,26 @@
     settings.subtitleSpeed = v; save(LS.set, settings); vnUpdateMeta();
     return v;
   }
-  function showStory(title, text) {
-    stats.lastStory = { title: title, text: text, at: Date.now() };
+  function sceneImageForLocId(locId) {
+    try {
+      var loc = mapLocById(locId); if (!loc) return null;
+      var m = LOCATION_SCENE_MAP[loc.type]; if (!m) return null;
+      for (var i = 0; i < GALLERY_DATA.event.length; i++) if (GALLERY_DATA.event[i].id === m.galleryId) return { img: GALLERY_DATA.event[i].img, title: GALLERY_DATA.event[i].name, loc: loc };
+    } catch (e) {}
+    return null;
+  }
+  function showStory(title, text, img) {
+    var imgSrc = img;
+    if (imgSrc === undefined) { try { var sc = currentLocationScene(); imgSrc = sc ? sc.item.img : null; } catch (e) { imgSrc = null; } }
+    stats.lastStory = { title: title, text: text, img: imgSrc || '', at: Date.now() };
     save(LS.stats, stats);
     var card = $('#storyCard');
     if (card) {
       card.style.display = 'block';
       var t = $('#storyTitle'); if (t) t.textContent = title;
       var b = $('#storyText'); if (b) b.textContent = text;
+      var si = $('#storyImg');
+      if (si) { if (imgSrc) { si.src = imgSrc; si.style.display = 'block'; } else { si.style.display = 'none'; si.removeAttribute('src'); } }
     }
     try { vnSayStory(title, text, 'story'); } catch (e) {}
     try { toast('剧情：' + title); } catch (e) {}
@@ -1446,6 +1458,7 @@
     card.style.display = 'block';
     var t = $('#storyTitle'); if (t) t.textContent = stats.lastStory.title;
     var b = $('#storyText'); if (b) b.textContent = stats.lastStory.text || '';
+    var si = $('#storyImg'); if (si) { if (stats.lastStory.img) { si.src = stats.lastStory.img; si.style.display = 'block'; } else { si.style.display = 'none'; si.removeAttribute('src'); } }
   }
   var ROUTE_EVENTS = {
     lover: [
@@ -1721,6 +1734,11 @@
     unlocked: function () { try { return lustUnlockedActions(Date.now()).map(function (a) { return a.id; }); } catch (e) { return []; } },
     setDesire: function (v) { stats.desire = clampDesire(Number(v) || 0); save(LS.stats, stats); refreshStats(); return stats.desire; },
     orgasm: lustTryOrgasm, scheduleTick: scheduleLustTick, countdown: startLustCountdown
+  };
+  window.YJSP_V317 = {
+    showStory: showStory, sceneForLoc: sceneImageForLocId,
+    toggleBgm: toggleLiveShowBgm, bgmState: function () { return { on: liveShowBgmOn, track: stats.liveShow ? stats.liveShow.bgmTrack || '' : '', hasAudio: !!liveShowAudio }; },
+    stopBgm: stopLiveShowBgm, storyImg: function () { var el = $('#storyImg'); return el ? { src: el.getAttribute('src') || '', visible: getComputedStyle(el).display !== 'none' } : null; }
   };
   window.YJSP_V316 = {
     locations: LOCATION_SCENE_MAP, current: function () { var sc = currentLocationScene(); return sc ? { loc: sc.loc.id, idx: sc.idx, id: sc.item.id, img: sc.item.img, name: sc.item.name } : null; },
@@ -9177,7 +9195,7 @@
     try { if (Bridge && typeof Bridge.systemInfo === 'function') info = JSON.parse(Bridge.systemInfo() || '{}'); } catch (e) {}
     var rows = [];
     rows.push('== 810 IKSG · Volcano 监督快照 ==');
-    rows.push('version 3.16.1 · pid ' + (info.pid != null ? info.pid : '?') + ' · uptime ' + fmtDur(info.uptimeMs));
+    rows.push('version 3.17.1 · pid ' + (info.pid != null ? info.pid : '?') + ' · uptime ' + fmtDur(info.uptimeMs));
     rows.push('页面 ' + currentTab + ' / ' + toolsMode + ' · ' + (document.hidden ? '后台' : '前台'));
     rows.push('内存 PSS ' + (info.pssKb ? (Math.round(info.pssKb / 102.4) / 10) + ' MB' : '—') + ' · 系统可用 ' + (info.memAvail ? fmtBytes(info.memAvail) + ' / ' + fmtBytes(info.memTotal) : '—'));
     rows.push('线程 ' + (info.threadCount != null ? info.threadCount : '?') + ' · CPU ' + (info.cpus || '?') + ' 核');
@@ -10402,7 +10420,7 @@
   /* ============================================================
    *  First-boot local compile (non-skippable onboarding)
    * ============================================================ */
-  var APP_VERSION = '3.16.1';
+  var APP_VERSION = '3.17.1';
   var ONBOARD_KEY = 'yjsp.onboard.v1';
   var COMPILE_PENDING_KEY = 'yjsp.compile.pending';
   var ADULT_PACK = null;
@@ -10982,7 +11000,8 @@
     addLog('DATE', '约会行程全部完成：' + names + '（好感 +120 · 零花钱 +400 · 评价 ' + rating + ' / ' + score + ' 分）');
     toast('约会行程全部完成：好感 +120 · 零花钱 +400 · 评价 ' + rating);
     if (!Array.isArray(stats.dateMemories)) stats.dateMemories = [];
-    var dm = { id: 'dm_' + Date.now(), at: Date.now(), date: festivalDateKey(), title: names, stops: (stops || []).slice(), names: names, rating: rating, score: score, branches: branches.slice(), reroutes: reroutes, nightEscort: nightEscort, outfit: currentAvatarId(), text: finalText };
+    var dmImg = (function () { try { var sc = currentLocationScene(); return sc ? sc.item.img : ''; } catch (e) { return ''; } })();
+    var dm = { id: 'dm_' + Date.now(), at: Date.now(), date: festivalDateKey(), title: names, stops: (stops || []).slice(), names: names, rating: rating, score: score, branches: branches.slice(), reroutes: reroutes, nightEscort: nightEscort, outfit: currentAvatarId(), img: dmImg, text: finalText };
     stats.dateMemories.push(dm); if (stats.dateMemories.length > 30) stats.dateMemories.shift();
     save(LS.stats, stats); refreshStats(); renderMapCard();
     return dm;
@@ -11022,7 +11041,7 @@
       memEl.innerHTML = '';
       mems.slice(-3).reverse().forEach(function (m) {
         var b = document.createElement('button'); b.type = 'button'; b.className = 'btn small ghost'; b.setAttribute('data-date-memory', m.id); b.textContent = m.rating + ' · ' + m.score + ' 分 · ' + (m.title || '').slice(0, 22);
-        b.addEventListener('click', function () { showStory('约会回忆 · ' + (m.title || ''), m.text || ''); });
+        b.addEventListener('click', function () { showStory('约会回忆 · ' + (m.title || ''), m.text || '', m.img || null); });
         memEl.appendChild(b);
       });
     }
@@ -11878,13 +11897,42 @@
     refreshStats(); renderMapCard();
     return { ok: true, bandId: band.id, yen: stats.yen };
   }
+  var liveShowAudio = null, liveShowBgmOn = true;
+  var LIVE_BGM_TRACKS = ['INMU-KING.mp3', 'YAJU-U.mp3'];
+  function liveShowBgmTrack(bandId) {
+    var idx = 0; for (var i = 0; i < MUSIC_BANDS.length; i++) if (MUSIC_BANDS[i].id === bandId) idx = i;
+    return LIVE_BGM_TRACKS[idx % LIVE_BGM_TRACKS.length];
+  }
+  function startLiveShowBgm(track) {
+    try {
+      stopLiveShowBgm();
+      if (!track || typeof Audio === 'undefined') return;
+      liveShowAudio = new Audio('../audio/' + track);
+      liveShowAudio.loop = true; liveShowAudio.volume = 0.32;
+      if (liveShowBgmOn) { var p = liveShowAudio.play(); if (p && p.catch) p.catch(function () {}); }
+    } catch (e) {}
+  }
+  function stopLiveShowBgm() {
+    try { if (liveShowAudio) { liveShowAudio.pause(); liveShowAudio.currentTime = 0; liveShowAudio = null; } } catch (e) {}
+  }
+  function toggleLiveShowBgm() {
+    liveShowBgmOn = !liveShowBgmOn;
+    try {
+      if (stats.liveShow) stats.liveShow.bgmOn = liveShowBgmOn;
+      if (liveShowAudio) { if (liveShowBgmOn) { var p = liveShowAudio.play(); if (p && p.catch) p.catch(function () {}); } else liveShowAudio.pause(); }
+      save(LS.stats, stats); refreshStats(); renderMapCard();
+    } catch (e) {}
+    return { ok: true, on: liveShowBgmOn };
+  }
   function startLiveShow() {
     if (!requireModelConnected()) return { ok: false, error: 'model' };
     if (activeCard().id !== 'senpai') return { ok: false, error: 'card' };
     if (stats.liveShow && stats.liveShow.active) return { ok: false, error: 'active' };
     var mc = ensureMusicCollection();
     var band = musicBandForToday(0);
-    stats.liveShow = { active: true, done: false, bandId: band.id, bandName: band.name, genre: band.genre, songs: band.songs.slice(), song: 0, hype: 0, lastLyric: '', startedAt: Date.now() };
+    var bgmTrack = liveShowBgmTrack(band.id);
+    stats.liveShow = { active: true, done: false, bandId: band.id, bandName: band.name, genre: band.genre, songs: band.songs.slice(), song: 0, hype: 0, lastLyric: '', bgmTrack: bgmTrack, bgmOn: liveShowBgmOn, startedAt: Date.now() };
+    startLiveShowBgm(bgmTrack);
     save(LS.stats, stats);
     addLog('MUSIC', 'Livehouse 开演：' + band.name + '（' + band.genre + '）· 下北沢ライブハウス');
     showStory('Livehouse · ' + band.name, '下北沢ライブハウス的地下空间挤满了人，霓虹灯牌下音箱轰响。今晚是「' + band.name + '」（' + band.genre + '），先輩把荧光棒塞到你手里：「……後輩、ちゃんとついてきてね。この街の音、最高だから！」\n（演出开始：共 3 首曲目；点击「跟着节奏」推进，完成后解锁演出纪念与后续约会）');
@@ -11994,7 +12042,7 @@
       var loc = mapCurrent(), type = loc ? loc.type : '';
       var show = ['livehouse', 'record', 'vintage', 'theater'].indexOf(type) >= 0;
       card.style.display = show ? 'block' : 'none';
-      if (!show) return;
+      if (!show) { stopLiveShowBgm(); return; }
       var title = $('#musicSceneTitle'), hint = $('#musicSceneHint'), text = $('#musicSceneText'), acts = $('#musicSceneActions'), col = $('#musicCollectionLine');
       var mc = ensureMusicCollection();
       var photoThumb = $('#musicPhotoThumb');
@@ -12010,8 +12058,9 @@
         if (ls && ls.active) {
           var band = MUSIC_BANDS.filter(function (b) { return b.id === ls.bandId; })[0] || MUSIC_BANDS[0];
           var songName = band.songs[Math.min(ls.song, band.songs.length - 1)];
-          if (text) text.textContent = '正在演出：' + band.name + '（' + band.genre + '）· 第 ' + (ls.song + 1) + '/3 首「' + songName + '」· 歌词「' + showLyricFor(ls, ls.song) + '」· 气氛 ' + ls.hype + '% · 先輩正跟着鼓点看着你。';
+          if (text) text.textContent = '正在演出：' + band.name + '（' + band.genre + '）· 第 ' + (ls.song + 1) + '/3 首「' + songName + '」· 歌词「' + showLyricFor(ls, ls.song) + '」· 气氛 ' + ls.hype + '% · BGM ' + (ls.bgmTrack || '—') + '（' + (liveShowBgmOn ? '播放中' : '已静音') + '）· 先輩正跟着鼓点看着你。';
           mk('live_next', null, '跟着节奏 / 合唱', false, 'y');
+          mk('bgm_toggle', null, liveShowBgmOn ? '音乐：开' : '音乐：静音', false, '');
         } else if (ls && ls.done) {
           var b2 = MUSIC_BANDS.filter(function (b) { return b.id === ls.bandId; })[0] || MUSIC_BANDS[0];
           var setOn2 = hasMusicSet(ls.bandId);
@@ -12020,6 +12069,7 @@
           mk('photo', null, ls.photoTaken ? '已合影' : '和先輩合影', ls.photoTaken, ls.photoTaken ? '' : 'y');
           mk('buy_signed', null, (stats.musicCollection && stats.musicCollection.signed && stats.musicCollection.signed[ls.bandId]) ? '已收签名盘' : '买签名纪念盘（1400 円）', !!(stats.musicCollection && stats.musicCollection.signed && stats.musicCollection.signed[ls.bandId]), '');
           mk('live_chat', null, '聊聊刚才的演出', false, '');
+          mk('bgm_toggle', null, liveShowBgmOn ? '音乐：开' : '音乐：静音', false, '');
         } else {
           if (text) text.textContent = '下北沢ライブハウス今晚有地下乐队演出。霓虹灯、音箱墙与 3 首曲目，先輩在人群里等你一起跟着节奏。';
           mk('live_start', null, '开始看演出', false, 'y');
@@ -12087,6 +12137,7 @@
       else if (act === 'live_again') { if (stats.liveShow) stats.liveShow.active = false; startLiveShow(); }
       else if (act === 'live_next') advanceLiveShow();
       else if (act === 'live_chat') { handleChatContextAction('ask'); }
+      else if (act === 'bgm_toggle') toggleLiveShowBgm();
       else if (act === 'photo') takeShowPhoto();
       else if (act === 'buy_signed') buySignedRecord();
       else if (act === 'buy_record') buyMusicItem('record', id);
@@ -12176,7 +12227,7 @@
     setInterval(function () { var dd = null; try { dd = refreshDaily(false); } catch (e) {} if (dd && dd.changed) { try { renderGiftCard(); refreshStats(); } catch (e) {} } }, 60000);
     setTimeout(checkSchedules, 2500);
     buildBuiltin();
-    addLog('APP', '810 IKSG 3.16.1 初始化完成 · 画廊查看器保留底部功能栏与底部关闭返回按钮');
+    addLog('APP', '810 IKSG 3.17.1 初始化完成 · 底部功能栏固定视口底部（真机高度兼容）+ 剧情场景图 / 演出 BGM');
 
     if (settings.notify && Bridge && Bridge.notifyLine) {
       setTimeout(function () {

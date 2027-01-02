@@ -20,7 +20,7 @@ async function make(seed){
     window.__asyncStart=0; window.__syncStart=0; window.__asyncArgs=null;
     function persist(){ try{ localStorage.setItem('__map', JSON.stringify(window.__map)); localStorage.setItem('__bin', JSON.stringify(window.__bin)); }catch(e){} }
     const todayS=(()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();})();
-    localStorage.setItem('yjsp.onboard.v1','done'); localStorage.setItem('yjsp.app.version', seed.appVersion||'3.16.1');
+    localStorage.setItem('yjsp.onboard.v1','done'); localStorage.setItem('yjsp.app.version', seed.appVersion||'3.17.1');
     var st=Object.assign({}, seed.stats||{}); st.day=todayS; st.dailyDay=todayS; st.stateAt=Date.now(); st.activityUntil=Date.now()+1800000; st.autoNextAt=Date.now()+3600000; st.activitySetAt=0;
     if(st.senpaiLocId===undefined) st.senpaiLocId='home';
     if(!st.outfitFxAt) st.outfitFxAt={};
@@ -73,6 +73,8 @@ const getStats=(page)=>page.evaluate(()=>JSON.parse(localStorage.getItem('yjsp.s
   const {page,errors}=await make({settings:BASE_SETTINGS, stats:BASE_STATS});
   await page.evaluate(()=>window.YJSP_MAP_SDK.handle({op:'template'})); await page.waitForTimeout(260);
   await page.click('.tab[data-tab="map"]'); await page.waitForTimeout(200);
+  const tabfixed=await page.evaluate(()=>{ var tb=document.querySelector('#tabbar'), m=document.querySelector('#main'); var r=tb.getBoundingClientRect(); var vh=window.innerHeight; var before={pos:getComputedStyle(tb).position,z:getComputedStyle(tb).zIndex,top:r.top,bottom:r.bottom,vh:vh}; m.scrollTop=Math.max(0,m.scrollHeight); var r2=tb.getBoundingClientRect(); var el=document.elementFromPoint(Math.round(r2.left+r2.width/2), Math.round(r2.top+r2.height/2)); return {before:before, afterTop:r2.top, afterBottom:r2.bottom, hit:!!(el&&el.closest&&el.closest('#tabbar'))}; });
+  check('tabbar fixed to viewport bottom & stays on top regardless of main scroll', tabfixed.before.pos==='fixed' && Number(tabfixed.before.z)>=70 && tabfixed.before.bottom<=tabfixed.before.vh+1 && tabfixed.before.top>=tabfixed.before.vh-90 && tabfixed.afterTop===tabfixed.before.top && tabfixed.afterBottom===tabfixed.before.bottom && tabfixed.hit, tabfixed);
   const cases=[['forest','event_forest.webp','森林的午后'],['mountain','event_mountain.webp','茶沢山山顶'],['beach','event_beach.webp','夏日海滩'],['livehouse','event_livehouse.webp','下北沢ライブハウス'],['onsen','event_yukata.webp','温泉旅馆的傍晚'],['theater','event_theater_venue.webp','下北沢小劇場外观'],['record',null,null]];
   const res=[];
   for(const [type,img,title] of cases){

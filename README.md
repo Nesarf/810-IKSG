@@ -2,7 +2,7 @@
 
 以「野獣先輩」（真夏の夜の淫夢 / 淫夢梗）为主题的 Android 离线同人陪伴应用，含 NSFW / 18+ 成人内容。签名统一为 **YJSP**（包名 `jp.yjsp.ikskg`）。名字里的 **810** 读作「やじゅう（野獣）」，**IKSG** 读作「イキスギ」。
 
-- 当前版本：**3.16.1**（versionCode 71）
+- 当前版本：**3.17.1**（versionCode 73）
 - APK：\`/sdcard/Download/DSH-Go/810-IKSG-3.15.0.apk\`，150,607,901 字节，v2+v3 签名 `CN=YJSP`
 - SHA-256：\`9f0bcd1c59129d50548bd585323dcfae4964cbb96311d4d0e7f1c0caf861e627\`
 - GitHub：<https://github.com/Nesarf/810-IKSG>（`main`，classic 保护已开启：PR 1 人批准 / dismiss stale reviews / 线性历史 / 禁止强推与删除 / enforce admins）
@@ -25,6 +25,8 @@
 - **服装系统（14 头像 = 7 套 × 立绘 / 场景）**：常服、比基尼、女仆装、兔女郎、剑道服、宅家连体衣、温泉浴衣（浅蓝底白花浴衣 + 丸子头；全新生成全身立绘 + 温泉旅馆傍晚场景卡 + 2 个头像，丰满运动身材、全身完整入画）。每套有每分钟状态变化、换装反应（10 分钟冷却，场景版 +1）、互动数值加成；按地点 / 活动 / 天气 / 约会 / 做爱自动换装（自宅→宅家连体衣、红茶馆→女仆装、海滩 / 盛夏→比基尼、温泉旅馆 / 露天温泉 / 夏日祭→浴衣、健身馆 / 学校 / 神社 / 寒冷户外→剑道服、Love Hotel / 做爱→兔女郎、外出→常服）。宅家连体衣内里不穿、前襟拉链可一拉到底，在家胡思乱想 / 聊天提到拉链会触发两种拉链幻想（8 分钟冷却）。
 - **性欲阶段（3.8.0）**：性欲上限 300；一般 / 地点行动为「即刻行动」（`data-mode=instant`），新增持续行动（`data-mode=ongoing`）：把玩胸部 / 逗弄乳头 / 揉捏臀部（10 分钟）、爱抚阴部（10 分钟）、轻柔爱抚（5 分钟）。
   - 性欲 >100 后用即刻行动触碰敏感带 → 解锁前三种持续行动；>150 解锁爱抚阴部；>200 爱抚阴部可能触发高潮（10 秒）；随后余韵休息 30–60 秒，仅可轻柔爱抚；休息结束后 65% 概率先輩希望继续，同意则进入意外缠绵，拒绝则心情 -2。面板 `#lustProgressCard`，受成人内容开关限制。
+- **真机底栏修复（3.17.1）**：截图定位到 Android WebView 上长内容把底栏挤出视口；`.tabbar` 改为 `position:fixed;left:0;right:0;bottom:0;width:100%;z-index:70` 固定在视口底部，`main` 增加 `min-height:0` 与底部安全内边距（84px + safe-area），`#app` 使用 `100vh/100dvh + overflow:hidden`，模态弹窗 z-index 提到 75；主页任意滚动底栏始终可见。
+- **剧情场景图与演出 BGM（3.17.0）**：剧情卡新增 `#storyImg`，`showStory` 自动按当前地点匹配场景图（森林 / 茶沢山 / 海滩 / Livehouse / 温泉浴衣 / 小剧场外观；无场景地点自动隐藏），`restoreStory` 与约会回忆相册同步恢复（回忆条目新增 `img`）；Livehouse 演出开启 BGM（按乐队轮换 `INMU-KING.mp3` / `YAJU-U.mp3`，循环音量 0.32，音乐卡显示曲目并提供「音乐：开 / 静音」按钮，离开 Livehouse 自动停止）；新增 `YJSP_V317`。
 - **底部导航修复（3.16.1）**：画廊全屏查看器（含地图场景图「打开画廊大图」入口）打开时底部 Tab 栏保持在最上层可见可点（\`body.gv-open .tabbar\` z-index 70，查看器底部留出安全间距），查看器底部新增「关闭 · 返回」按钮（\`#gvCloseBottom\`），原有顶部返回、系统返回键与切换 Tab 自动关闭一起生效。
 - **场景图联动（3.16.0）**：地图卡新增当前地点场景图条（森林 / 茶沢山 / 海滩 / Livehouse / 温泉旅馆→浴衣 / 小剧场），显示对应 1200×800 场景缩略图与「打开画廊大图」按钮（调用画廊查看器）；Livehouse 演出合影记录 \`gallery/event_livehouse.webp\` 并在音乐街面板显示合影缩略图；画廊新增第 12 张场景卡「下北沢小劇場外观」（百炼 CLI \`bl image generate --model qwen-image-3.5\` 生成，已检查无乱码 / 无水印）；新增 \`docs/CHARACTER_CANON.md\`（先輩基础设定、七套服装完整 canon、生图必检流程与已踩过的坑）；新增 \`YJSP_V316\`。
 - **场景卡扩展（3.15.0）**：新生成并收录 4 张 1200×800 场景事件卡——下北沢の森「森林的午后」、茶沢山「茶沢山山顶」、海滩「夏日海滩」、下北沢ライブハウス「观众席应援」；逐张按各服装先辈设定复核（常服白 T 胸前黑色弧形 ISLANDERS 字样 + 茶棕短裤 + 白/棕运动鞋 + 米白挎包 + 柠檬黄运动发带；海滩湖蓝三点式比基尼 + 白色细带 + 白色细跟高跟凉鞋（湖蓝脚背带 / 脚踝带）+ 湖蓝发夹；Livehouse 先輩为台下观众而非舞台乐手）；四张姿势 / 表情 / 位置各不相同（森林左侧坐姿闭眼浅笑、山顶左侧叉腰遮阳远眺大笑、海滩右侧踏浪眨眼大笑、Livehouse 中央偏右前景观众席举荧光棒大笑）；画廊场景事件卡 7 → 11 张；新增 `YJSP_V315` 画廊导出。
@@ -72,7 +74,7 @@
   docs/EROTIC_DATA.md            色色行动/做爱数据字典与口径
   docs/SYSTEMS_DATA.md           约会/礼物/节日/音乐街/天气/备份系统数据口径
   docs/CHARACTER_CANON.md        先輩基础设定 / 七套服装 canon / 生图必检清单
-  tests/                         run.sh + check_audio.py + 19 套 Playwright + ai-cache 夹具
+  tests/                         run.sh + check_audio.py + 20 套 Playwright + ai-cache 夹具
   build.sh                       无 Gradle 构建脚本
   yjsp.keystore                  签名密钥（alias YJSP，口令 yjsp810）
   OPB.md                         MIM 工程地图
@@ -99,7 +101,7 @@ bash tests/run.sh
 ```
 
 - 依赖：Node、`/root/workspace/node_modules/playwright-core/index.mjs`（可用 `PLAYWRIGHT_CORE` 覆盖）、Chromium（默认 `/root/.cache/ms-playwright/chromium-1260/chrome-linux-arm64/chrome`，可用 `CHROME_PATH` 覆盖）、`python3` + `mutagen`（音频标签检查）。
-- `tests/run.sh` 会依次执行：`python3 tests/check_audio.py`；`tests/test_ikskg_theme.mjs`（`white=0 lowContrast=0 errors=0`）；19 套 Playwright 共 **456 项断言**：v330 104、v331 47、v340 58、v350_avatar 27、v350_expansion 22、v360_vn 33、v361_construct 15、v370_festival 42、v380_lust 18、v390_health 6、v3100_flow 12、v3110_yukata_map 8、v3110_music_scene 10、v3110_erotic_data 16、v3120_music_deep 8、v3130_backups 9、v3140_stream 9、v3150_scenes 4、v3160_scene_ui 8。缺少 `assets/www/ai-cache.js` 时脚本临时复制 116 字符假 Key 夹具并在结束时清理。
+- `tests/run.sh` 会依次执行：`python3 tests/check_audio.py`；`tests/test_ikskg_theme.mjs`（`white=0 lowContrast=0 errors=0`）；20 套 Playwright 共 **466 项断言**：v330 104、v331 47、v340 58、v350_avatar 27、v350_expansion 22、v360_vn 33、v361_construct 15、v370_festival 42、v380_lust 18、v390_health 6、v3100_flow 12、v3110_yukata_map 8、v3110_music_scene 10、v3110_erotic_data 16、v3120_music_deep 8、v3130_backups 9、v3140_stream 9、v3150_scenes 4、v3160_scene_ui 9、v3170_story_scenes 9。缺少 `assets/www/ai-cache.js` 时脚本临时复制 116 字符假 Key 夹具并在结束时清理。
 - 地形生成器：`javac --release 11 -d /tmp/tlclasses src/jp/yjsp/ikskg/TerrainLod.java tools/TerrainLodTest.java && java -cp /tmp/tlclasses TestTerrainLod`。
 
 ## 控制台导出
@@ -111,6 +113,7 @@ bash tests/run.sh
 
 ## 版本摘要
 
+- **3.17.1**：真机底栏固定视口底部（position:fixed + main 安全内边距 + 100dvh）解决长内容挤出屏幕问题；3.17.0 剧情/约会场景图与 Livehouse BGM。
 - **3.16.1**：画廊查看器不再遮住底部功能栏（Tab 栏置顶可见可点），底部新增「关闭 · 返回」按钮；测试增至 456 项。
 - **3.16.0**：场景图联动——地图卡当前地点场景图条（6 类地点 → event_*.webp，可打开画廊大图）、Livehouse 合影缩略图、画廊第 12 张「下北沢小劇場外观」（百炼 CLI qwen-image-3.5）、docs/CHARACTER_CANON.md 角色服装 canon 与生图检查清单。
 - **3.15.0**：场景卡扩展——新增森林 / 茶沢山 / 海滩 / Livehouse 4 张 1200×800 场景卡，逐张对照服装先辈设定复核（ISLANDERS 白 T、比基尼白色细跟凉鞋湖蓝带、Livehouse 台下观众、森林体型调整为匀称运动型不肉感），四种姿势 / 表情 / 位置各异；画廊场景卡 7 → 11。
