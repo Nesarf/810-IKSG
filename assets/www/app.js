@@ -1745,7 +1745,8 @@
   };
   window.YJSP_V39 = {
     health: modelHealthCheck, exportSave: exportSave, importSave: importSave, exportMap: exportMap, importMap: importMap,
-    sanitizeSettings: sanitizeSettingsForExport
+    sanitizeSettings: sanitizeSettingsForExport,
+    backupNow: createSaveBackup, backups: listSaveBackups, restoreBackup: restoreSaveBackup, autoBackup: autoBackupOnInit, renderBackups: renderSaveBackups
   };
   window.YJSP_V31 = {
     start: startOngoingActivity,
@@ -9073,7 +9074,7 @@
     try { if (Bridge && typeof Bridge.systemInfo === 'function') info = JSON.parse(Bridge.systemInfo() || '{}'); } catch (e) {}
     var rows = [];
     rows.push('== 810 IKSG · Volcano 监督快照 ==');
-    rows.push('version 3.12.0 · pid ' + (info.pid != null ? info.pid : '?') + ' · uptime ' + fmtDur(info.uptimeMs));
+    rows.push('version 3.13.0 · pid ' + (info.pid != null ? info.pid : '?') + ' · uptime ' + fmtDur(info.uptimeMs));
     rows.push('页面 ' + currentTab + ' / ' + toolsMode + ' · ' + (document.hidden ? '后台' : '前台'));
     rows.push('内存 PSS ' + (info.pssKb ? (Math.round(info.pssKb / 102.4) / 10) + ' MB' : '—') + ' · 系统可用 ' + (info.memAvail ? fmtBytes(info.memAvail) + ' / ' + fmtBytes(info.memTotal) : '—'));
     rows.push('线程 ' + (info.threadCount != null ? info.threadCount : '?') + ' · CPU ' + (info.cpus || '?') + ' 核');
@@ -10298,7 +10299,7 @@
   /* ============================================================
    *  First-boot local compile (non-skippable onboarding)
    * ============================================================ */
-  var APP_VERSION = '3.12.0';
+  var APP_VERSION = '3.13.0';
   var ONBOARD_KEY = 'yjsp.onboard.v1';
   var COMPILE_PENDING_KEY = 'yjsp.compile.pending';
   var ADULT_PACK = null;
@@ -11394,8 +11395,81 @@
     if (s.lastHealth) delete s.lastHealth;
     return s;
   }
+  var SAVE_BACKUP_KEY = 'yjsp.backups.v1', SAVE_BACKUP_MAX = 5, SAVE_BACKUP_AUTO_DAY = 'yjsp.backup.autoDay';
+  function savePayloadObject() {
+    var data = { format: 'yjsp-save-v1', version: APP_VERSION, exportedAt: Date.now(), settings: sanitizeSettingsForExport(), stats: JSON.parse(JSON.stringify(stats || {})), chat: JSON.parse(JSON.stringify(chat || [])), codex: (function () { try { return load(LS.codex, {}); } catch (e) { return {}; } })() };
+    return data;
+  }
+  function listSaveBackups() {
+    try {
+      var arr = JSON.parse(localStorage.getItem(SAVE_BACKUP_KEY) || '[]');
+      if (!Array.isArray(arr)) return [];
+      return arr.filter(function (b) { return b && typeof b === 'object' && b.payload && b.payload.format === 'yjsp-save-v1'; }).slice(0, SAVE_BACKUP_MAX);
+    } catch (e) { return []; }
+  }
+  function writeSaveBackups(list) {
+    try { localStorage.setItem(SAVE_BACKUP_KEY, JSON.stringify((list || []).slice(0, SAVE_BACKUP_MAX))); return true; } catch (e) { try { addLog('SAVE', '备份写入失败：' + (e && e.message || e)); } catch (x) {} return false; }
+  }
+  function createSaveBackup(reason) {
+    var payload = savePayloadObject();
+    var chars = 0; try { chars = JSON.stringify(payload).length; } catch (e) {}
+    var entry = { at: Date.now(), reason: String(reason || '手动备份'), version: APP_VERSION, chars: chars, payload: payload };
+    var arr = listSaveBackups();
+    arr.unshift(entry);
+    arr = arr.slice(0, SAVE_BACKUP_MAX);
+    var ok = writeSaveBackups(arr);
+    if (ok) {
+      try { addLog('SAVE', '创建存档备份：' + entry.reason + ' · ' + chars + ' 字符（保留 ' + arr.length + '/' + SAVE_BACKUP_MAX + '）'); } catch (e) {}
+      try { renderSaveBackups(); } catch (e) {}
+    }
+    return { ok: ok, count: arr.length, at: entry.at, reason: entry.reason, chars: chars };
+  }
+  function restoreSaveBackup(index) {
+    var list = listSaveBackups();
+    var idx = Number(index); if (!(idx >= 0 && idx < list.length)) idx = 0;
+    var entry = list[idx];
+    if (!entry) return { ok: false, error: '没有可用备份' };
+    var res = importSave(entry.payload);
+    if (res && res.ok) {
+      try { addLog('SAVE', '从备份恢复：' + entry.reason + ' · ' + new Date(entry.at).toLocaleString('zh-CN', { hour12: false })); } catch (e) {}
+      try { renderSaveBackups(); } catch (e) {}
+      var r = $('#saveIoResult'); if (r) r.textContent = '已从备份恢复（' + entry.reason + ' · ' + new Date(entry.at).toLocaleString('zh-CN', { hour12: false }) + '）；当前本地 API Key 保留。';
+    }
+    return res;
+  }
+  function autoBackupOnInit() {
+    try {
+      var todayKey = festivalDateKey();
+      if (localStorage.getItem(SAVE_BACKUP_AUTO_DAY) === todayKey) return { ok: true, skipped: true };
+      localStorage.setItem(SAVE_BACKUP_AUTO_DAY, todayKey);
+      var r = createSaveBackup('每日自动备份');
+      return r;
+    } catch (e) { return { ok: false, error: String(e && e.message || e) }; }
+  }
+  function renderSaveBackups() {
+    try {
+      var sel = $('#selBackup'), info = $('#backupInfo'), list = listSaveBackups();
+      if (sel) {
+        sel.innerHTML = '';
+        if (!list.length) { var o0 = document.createElement('option'); o0.value = ''; o0.textContent = '暂无备份'; sel.appendChild(o0); }
+        list.forEach(function (b, i) {
+          var o = document.createElement('option'); o.value = String(i);
+          var d = new Date(b.at); var pad = function (n) { return String(n).padStart(2, '0'); };
+          o.textContent = '#' + (i + 1) + ' ' + d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ' · ' + b.reason + ' · ' + (b.chars || 0) + ' 字符';
+          sel.appendChild(o);
+        });
+      }
+      if (info) {
+        if (!list.length) info.textContent = '本地自动备份：暂无备份（每天首次启动自动备份，并保留最近 ' + SAVE_BACKUP_MAX + ' 份）';
+        else {
+          var d0 = new Date(list[0].at); var p2 = function (n) { return String(n).padStart(2, '0'); };
+          info.textContent = '本地自动备份：已保留 ' + list.length + '/' + SAVE_BACKUP_MAX + ' 份 · 最近 ' + d0.getFullYear() + '-' + p2(d0.getMonth() + 1) + '-' + p2(d0.getDate()) + ' ' + p2(d0.getHours()) + ':' + p2(d0.getMinutes()) + '（' + list[0].reason + '）· 每日首次启动自动备份，超出 ' + SAVE_BACKUP_MAX + ' 份轮换最旧；备份不含 API Key';
+        }
+      }
+    } catch (e) {}
+  }
   function exportSave() {
-    var data = { format: 'yjsp-save-v1', version: APP_VERSION, exportedAt: Date.now(), settings: sanitizeSettingsForExport(), stats: stats, chat: chat, codex: (function () { try { return load(LS.codex, {}); } catch (e) { return {}; } })() };
+    var data = savePayloadObject();
     var txt = JSON.stringify(data);
     var ta = $('#saveIoText'); if (ta) ta.value = txt;
     try { if (window.YJSP && typeof window.YJSP.dataWrite === 'function') window.YJSP.dataWrite('save-export-' + festivalDateKey() + '.json', txt); } catch (e) {}
@@ -11461,7 +11535,10 @@
   }
   function bindDataTools() {
     var be = $('#btnSaveExport'); if (be && !be.__dt) { be.__dt = true; be.addEventListener('click', function () { exportSave(); }); }
-    var bi = $('#btnSaveImport'); if (bi && !bi.__dt) { bi.__dt = true; bi.addEventListener('click', function () { var ta = $('#saveIoText'); var r = importSave(ta ? ta.value : ''); if (!r.ok) toast('导入失败：' + r.error); else toast('存档已导入'); }); }
+    var bi = $('#btnSaveImport'); if (bi && !bi.__dt) { bi.__dt = true; bi.addEventListener('click', function () { var ta = $('#saveIoText'); try { createSaveBackup('导入前自动备份'); } catch (e) {} var r = importSave(ta ? ta.value : ''); if (!r.ok) toast('导入失败：' + r.error); else toast('存档已导入'); }); }
+    var bn = $('#btnBackupNow'); if (bn && !bn.__dt) { bn.__dt = true; bn.addEventListener('click', function () { var r = createSaveBackup('手动备份'); toast(r.ok ? ('已备份（保留 ' + r.count + '/' + SAVE_BACKUP_MAX + ' 份）') : '备份失败'); }); }
+    var br = $('#btnBackupRestore'); if (br && !br.__dt) { br.__dt = true; br.addEventListener('click', function () { var sel = $('#selBackup'); var idx = sel && sel.value !== '' ? Number(sel.value) : 0; var r = restoreSaveBackup(idx); toast(r && r.ok ? '已从备份恢复' : ('恢复失败：' + (r && r.error || '未知'))); }); }
+    try { renderSaveBackups(); } catch (e) {}
     var me = $('#btnMapExport'); if (me && !me.__dt) { me.__dt = true; me.addEventListener('click', function () { var r = exportMap(); if (r && r.ok) toast('地图已导出到下方文本框'); }); }
     var mi = $('#btnMapImport'); if (mi && !mi.__dt) { mi.__dt = true; mi.addEventListener('click', function () { var ta = $('#saveIoText'); var r = importMap(ta ? ta.value : ''); if (!r.ok) toast('地图导入失败：' + r.error); else toast('地图已导入'); }); }
     var mh = $('#btnModelHealth'); if (mh && !mh.__dt) { mh.__dt = true; mh.addEventListener('click', function () { if (mh.disabled) return; mh.disabled = true; var old = mh.textContent; mh.textContent = '检查中…'; modelHealthCheck().then(function () { mh.disabled = false; mh.textContent = old; }, function () { mh.disabled = false; mh.textContent = old; }); }); }
@@ -11924,6 +12001,7 @@
 
     bindHome();
     try { bindChatContext(); bindFestival(); bindDate2(); bindGiftWish(); bindLustProgression(); bindDataTools(); bindMusicScene(); $$('#generalActions .action-btn').forEach(function (b) { b.setAttribute('data-mode', 'instant'); }); } catch (e) {}
+    try { autoBackupOnInit(); } catch (e) {}
     try { renderGiftCard(); applyWeatherUI(); } catch (e) {}
     bindQuotes();
     bindVoiceLibrary();
@@ -11965,7 +12043,7 @@
     setInterval(function () { var dd = null; try { dd = refreshDaily(false); } catch (e) {} if (dd && dd.changed) { try { renderGiftCard(); refreshStats(); } catch (e) {} } }, 60000);
     setTimeout(checkSchedules, 2500);
     buildBuiltin();
-    addLog('APP', '810 IKSG 3.12.0 初始化完成 · Livehouse 歌词 / 票根 / 粉丝度 / 合影 / 签名盘 / 图鉴套装就绪');
+    addLog('APP', '810 IKSG 3.13.0 初始化完成 · 存档自动备份轮换（保留最近 5 份）就绪');
 
     if (settings.notify && Bridge && Bridge.notifyLine) {
       setTimeout(function () {

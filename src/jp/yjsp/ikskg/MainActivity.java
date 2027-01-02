@@ -1539,7 +1539,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String info() {
-            return "{\"version\":\"3.12.0\",\"package\":\"jp.yjsp.ikskg\",\"signature\":\"YJSP\"}";
+            return "{\"version\":\"3.13.0\",\"package\":\"jp.yjsp.ikskg\",\"signature\":\"YJSP\"}";
         }
     }
 }
