@@ -503,7 +503,8 @@ body.sex-theme .msg.bot{background:#261720 !important;border-color:rgba(255,92,1
 .action-btn{border:1px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:10px;padding:6px 9px;font-size:12px;font-weight:700}
 .action-btn[data-action^="touch_"]{background:rgba(255,92,150,.12);border-color:rgba(255,92,150,.45);color:#ffb8d4}
 
-#mapCanvas{display:block;width:100%;height:220px;margin-top:8px;border:1px solid var(--line);border-radius:12px;background:#0e0e12;touch-action:none;cursor:grab}
+#mapCanvas{display:block;width:100%;height:220px;margin-top:8px;border:1px solid var(--line);border-radius:12px;background:#0e0e12;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:contain}
+#mapCanvas.map-dragging{cursor:grabbing}
 
 .doc-viewer{margin-top:10px;max-height:60vh;overflow:auto;border:1px solid var(--line);border-radius:12px;background:#0e0e12;color:var(--ink);padding:10px}
 .doc-viewer canvas{display:block;margin:8px auto;max-width:100%;border-radius:8px;border:1px solid var(--line);background:#111}

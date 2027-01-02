@@ -20,7 +20,7 @@ async function make(seed){
     window.__asyncStart=0; window.__syncStart=0; window.__asyncArgs=null;
     function persist(){ try{ localStorage.setItem('__map', JSON.stringify(window.__map)); localStorage.setItem('__bin', JSON.stringify(window.__bin)); }catch(e){} }
     const todayS=(()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();})();
-    localStorage.setItem('yjsp.onboard.v1','done'); localStorage.setItem('yjsp.app.version', seed.appVersion||'3.24.0');
+    localStorage.setItem('yjsp.onboard.v1','done'); localStorage.setItem('yjsp.app.version', seed.appVersion||'3.25.0');
     var st=Object.assign({}, seed.stats||{}); st.day=todayS; st.dailyDay=todayS; st.stateAt=Date.now(); st.activityUntil=Date.now()+1800000; st.autoNextAt=Date.now()+3600000; st.activitySetAt=0;
     if(st.senpaiLocId===undefined) st.senpaiLocId='home';
     if(!st.outfitFxAt) st.outfitFxAt={};
@@ -85,7 +85,7 @@ const getStats=(page)=>page.evaluate(()=>JSON.parse(localStorage.getItem('yjsp.s
     var st=JSON.parse(localStorage.getItem('yjsp.stats.v1')||'{}'); var se=JSON.parse(localStorage.getItem('yjsp.settings.v1')||'{}');
     return {r:r,favor:st.favor,key:se.aiKey,res:document.querySelector('#saveIoResult').textContent};
   });
-  check('import save restores stats & keeps local API key (exported key ignored)', imp.r && imp.r.ok===true && imp.r.version==='3.24.0' && imp.favor===12345 && imp.key==='sk-secret-123' && imp.res.indexOf('存档导入成功')>=0, {ok:imp.r&&imp.r.ok,favor:imp.favor,key:imp.key});
+  check('import save restores stats & keeps local API key (exported key ignored)', imp.r && imp.r.ok===true && imp.r.version==='3.25.0' && imp.favor===12345 && imp.key==='sk-secret-123' && imp.res.indexOf('存档导入成功')>=0, {ok:imp.r&&imp.r.ok,favor:imp.favor,key:imp.key});
   const mp=await page.evaluate(()=>{
     var e=window.YJSP_V39.exportMap(); var d=JSON.parse(e.json);
     var world=d.world||d; var count=(world.locations||[]).length; var before=world.current;

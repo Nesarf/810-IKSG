@@ -20,7 +20,7 @@ async function make(seed){
     window.__asyncStart=0; window.__syncStart=0; window.__asyncArgs=null;
     function persist(){ try{ localStorage.setItem('__map', JSON.stringify(window.__map)); localStorage.setItem('__bin', JSON.stringify(window.__bin)); }catch(e){} }
     const todayS=(()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();})();
-    localStorage.setItem('yjsp.onboard.v1','done'); localStorage.setItem('yjsp.app.version', seed.appVersion||'3.24.0');
+    localStorage.setItem('yjsp.onboard.v1','done'); localStorage.setItem('yjsp.app.version', seed.appVersion||'3.25.0');
     var st=Object.assign({}, seed.stats||{}); st.day=todayS; st.dailyDay=todayS; st.stateAt=Date.now(); st.activityUntil=Date.now()+1800000; st.autoNextAt=Date.now()+3600000; st.activitySetAt=0;
     if(st.senpaiLocId===undefined) st.senpaiLocId='home';
     if(!st.outfitFxAt) st.outfitFxAt={};
@@ -76,7 +76,7 @@ const getStats=(page)=>page.evaluate(()=>JSON.parse(localStorage.getItem('yjsp.s
   check('4 new scene webp files exist', ex.every(Boolean), ex);
   const g=await page.evaluate(()=>({count:window.YJSP_V315.eventCount(), all:window.YJSP_V315.gallery().event.map(x=>({id:x.id,img:x.img,name:x.name}))}));
   const ids=g.all.map(x=>x.id);
-  check('gallery has 15 event scenes incl forest/mountain/beach/livehouse and 3.24.0 record/vintage/theater_stage', g.count===19 && ids.length===19 && g.all.every(x=>x.img.indexOf('gallery/event_')===0) && ['forest','mountain','beach','livehouse','record','vintage','theater_stage','cafe','home','park','arcade'].every(id=>ids.includes(id)), {count:g.count,ids:ids});
+  check('gallery has 15 event scenes incl forest/mountain/beach/livehouse and 3.25.0 record/vintage/theater_stage', g.count===19 && ids.length===19 && g.all.every(x=>x.img.indexOf('gallery/event_')===0) && ['forest','mountain','beach','livehouse','record','vintage','theater_stage','cafe','home','park','arcade'].every(id=>ids.includes(id)), {count:g.count,ids:ids});
   // open resources gallery event tab if present and count thumbnails
   await page.evaluate(()=>{ try { switchTab('res'); } catch(e) {} }); await page.waitForTimeout(160);
   const ui=await page.evaluate(()=>{ var gs=document.querySelector('[data-gwall="event"]')||document.querySelector('#gallerySeg [data-kind="event"]')||document.querySelector('[data-gkind="event"]'); if(gs) gs.click(); var imgs=[...document.querySelectorAll('#galleryGrid img, #galleryGrid .g-item, #galleryGrid [data-gidx]')].map(x=>x.getAttribute&&x.getAttribute('src')||''); return {clicked:!!gs, n:imgs.length, text:document.body.textContent.indexOf('茶沢山山顶')>=0||document.body.textContent.indexOf('森林的午后')>=0}; });

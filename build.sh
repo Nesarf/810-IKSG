@@ -13,7 +13,7 @@ JDK=/usr/lib/jvm/java-21-openjdk-arm64
 KS="$PWD/yjsp.keystore"
 KS_PASS=yjsp810
 KS_ALIAS=YJSP
-OUT_NAME=810-IKSG-3.24.0.apk
+OUT_NAME=810-IKSG-3.25.0.apk
 DEST=/sdcard/Download/DSH-Go
 
 rm -rf build

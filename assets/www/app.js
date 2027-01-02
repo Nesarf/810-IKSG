@@ -1851,6 +1851,16 @@
     particles: function () { var P = map3d && map3d.particles; return P ? { type: P.type, count: P.count } : null; },
     envSceneInfo: function () { return { hasScene: !!(map3d && map3d.scene), hasSky: !!(map3d && map3d.envSky), hasLights: !!(map3d && map3d.lights), hasLamps: !!(map3d && map3d.envLamps), hasParticles: !!(map3d && map3d.particles), particleType: map3d && map3d.particles ? map3d.particles.type : '', particleCount: map3d && map3d.particles ? map3d.particles.count : 0 }; }
   };
+  window.YJSP_V325 = {
+    viewState: function () {
+      var m2 = map3d.map2d || { scale: 1, ox: 0, oy: 0 };
+      return { mode: map3d.mode, theta: map3d.theta, phi: map3d.phi, radius: map3d.radius, target: map3d.target ? { x: map3d.target.x, y: map3d.target.y, z: map3d.target.z } : null, map2d: { scale: m2.scale, ox: m2.ox, oy: m2.oy }, inertia: !!map3d.inertia, inertia2d: !!map3d.inertia2d, dragging: !!map3d.dragging, pointers: Object.keys(map3d.pointers || {}).length, suppressClickUntil: map3d.suppressClickUntil || 0 };
+    },
+    resetView: function () { map3dResetView(); return window.YJSP_V325.viewState(); },
+    pan: function (dx, dy) { map3dPan(dx, dy); return map3d.target ? { x: map3d.target.x, y: map3d.target.y, z: map3d.target.z } : null; },
+    zoom2dAt: function (f, x, y) { map2dZoomAt(f, x, y); return window.YJSP_V325.viewState(); },
+    clamp2d: function () { map2dClampPan(); return window.YJSP_V325.viewState(); }
+  };
   window.YJSP_V321 = {
     scenes: function () { return JSON.parse(JSON.stringify(LOCATION_SCENE_MAP)); },
     sceneCount: function () { return GALLERY_DATA.event.length; },
@@ -2935,6 +2945,7 @@
     mode: 'none', theta: 0.85, phi: 0.95, radius: 16, target: null, pointer: { down: false, x: 0, y: 0, moved: 0 },
     loopStarted: false, lastTime: 0, visibleCount: 0, labelCount: 0, failed3d: false, baseRadius: 16,
     autoRotate: false, pointers: {}, pinch: null, lostTimer: null, bakedMeshes: 0,
+    inertia: null, inertia2d: null, map2d: { scale: 1, ox: 0, oy: 0 }, dragging: false, gestureHadPinch: false, suppressClickUntil: 0, last2dTapAt: 0,
     senpaiArrow: null, senpaiLabel: null, senpaiMove: null, senpaiWorld: null
   };
   window.__map3d = map3d;
@@ -3672,7 +3683,8 @@
     var dt = Math.min(0.06, Math.max(0, (now - (map3d.lastTime || now)) / 1000)); map3d.lastTime = now;
     try { map3dUpdateWeatherParticles(dt); } catch (e) {}
     map3dUpdateSenpaiMove(dt);
-    if (map3d.autoRotate && Object.keys(map3d.pointers || {}).length === 0) map3d.theta += dt * 0.22;
+    try { map3dApplyInertia(dt); } catch (e) {}
+    if (map3d.autoRotate && !map3d.inertia && Object.keys(map3d.pointers || {}).length === 0) map3d.theta += dt * 0.22;
     if (map3d.beacon) { map3d.beacon.position.y = 4.2 + Math.sin(now / 420) * 0.25; map3d.beacon.rotation.y += dt * 1.4; }
     if (map3d.ring) map3d.ring.rotation.z += dt * 0.5;
     var t = map3d.target || new THREE.Vector3();
@@ -3853,28 +3865,45 @@
     try { if (map3d.renderer && map3d.renderer.dispose) map3d.renderer.dispose(); } catch (e) {}
     map3d.renderer = null;
     window.__map3dInfo = { mode: '2d-fallback', ready: false };
-    var w = cv.clientWidth || 330, h = 220, dpr = window.devicePixelRatio || 1;
-    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    var w = cv.clientWidth || 330, h = cv.clientHeight || 220, dpr = window.devicePixelRatio || 1;
+    var tw = Math.round(w * dpr), th = Math.round(h * dpr);
+    if (cv.width !== tw || cv.height !== th) { cv.width = tw; cv.height = th; }
     var ctx = cv.getContext('2d'); if (!ctx) return;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = '#fffaf5'; ctx.fillRect(0, 0, w, h);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var env = mapEnvState(), bg = mapMixHex(env.palette.fog, env.fx.tint, env.fx.tintAmt * 0.45), dark = env.effectiveNight > 0.52;
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    if (!localMap) { ctx.fillStyle = '#8a6b58'; ctx.font = '12px sans-serif'; ctx.fillText('本地地图尚未建设', w / 2, h / 2); return; }
+    if (!localMap) { ctx.fillStyle = dark ? '#f0e8dc' : '#8a6b58'; ctx.font = '12px sans-serif'; ctx.fillText('本地地图尚未建设', w / 2, h / 2); return; }
     var all = localMap.locations || [], show = all.slice(0, 50), minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
     show.forEach(function (l) { var x = Number(l.x) || 0, y = Number(l.y) || 0; minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y); });
-    var pad = 24, spanX = Math.max(0.001, maxX - minX), spanY = Math.max(0.001, maxY - minY), pos = {};
-    show.forEach(function (l) { pos[l.id] = { x: pad + ((Number(l.x) || 0) - minX) / spanX * (w - pad * 2), y: h - pad - ((Number(l.y) || 0) - minY) / spanY * (h - pad * 2) }; });
+    var pad = 24, spanX = Math.max(0.001, maxX - minX), spanY = Math.max(0.001, maxY - minY), base = {}, pos = {};
+    var st = map3d.map2d || (map3d.map2d = { scale: 1, ox: 0, oy: 0 });
+    var cx = w / 2, cy = h / 2, zoom = Math.max(1, Number(st.scale) || 1);
+    show.forEach(function (l) { base[l.id] = { x: pad + ((Number(l.x) || 0) - minX) / spanX * (w - pad * 2), y: h - pad - ((Number(l.y) || 0) - minY) / spanY * (h - pad * 2) }; });
+    show.forEach(function (l) { var q = base[l.id]; pos[l.id] = { x: cx + (q.x - cx) * zoom + st.ox, y: cy + (q.y - cy) * zoom + st.oy }; });
     (localMap.edges || []).forEach(function (e) {
       var a = pos[e[0]], b = pos[e[1]]; if (!a || !b) return;
       var ri = mapEdgeRoadInfo(e[0], e[1]);
-      ctx.strokeStyle = ri.color || '#d8bfae'; ctx.lineWidth = Math.max(1.5, (ri.width || 0.56) * 4);
+      ctx.strokeStyle = ri.color || '#d8bfae'; ctx.lineWidth = Math.max(1.5, (ri.width || 0.56) * 4 * Math.min(1.6, zoom));
       ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
     });
     if (mapRoutePreview && mapRoutePreview.ok && Array.isArray(mapRoutePreview.edges)) {
-      ctx.strokeStyle = '#00c8e6'; ctx.lineWidth = 4;
+      ctx.strokeStyle = '#00e5ff'; ctx.lineWidth = 4;
       mapRoutePreview.edges.forEach(function (re) { var a = pos[re.from], b = pos[re.to]; if (!a || !b) return; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); });
     }
     window.__mapCanvasHits = [];
-    show.forEach(function (l) { var p = pos[l.id]; ctx.beginPath(); ctx.arc(p.x, p.y, l.id === localMap.current ? 8 : 5, 0, Math.PI * 2); ctx.fillStyle = l.id === localMap.current ? '#d8588f' : '#9b7a63'; ctx.fill(); ctx.fillStyle = '#4a2633'; ctx.font = '10px sans-serif'; ctx.fillText(String(l.name).slice(0, 8), p.x, p.y - 12); window.__mapCanvasHits.push({ id: l.id, x: p.x, y: p.y, r: 14 }); });
+    var adj = mapAdjacentIds(localMap.current), showAllLabels = zoom >= 1.45;
+    show.forEach(function (l) {
+      var p = pos[l.id]; if (p.x < -30 || p.x > w + 30 || p.y < -30 || p.y > h + 30) return;
+      ctx.beginPath(); ctx.arc(p.x, p.y, l.id === localMap.current ? 6.5 : 4.2, 0, Math.PI * 2);
+      ctx.fillStyle = l.id === localMap.current ? '#ff5a9a' : (l.id === localMap.current || adj.indexOf(l.id) >= 0 ? '#e2c59f' : '#9b7a63'); ctx.fill();
+      if (l.id === localMap.current) { ctx.lineWidth = 2; ctx.strokeStyle = '#ffffff'; ctx.stroke(); }
+      if (showAllLabels || l.id === localMap.current || adj.indexOf(l.id) >= 0) {
+        ctx.fillStyle = dark ? '#f6efe4' : '#4a2633'; ctx.font = (l.id === localMap.current ? 'bold ' : '') + '10px sans-serif';
+        ctx.fillText(String(l.name || '').replace(/「.*」$/, '').slice(0, 8), p.x, p.y - 12);
+      }
+      window.__mapCanvasHits.push({ id: l.id, x: p.x, y: p.y, r: 14 });
+    });
   }
   function renderMapCanvas() {
     var cv = $('#mapCanvas'); if (!cv) return;
@@ -3916,14 +3945,30 @@
     var cur = mapCurrent();
     map3d.target = new THREE.Vector3(cur ? (Number(cur.x) || 0) * 5 : 0, 0.9, cur ? (Number(cur.y) || 0) * 5 : 0);
     map3d.theta = 0.85; map3d.phi = 0.92; map3d.radius = map3d.baseRadius || 16;
+    map3d.inertia = null; map3d.inertia2d = null; map3d.pointers = {}; map3d.pinch = null; map3d.dragging = false; map3d.gestureHadPinch = false;
+    map3d.map2d = { scale: 1, ox: 0, oy: 0 };
+    try { var cv = map3d.canvas || $('#mapCanvas'); if (cv) cv.classList.remove('map-dragging'); } catch (e) {}
     addLog('MAP3D', '重置 3D 视角');
   }
   function map3dPan(dx, dy) {
     var t = map3d.target; if (!t) return;
-    var k = map3d.radius * 0.0016;
+    var cv = map3d.canvas, vh = Math.max(160, (cv && cv.clientHeight) || 220);
+    var k = map3d.radius * 0.00376 * (220 / vh);
     var c = Math.cos(map3d.theta), s = Math.sin(map3d.theta);
-    t.x -= (dx * c - dy * s) * k;
-    t.z += (dx * s + dy * c) * k;
+    t.x -= (dx * c + dy * s) * k;
+    t.z += (dx * s - dy * c) * k;
+  }
+  function map3dApplyInertia(dt) {
+    var it = map3d.inertia; if (!it || map3d.mode !== '3d' || !dt) return;
+    var dec = Math.exp(-dt * 4.6);
+    if (it.theta) { map3d.theta += it.theta * dt; it.theta *= dec; if (Math.abs(it.theta) < 0.02) it.theta = 0; }
+    if (it.phi) { map3d.phi = Math.max(0.18, Math.min(1.48, map3d.phi + it.phi * dt)); it.phi *= dec; if (Math.abs(it.phi) < 0.02) it.phi = 0; }
+    if (it.panX || it.panY) {
+      map3dPan(it.panX * dt, it.panY * dt);
+      it.panX *= dec; it.panY *= dec;
+      if (Math.abs(it.panX) < 2) it.panX = 0; if (Math.abs(it.panY) < 2) it.panY = 0;
+    }
+    if (!it.theta && !it.phi && !it.panX && !it.panY) map3d.inertia = null;
   }
   function map3dSwitchFallback() {
     var cv = map3d.canvas || $('#mapCanvas'); if (!cv || !cv.parentNode) return;
@@ -3935,11 +3980,68 @@
     renderMapFallback2D(fresh);
     addLog('MAP3D', 'WebGL 上下文异常，已切换到 2D 备用地图');
   }
+  function map2dClampPan() {
+    var st = map3d.map2d || (map3d.map2d = { scale: 1, ox: 0, oy: 0 });
+    var cv = map3d.canvas || $('#mapCanvas');
+    var w = Math.max(220, (cv && cv.clientWidth) || 330), h = Math.max(140, (cv && cv.clientHeight) || 220);
+    var mx = w * (0.35 + st.scale * 0.45), my = h * (0.35 + st.scale * 0.45);
+    st.ox = Math.max(-mx, Math.min(mx, st.ox)); st.oy = Math.max(-my, Math.min(my, st.oy));
+  }
+  function map2dZoomAt(factor, sx, sy) {
+    var st = map3d.map2d || (map3d.map2d = { scale: 1, ox: 0, oy: 0 });
+    var cv = map3d.canvas || $('#mapCanvas');
+    var w = Math.max(220, (cv && cv.clientWidth) || 330), h = Math.max(140, (cv && cv.clientHeight) || 220);
+    var cx = w / 2, cy = h / 2;
+    var nz = Math.max(1, Math.min(4, st.scale * (Number(factor) || 1)));
+    if (Math.abs(nz - st.scale) < 0.0001) return;
+    var bx = (sx - cx - st.ox) / st.scale + cx, by = (sy - cy - st.oy) / st.scale + cy;
+    st.ox = sx - cx - (bx - cx) * nz; st.oy = sy - cy - (by - cy) * nz; st.scale = nz;
+    map2dClampPan();
+  }
+  function map2dPick(ev) {
+    var cv = map3d.canvas || $('#mapCanvas'); if (!cv) return;
+    var r = cv.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
+    var hits = window.__mapCanvasHits || [];
+    for (var i = 0; i < hits.length; i++) {
+      var dx = x - hits[i].x, dy = y - hits[i].y;
+      if (dx * dx + dy * dy <= hits[i].r * hits[i].r) { mapMoveTo(hits[i].id); return; }
+    }
+  }
+  function map2dSetInertia(vx, vy) {
+    if (Math.abs(vx) < 0.03 && Math.abs(vy) < 0.03) return;
+    map3d.inertia2d = { vx: Math.max(-1800, Math.min(1800, vx * 1000)), vy: Math.max(-1800, Math.min(1800, vy * 1000)), last: performance.now() };
+    requestAnimationFrame(map2dInertiaStep);
+  }
+  function map2dInertiaStep(now) {
+    var it = map3d.inertia2d; if (!it) return;
+    var cv = map3d.canvas || $('#mapCanvas');
+    if (!cv || map3d.mode !== '2d-fallback') { map3d.inertia2d = null; return; }
+    var dt = Math.min(0.05, Math.max(0, (now - (it.last || now)) / 1000)); it.last = now;
+    if (dt > 0) {
+      var st = map3d.map2d || (map3d.map2d = { scale: 1, ox: 0, oy: 0 });
+      st.ox += it.vx * dt; st.oy += it.vy * dt; map2dClampPan(); renderMapFallback2D(cv);
+    }
+    var dec = Math.exp(-dt * 5.2); it.vx *= dec; it.vy *= dec;
+    if (Math.abs(it.vx) < 15 && Math.abs(it.vy) < 15) { map3d.inertia2d = null; return; }
+    requestAnimationFrame(map2dInertiaStep);
+  }
   function bindMap3DControls() {
     var cv = $('#mapCanvas'); if (!cv) return;
-    cv.style.touchAction = 'none';
-    map3d.pointers = {}; map3d.pinch = null;
+    cv.style.touchAction = 'none'; cv.style.userSelect = 'none'; cv.style.webkitUserSelect = 'none';
+    map3d.canvas = cv;
+    if (cv.__m3dBound) { map3d.pointers = {}; map3d.pinch = null; return; }
+    cv.__m3dBound = true;
+    map3d.pointers = {}; map3d.pinch = null; map3d.inertia = null; map3d.inertia2d = null; map3d.dragging = false; map3d.gestureHadPinch = false;
     function countPts() { return Object.keys(map3d.pointers).length; }
+    function ptsList() { return Object.keys(map3d.pointers).map(function (k) { return map3d.pointers[k]; }); }
+    function nowMs(ev) { return (ev && ev.timeStamp) ? ev.timeStamp : performance.now(); }
+    function cvSize() { return { w: Math.max(220, cv.clientWidth || 330), h: Math.max(150, cv.clientHeight || 220) }; }
+    function twoGeo() {
+      var ps = ptsList(); if (ps.length < 2) return null;
+      var a = ps[0], b = ps[1];
+      return { dist: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 };
+    }
+    function endDragVisual() { map3d.dragging = false; try { cv.classList.remove('map-dragging'); } catch (e) {} }
     cv.addEventListener('webglcontextlost', function (ev) {
       ev.preventDefault();
       addLog('MAP3D', 'WebGL 上下文丢失，等待恢复…');
@@ -3952,61 +4054,105 @@
     });
     cv.addEventListener('contextmenu', function (ev) { if (map3d.mode === '3d') ev.preventDefault(); });
     cv.addEventListener('pointerdown', function (ev) {
-      if (map3d.mode !== '3d') return;
-      map3d.pointers[ev.pointerId] = { x: ev.clientX, y: ev.clientY, button: ev.button || 0, shift: !!ev.shiftKey, moved: 0 };
+      if (map3d.mode !== '3d' && map3d.mode !== '2d-fallback') return;
+      if (ev.pointerType === 'mouse' && ev.button === 1) return;
+      map3d.inertia = null; map3d.inertia2d = null;
+      map3d.pointers[ev.pointerId] = { x: ev.clientX, y: ev.clientY, startX: ev.clientX, startY: ev.clientY, button: ev.button || 0, shift: !!ev.shiftKey, moved: 0, t0: Date.now(), lastT: nowMs(ev), vx: 0, vy: 0, pointerType: ev.pointerType || 'mouse' };
       try { cv.setPointerCapture(ev.pointerId); } catch (e) {}
-      if (countPts() === 2) {
-        var ps = Object.keys(map3d.pointers).map(function (k) { return map3d.pointers[k]; });
-        map3d.pinch = { dist: Math.max(1, Math.hypot(ps[0].x - ps[1].x, ps[0].y - ps[1].y)), mx: (ps[0].x + ps[1].x) / 2, my: (ps[0].y + ps[1].y) / 2 };
-      } else map3d.pinch = null;
+      if (countPts() === 1) {
+        map3d.gestureHadPinch = false; map3d.pinch = null; map3d.dragging = true; try { cv.classList.add('map-dragging'); } catch (e) {}
+      } else if (countPts() >= 2) {
+        map3d.gestureHadPinch = true; map3d.inertia = null; map3d.inertia2d = null; map3d.pinch = twoGeo(); map3d.dragging = true; try { cv.classList.add('map-dragging'); } catch (e) {}
+      }
     });
     cv.addEventListener('pointermove', function (ev) {
-      if (map3d.mode !== '3d') return;
+      if (map3d.mode !== '3d' && map3d.mode !== '2d-fallback') return;
       var p = map3d.pointers[ev.pointerId]; if (!p) return;
-      var dx = ev.clientX - p.x, dy = ev.clientY - p.y;
-      p.x = ev.clientX; p.y = ev.clientY; p.moved += Math.abs(dx) + Math.abs(dy);
-      if (countPts() >= 2) {
-        var ps = Object.keys(map3d.pointers).map(function (k) { return map3d.pointers[k]; });
-        var dist = Math.max(1, Math.hypot(ps[0].x - ps[1].x, ps[0].y - ps[1].y));
-        var mx = (ps[0].x + ps[1].x) / 2, my = (ps[0].y + ps[1].y) / 2;
-        if (map3d.pinch) {
-          map3d.radius = Math.max(5, Math.min(55, map3d.radius * (map3d.pinch.dist / dist)));
-          map3dPan(mx - map3d.pinch.mx, my - map3d.pinch.my);
-        }
-        map3d.pinch = { dist: dist, mx: mx, my: my };
+      if (ev.cancelable) ev.preventDefault();
+      var dx = ev.clientX - p.x, dy = ev.clientY - p.y; if (!dx && !dy) return;
+      var t = nowMs(ev), dtm = Math.max(4, Math.min(80, t - p.lastT));
+      p.x = ev.clientX; p.y = ev.clientY; p.moved += Math.hypot(dx, dy);
+      p.vx = p.vx * 0.62 + (dx / dtm) * 0.38; p.vy = p.vy * 0.62 + (dy / dtm) * 0.38; p.lastT = t;
+      if (map3d.mode === '2d-fallback') {
+        var st = map3d.map2d || (map3d.map2d = { scale: 1, ox: 0, oy: 0 });
+        if (countPts() >= 2) {
+          var geo = twoGeo(); if (!geo) return;
+          if (map3d.pinch) {
+            var ratio = Math.max(0.8, Math.min(1.25, geo.dist / Math.max(1, map3d.pinch.dist)));
+            map2dZoomAt(ratio, geo.mx, geo.my);
+            st.ox += geo.mx - map3d.pinch.mx; st.oy += geo.my - map3d.pinch.my; map2dClampPan();
+          }
+          map3d.pinch = geo;
+        } else { st.ox += dx; st.oy += dy; map2dClampPan(); }
+        try { renderMapFallback2D(cv); } catch (e) {}
         return;
       }
+      if (map3d.mode !== '3d') return;
+      if (countPts() >= 2) {
+        var g3 = twoGeo(); if (!g3) return;
+        if (!map3d.pinch) { map3d.pinch = g3; return; }
+        var prev = map3d.pinch;
+        var r3 = Math.max(0.78, Math.min(1.28, g3.dist / Math.max(1, prev.dist)));
+        map3d.radius = Math.max(5, Math.min(55, map3d.radius * Math.pow(r3, 0.9)));
+        map3dPan(g3.mx - prev.mx, g3.my - prev.my);
+        map3d.pinch = g3;
+        return;
+      }
+      var sz = cvSize();
       if (p.button === 2 || p.shift) map3dPan(dx, dy);
       else {
-        map3d.theta -= dx * 0.008;
-        map3d.phi = Math.max(0.2, Math.min(1.45, map3d.phi - dy * 0.006));
+        map3d.theta -= dx / Math.max(220, sz.w) * 2.8;
+        map3d.phi = Math.max(0.18, Math.min(1.48, map3d.phi - dy / Math.max(150, sz.h) * 1.8));
       }
     });
     function release(ev) {
-      if (map3d.mode !== '3d') return;
-      var p = map3d.pointers[ev.pointerId];
-      if (p) {
-        var wasSingle = countPts() === 1;
-        delete map3d.pointers[ev.pointerId];
-        map3d.pinch = null;
-        if (wasSingle && p.moved < 8 && (ev.type === 'pointerup')) map3dPick(ev);
+      if (map3d.mode !== '3d' && map3d.mode !== '2d-fallback') return;
+      var p = map3d.pointers[ev.pointerId]; if (!p) return;
+      var remaining = countPts() - 1, wasPinch = map3d.gestureHadPinch;
+      delete map3d.pointers[ev.pointerId]; map3d.pinch = null;
+      if (remaining === 1) {
+        var rem = ptsList()[0];
+        if (rem) { rem.moved = Math.max(rem.moved, 20); rem.vx = 0; rem.vy = 0; rem.lastT = nowMs(ev); }
+        return;
       }
+      if (remaining > 0) return;
+      endDragVisual();
+      var moved = p.moved, dt = Date.now() - p.t0, isUp = ev.type === 'pointerup';
+      if (isUp && map3d.mode === '2d-fallback') {
+        if (!wasPinch && moved < 9 && dt < 600) { map3d.last2dTapAt = Date.now(); map3d.suppressClickUntil = Date.now() + 450; map2dPick(ev); }
+        else if (!wasPinch && moved >= 9) map2dSetInertia(p.vx, p.vy);
+      } else if (isUp && map3d.mode === '3d') {
+        if (!wasPinch && moved < 9 && dt < 600) map3dPick(ev);
+        else if (!wasPinch && moved >= 9) {
+          var sz = cvSize(), isPan = p.button === 2 || p.shift;
+          if (isPan) map3d.inertia = { mode: '3d', panX: Math.max(-1500, Math.min(1500, p.vx * 1000)), panY: Math.max(-1500, Math.min(1500, p.vy * 1000)), theta: 0, phi: 0 };
+          else {
+            var tv = -(p.vx * 1000) / Math.max(220, sz.w) * 2.8, pv = -(p.vy * 1000) / Math.max(150, sz.h) * 1.8;
+            map3d.inertia = { mode: '3d', theta: Math.max(-4.5, Math.min(4.5, tv)), phi: Math.max(-2.5, Math.min(2.5, pv)), panX: 0, panY: 0 };
+          }
+        }
+      }
+      map3d.gestureHadPinch = false;
     }
     cv.addEventListener('pointerup', release);
     cv.addEventListener('pointercancel', release);
+    cv.addEventListener('lostpointercapture', release);
     cv.addEventListener('wheel', function (ev) {
-      if (map3d.mode !== '3d') return;
+      if (map3d.mode !== '3d' && map3d.mode !== '2d-fallback') return;
       ev.preventDefault();
-      map3d.radius = Math.max(5, Math.min(55, map3d.radius * (ev.deltaY > 0 ? 1.1 : 0.9)));
+      var dy = ev.deltaY * (ev.deltaMode === 1 ? 16 : 1);
+      if (map3d.mode === '2d-fallback') {
+        var r = cv.getBoundingClientRect();
+        map2dZoomAt(Math.exp(-dy * 0.0015), ev.clientX - r.left, ev.clientY - r.top);
+        try { renderMapFallback2D(cv); } catch (e) {}
+      } else {
+        map3d.radius = Math.max(5, Math.min(55, map3d.radius * Math.exp(Math.max(-140, Math.min(140, dy)) * 0.0013)));
+      }
     }, { passive: false });
     cv.addEventListener('click', function (ev) {
       if (map3d.mode === '3d') return;
-      var r = cv.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
-      var hits = window.__mapCanvasHits || [];
-      for (var i = 0; i < hits.length; i++) {
-        var dx = x - hits[i].x, dy = y - hits[i].y;
-        if (dx * dx + dy * dy <= hits[i].r * hits[i].r) { mapMoveTo(hits[i].id); return; }
-      }
+      if (Date.now() < (map3d.suppressClickUntil || 0) || Date.now() - (map3d.last2dTapAt || 0) < 600) return;
+      map2dPick(ev);
     });
   }
 
@@ -7017,7 +7163,7 @@
   function bindHome() {
     bindMap3DControls();
     var mrv = $('#btnMapResetView');
-    if (mrv) mrv.addEventListener('click', function () { map3dResetView(); toast('3D 视角已重置'); });
+    if (mrv) mrv.addEventListener('click', function () { map3dResetView(); try { renderMapCanvas(); } catch (e) {} toast('地图视角已重置'); });
     var mab = $('#btnMapAuto');
     if (mab) mab.addEventListener('click', function () {
       map3d.autoRotate = !map3d.autoRotate;
@@ -9589,7 +9735,7 @@
     if (r2) r2.addEventListener('click', fetchProcessList);
     var out = $('#termOut');
     if (out && !out.childNodes.length) {
-      termWrite('810 IKSG 内置终端 v3.24.0 · 输入 help 查看内建命令；支持命令历史芯片、运行状态 / 耗时与输出复制；非 root，以应用权限运行 /system/bin/sh', 'meta');
+      termWrite('810 IKSG 内置终端 v3.25.0 · 输入 help 查看内建命令；支持命令历史芯片、运行状态 / 耗时与输出复制；非 root，以应用权限运行 /system/bin/sh', 'meta');
     }
     renderTermHistoryChips();
     termRefreshStatus();
@@ -10234,7 +10380,7 @@
     try { if (Bridge && typeof Bridge.systemInfo === 'function') info = JSON.parse(Bridge.systemInfo() || '{}'); } catch (e) {}
     var rows = [];
     rows.push('== 810 IKSG · Volcano 监督快照 ==');
-    rows.push('version 3.24.0 · pid ' + (info.pid != null ? info.pid : '?') + ' · uptime ' + fmtDur(info.uptimeMs));
+    rows.push('version 3.25.0 · pid ' + (info.pid != null ? info.pid : '?') + ' · uptime ' + fmtDur(info.uptimeMs));
     rows.push('页面 ' + currentTab + ' / ' + toolsMode + ' · ' + (document.hidden ? '后台' : '前台'));
     rows.push('内存 PSS ' + (info.pssKb ? (Math.round(info.pssKb / 102.4) / 10) + ' MB' : '—') + ' · 系统可用 ' + (info.memAvail ? fmtBytes(info.memAvail) + ' / ' + fmtBytes(info.memTotal) : '—'));
     rows.push('线程 ' + (info.threadCount != null ? info.threadCount : '?') + ' · CPU ' + (info.cpus || '?') + ' 核');
@@ -11459,7 +11605,7 @@
   /* ============================================================
    *  First-boot local compile (non-skippable onboarding)
    * ============================================================ */
-  var APP_VERSION = '3.24.0';
+  var APP_VERSION = '3.25.0';
   var ONBOARD_KEY = 'yjsp.onboard.v1';
   var COMPILE_PENDING_KEY = 'yjsp.compile.pending';
   var ADULT_PACK = null;
@@ -13916,7 +14062,7 @@
     setInterval(function () { var dd = null; try { dd = refreshDaily(false); } catch (e) {} if (dd && dd.changed) { try { renderGiftCard(); refreshStats(); } catch (e) {} } }, 60000);
     setTimeout(checkSchedules, 2500);
     buildBuiltin();
-    addLog('APP', '810 IKSG 3.24.0 初始化完成 · 道路等级与带权路线 / 天气与昼夜 3D 环境 / 文案审计修正就绪');
+    addLog('APP', '810 IKSG 3.25.0 初始化完成 · 地图拖动惯性 / 双指缩放平移 / 2D 地图拖动缩放 / 防误触优化就绪');
 
     if (settings.notify && Bridge && Bridge.notifyLine) {
       setTimeout(function () {
