@@ -1722,6 +1722,10 @@
     setDesire: function (v) { stats.desire = clampDesire(Number(v) || 0); save(LS.stats, stats); refreshStats(); return stats.desire; },
     orgasm: lustTryOrgasm, scheduleTick: scheduleLustTick, countdown: startLustCountdown
   };
+  window.YJSP_V316 = {
+    locations: LOCATION_SCENE_MAP, current: function () { var sc = currentLocationScene(); return sc ? { loc: sc.loc.id, idx: sc.idx, id: sc.item.id, img: sc.item.img, name: sc.item.name } : null; },
+    renderMapScene: renderMapScene, openScene: openCurrentScene
+  };
   window.YJSP_V315 = {
     gallery: function () { return JSON.parse(JSON.stringify(GALLERY_DATA)); },
     eventCount: function () { return GALLERY_DATA.event.length; }
@@ -2238,7 +2242,7 @@
     }
     try { renderDatePlanner(); } catch (e) {}
     renderMapCanvas(); renderMapActions(); try { renderMapCacheState(); } catch (e) {} try { renderScheduleLine(); } catch (e) {}
-    try { renderFestivalUI(); renderDateExtras(); renderMusicSceneCard(); } catch (e) {}
+    try { renderFestivalUI(); renderDateExtras(); renderMusicSceneCard(); renderMapScene(); } catch (e) {}
   }
   var LOCATION_ACTIONS = {
     home: [
@@ -7247,6 +7251,7 @@
             { id: 'mountain', name: '茶沢山山顶', sub: '山顶观景台 · 下北沢街区与海岸线', img: 'gallery/event_mountain.webp', desc: '常服：白色短袖 T 恤（胸前黑色弧形 ISLANDERS 字样）、茶棕短裤、白/棕运动鞋、米白挎包、柠檬黄运动发带、黑短发。先輩站在左侧石阶顶端，一手叉腰、一手抬到额前遮阳远眺右侧海岸，侧脸张嘴开朗大笑，短发扬起；远景下北沢街区、沙滩海岸线、蓝天白云与野花，清爽明亮。' },
             { id: 'beach', name: '夏日海滩', sub: '遮阳伞 · 海浪 · 湖蓝比基尼', img: 'gallery/event_beach.webp', desc: '微湿黑色短 bob + 湖蓝发夹、健康浅小麦肤色、丰满运动身材；湖蓝色纯色三角杯三点式比基尼（白色细带绕颈与侧系带），一手提着白色细跟高跟凉鞋（湖蓝脚背带与脚踝带）。先輩在右侧浅水浪花中奔跑踏浪、另一手高举，眨眼张嘴大笑；左侧红白遮阳伞、躺椅与冰镇汽水，碧海蓝天与积云。' },
             { id: 'livehouse', name: '下北沢ライブハウス', sub: '观众席应援 · 舞台灯光与荧光棒', img: 'gallery/event_livehouse.webp', desc: '先輩是台下观众：常服（白 T 胸前清晰黑色弧形 ISLANDERS 字样 + 茶棕短裤 + 白/棕运动鞋 + 米白挎包 + 柠檬黄运动发带 + 黑短发）站在中央偏右的前景观众席，双手高举绿色荧光棒应援，转头面向镜头张嘴兴奋大笑；左侧中景舞台有乐队成员剪影、鼓组、音箱堆、暖橙紫聚光灯与串灯，周围是观众剪影与成排荧光棒。' },
+            { id: 'theater_venue', name: '下北沢小劇場外观', sub: '傍晚街景 · 小剧场入口与暖灯', img: 'gallery/event_theater_venue.webp', desc: '下北沢小劇場建筑外观（场景空镜）：木质门面、红丝绒椭圆招牌与暖色灯泡、剧面具海报、深蓝暖帘、门前自行车与盆栽、街道行人剪影与远处霓虹灯；傍晚暖光，无角色，无文字水印。' },
     ],
     avatar: []
   };
@@ -9169,7 +9174,7 @@
     try { if (Bridge && typeof Bridge.systemInfo === 'function') info = JSON.parse(Bridge.systemInfo() || '{}'); } catch (e) {}
     var rows = [];
     rows.push('== 810 IKSG · Volcano 监督快照 ==');
-    rows.push('version 3.15.0 · pid ' + (info.pid != null ? info.pid : '?') + ' · uptime ' + fmtDur(info.uptimeMs));
+    rows.push('version 3.16.0 · pid ' + (info.pid != null ? info.pid : '?') + ' · uptime ' + fmtDur(info.uptimeMs));
     rows.push('页面 ' + currentTab + ' / ' + toolsMode + ' · ' + (document.hidden ? '后台' : '前台'));
     rows.push('内存 PSS ' + (info.pssKb ? (Math.round(info.pssKb / 102.4) / 10) + ' MB' : '—') + ' · 系统可用 ' + (info.memAvail ? fmtBytes(info.memAvail) + ' / ' + fmtBytes(info.memTotal) : '—'));
     rows.push('线程 ' + (info.threadCount != null ? info.threadCount : '?') + ' · CPU ' + (info.cpus || '?') + ' 核');
@@ -10394,7 +10399,7 @@
   /* ============================================================
    *  First-boot local compile (non-skippable onboarding)
    * ============================================================ */
-  var APP_VERSION = '3.15.0';
+  var APP_VERSION = '3.16.0';
   var ONBOARD_KEY = 'yjsp.onboard.v1';
   var COMPILE_PENDING_KEY = 'yjsp.compile.pending';
   var ADULT_PACK = null;
@@ -11839,7 +11844,7 @@
     var mc = ensureMusicCollection(), setOn = hasMusicSet(band.id);
     var caption = '与先輩在 ' + band.name + ' 演出后的合影（票根 ' + (ls.ticketNo || ('SHM-' + String(mc.tickets || 0).padStart(4, '0'))) + ' · 气氛 ' + ls.hype + '%）';
     ls.photoTaken = true;
-    mc.photos.push({ bandId: band.id, bandName: band.name, caption: caption, hype: ls.hype, at: Date.now() });
+    mc.photos.push({ bandId: band.id, bandName: band.name, caption: caption, img: 'gallery/event_livehouse.webp', hype: ls.hype, at: Date.now() });
     stats.mood = clampState((Number(stats.mood) || 0) + 2);
     stats.possess = Math.min(100, (Number(stats.possess) || 0) + 3);
     addFavor(8 + (setOn ? 2 : 0));
@@ -11989,6 +11994,8 @@
       if (!show) return;
       var title = $('#musicSceneTitle'), hint = $('#musicSceneHint'), text = $('#musicSceneText'), acts = $('#musicSceneActions'), col = $('#musicCollectionLine');
       var mc = ensureMusicCollection();
+      var photoThumb = $('#musicPhotoThumb');
+      if (photoThumb) { if (type === 'livehouse' && mc.photos && mc.photos.length) { photoThumb.src = mc.photos[mc.photos.length - 1].img || 'gallery/event_livehouse.webp'; photoThumb.style.display = 'block'; } else { photoThumb.style.display = 'none'; } }
       var setsOwned = ownedMusicSets();
       if (col) col.textContent = '音乐街图鉴：唱片 ' + Object.keys(mc.records).length + '/4 · 古着 ' + Object.keys(mc.vintage).length + '/4 · Livehouse 演出 ' + (mc.shows || 0) + ' 场 · 小剧场 ' + (mc.theaterShows || 0) + ' 场 · 票根 ' + (mc.tickets || 0) + ' · 粉丝度 ' + (mc.totalFans || 0) + ' · 合影 ' + (mc.photos ? mc.photos.length : 0) + ' · 签名盘 ' + Object.keys(mc.signed || {}).length + '/4 · 套装 ' + setsOwned.length + '/4';
       acts.innerHTML = '';
@@ -12038,6 +12045,34 @@
         mk('theater_backstage', null, '后台探班', false, '');
       }
     } catch (e) {}
+  }
+  var LOCATION_SCENE_MAP = {
+    forest: { galleryId: 'forest' }, mountain: { galleryId: 'mountain' }, beach: { galleryId: 'beach' },
+    livehouse: { galleryId: 'livehouse' }, onsen: { galleryId: 'yukata' }, theater: { galleryId: 'theater_venue' }
+  };
+  function currentLocationScene() {
+    var cur = mapCurrent(); if (!cur) return null;
+    var m = LOCATION_SCENE_MAP[cur.type]; if (!m) return null;
+    for (var i = 0; i < GALLERY_DATA.event.length; i++) {
+      if (GALLERY_DATA.event[i].id === m.galleryId) return { idx: i, item: GALLERY_DATA.event[i], loc: cur };
+    }
+    return null;
+  }
+  function renderMapScene() {
+    try {
+      var strip = $('#mapSceneStrip'); if (!strip) return;
+      var sc = currentLocationScene();
+      if (!sc) { strip.style.display = 'none'; return; }
+      strip.style.display = 'block';
+      var img = $('#mapSceneImg'), ti = $('#mapSceneTitle'), hint = $('#mapSceneHint');
+      if (img) { img.src = sc.item.img; img.alt = sc.item.name; }
+      if (ti) ti.textContent = sc.loc.name + ' · ' + sc.item.name;
+      if (hint) hint.textContent = '当前地点场景图';
+    } catch (e) {}
+  }
+  function openCurrentScene() {
+    var sc = currentLocationScene(); if (!sc) return false;
+    try { openGalleryViewer('event', sc.idx); return true; } catch (e) { return false; }
   }
   function bindMusicScene() {
     var acts = $('#musicSceneActions'); if (!acts || acts.__msBound) return; acts.__msBound = true;
@@ -12095,7 +12130,7 @@
     addPresetTracks();
 
     bindHome();
-    try { bindChatContext(); bindFestival(); bindDate2(); bindGiftWish(); bindLustProgression(); bindDataTools(); bindMusicScene(); $$('#generalActions .action-btn').forEach(function (b) { b.setAttribute('data-mode', 'instant'); }); } catch (e) {}
+    try { bindChatContext(); bindFestival(); bindDate2(); bindGiftWish(); bindLustProgression(); bindDataTools(); bindMusicScene(); var bsv = $('#btnMapSceneView'); if (bsv && !bsv.__msv) { bsv.__msv = true; bsv.addEventListener('click', function () { if (!openCurrentScene()) toast('当前地点暂无场景图'); }); } $$('#generalActions .action-btn').forEach(function (b) { b.setAttribute('data-mode', 'instant'); }); } catch (e) {}
     try { autoBackupOnInit(); } catch (e) {}
     try { renderGiftCard(); applyWeatherUI(); } catch (e) {}
     bindQuotes();
@@ -12138,7 +12173,7 @@
     setInterval(function () { var dd = null; try { dd = refreshDaily(false); } catch (e) {} if (dd && dd.changed) { try { renderGiftCard(); refreshStats(); } catch (e) {} } }, 60000);
     setTimeout(checkSchedules, 2500);
     buildBuiltin();
-    addLog('APP', '810 IKSG 3.15.0 初始化完成 · 森林 / 茶沢山 / 海滩 / Livehouse 新场景卡与画廊收录就绪');
+    addLog('APP', '810 IKSG 3.16.0 初始化完成 · 地点场景图联动 / 合影缩略图 / 小剧场外观卡就绪');
 
     if (settings.notify && Bridge && Bridge.notifyLine) {
       setTimeout(function () {

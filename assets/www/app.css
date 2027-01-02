@@ -729,3 +729,8 @@ body.sex-theme .next-steps-card .card-title h3{color:#ff9cc4}
 .music-scene-card .card-title h3{color:#d9c3ff;letter-spacing:.4px}
 .music-scene-card .eng-meta{color:#e9e2f4}
 body.sex-theme .music-scene-card{background:linear-gradient(180deg,rgba(255,92,150,.10),rgba(255,92,150,.03));border-color:rgba(255,92,150,.45)}
+
+/* ---------- 3.16.0 location scene strip ---------- */
+.map-scene-strip{border:1px solid rgba(255,212,0,.30);background:linear-gradient(180deg,rgba(255,212,0,.05),rgba(0,0,0,.10));color:var(--ink)}
+.map-scene-strip .card-title h3{color:var(--y)}
+body.sex-theme .map-scene-strip{border-color:rgba(255,92,150,.38)}
