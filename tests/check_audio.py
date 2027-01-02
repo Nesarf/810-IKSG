@@ -41,9 +41,30 @@ for root, dirs, fs in os.walk(AUDIO):
         for bad in (b'online-audio-converter', b'magictea', b'apkpure', b'workers.dev'):
             if bad in data: errs.append(f'residue {bad.decode()} in {os.path.relpath(p, ROOT)}')
 
+BAND_TRACKS = (
+    ('band_shimokita_boys.ogg', '下北沢ボーイズ 午後のストリート'),
+    ('band_shelter_girls.ogg', 'シェルター・ガールズ 赤いスニーカー'),
+    ('band_chasawa_blues.ogg', '茶沢ブルースバンド 茶沢の夜'),
+    ('band_neon_noise.ogg', 'ネオン・ノイズ ネオンの海'),
+)
+
 try:
     from mutagen.oggvorbis import OggVorbis
     from mutagen.mp3 import MP3
+    for fn, title in BAND_TRACKS:
+        p = os.path.join(AUDIO, fn)
+        if not os.path.isfile(p): errs.append(f'missing {fn}'); continue
+        try:
+            a = OggVorbis(p); t = a.tags
+        except Exception as e:
+            errs.append(f'read tags {fn}: {e}'); continue
+        if getattr(t, 'vendor', None) != 'inm': errs.append(f'{fn} vendor={getattr(t, "vendor", None)!r}')
+        for k in ('artist', 'albumartist', 'composer', 'album', 'comment', 'copyright', 'encoder'):
+            if list(t.get(k, [])) != ['inm']: errs.append(f'{fn} {k}={list(t.get(k, []))!r}')
+        if list(t.get('title', [])) != [title]: errs.append(f'{fn} TITLE={list(t.get("title", []))!r}')
+        for k, v in [('vendor', getattr(t, 'vendor', ''))] + list(t.items()):
+            s = ' '.join(v) if isinstance(v, list) else str(v)
+            if site.search(s): errs.append(f'site residue {fn} {k}: {s[:40]}')
     for fn in fnames:
         p = os.path.join(BEAST, fn)
         if not os.path.isfile(p): continue
@@ -89,4 +110,4 @@ if errs:
     print('AUDIO CHECK FAIL:', len(errs), 'problem(s)')
     for e in errs[:20]: print(' -', e)
     sys.exit(1)
-print('AUDIO CHECK PASS: 223 voice clips + 2 tracks, line filenames, inm credits, no site residue')
+print('AUDIO CHECK PASS: 223 voice clips + 6 tracks, line filenames, inm credits, no site residue')

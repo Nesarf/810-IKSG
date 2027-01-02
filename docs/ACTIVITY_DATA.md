@@ -30,7 +30,7 @@
 
 - `MUSIC_BANDS` 4 队：`shimokita_boys`（舞台强调色 `#ffd400`）、`shelter_girls`（`#ff5c96`）、`chasawa_blues`（`#7ad0ff`）、`neon_noise`（`#b48cff`）；音乐卡打开时设置 CSS 变量 `--band-accent`，标题、边框与强调色随当前/上一场乐队变化。
 - 音乐卡提示 `#musicSceneHint`：演出中显示「演出中 · 乐队名」，演出结束显示「上一场 · 乐队名」，无演出时显示「乐队与地下音乐」。
-- 演出 BGM：`stats.liveShow.bgmTrack`（按乐队索引轮换 `INMU-KING.mp3` / `YAJU-U.mp3`，循环，音量 0.32）；`stats.liveShow.bgmOn` / 全局 `liveShowBgmOn` 由「音乐：开 / 静音」按钮切换；离开 Livehouse 自动停止并释放 `Audio`。
+- 演出 BGM：`stats.liveShow.bgmTrack`（3.21.0 起优先使用 `BAND_BGM_TRACKS` 四支乐队专属 OGG：`band_shimokita_boys.ogg` / `band_shelter_girls.ogg` / `band_chasawa_blues.ogg` / `band_neon_noise.ogg`，缺失时回退 `INMU-KING.mp3` / `YAJU-U.mp3`，循环，音量 0.32）；`stats.liveShow.bgmOn` / 全局 `liveShowBgmOn` 由「音乐：开 / 静音」按钮切换；离开 Livehouse 自动停止并释放 `Audio`。
 - 演出状态 `stats.liveShow` 其余字段见 `docs/SYSTEMS_DATA.md` §4；`YJSP_V318` 导出 `bandAccents / dateScene / renderDate`。
 
 ## 5. 场景图映射汇总（`LOCATION_SCENE_MAP`）

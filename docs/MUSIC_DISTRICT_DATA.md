@@ -123,7 +123,7 @@
 ## 11. 3.20.0 收藏墙与唱片播放
 
 - `musicCollection.listenLog` 最近 20 条试听 / 播放记录（`{ kind:'audition'|'play', recordId, bandId, at }`）；`lastPlayedRecord` 记录最近播放 LP。
-- `toggleRecordPreview(recordId)`：已收藏 LP 可播放 / 停止（循环 `INMU-KING.mp3` / `YAJU-U.mp3`，音量 0.28），与 Livehouse BGM 互斥；状态通过 `recordPreviewState()` 查询。
+- `toggleRecordPreview(recordId)`：已收藏 LP 可播放 / 停止（3.21.0 起循环对应乐队专属 BGM，缺失时回退 `INMU-KING.mp3` / `YAJU-U.mp3`，音量 0.28），与 Livehouse BGM 互斥；状态通过 `recordPreviewState()` 查询。
 - 古着收藏里程碑：收藏第 2 件时好感 +4 / 心情 +3；第 4 件时好感 +8 / 信赖 +4 / 占有欲 +2 / 心情 +4；`musicCollection.vintageMilestones['2'|'4']` 记录时间戳并防止重复。
 - 地图页 `#collectionWallCard`（`#wallGrid`）显示：唱片收藏（播放 / 停止按钮 `button[data-wall-play]`）、古着收藏与里程碑、Livehouse 票根 SHM、小剧场票根 TH、四支乐队粉丝等级。
 
@@ -154,3 +154,38 @@
 
 - 新增 `tests/test_ikskg_v3200_district_terminal.mjs`：27 项断言，覆盖委托板 3 条每日委托与全部领取奖励、收藏墙与唱片播放、古着里程碑、Livehouse 三选一应援与 Lv.2 升级、地图数据 v2 与四店 3D 模型差异、终端状态/历史/复制/清空与日志筛选。
 - 全量回归：23 套 Playwright 共 526 项断言，全部 pass；音频检查与主题审计继续 pass。
+
+## 15. 3.21.0 地点场景卡扩展（15 → 19）
+
+- 新增 4 张 1200×800 本地矢量场景卡（Chromium 截图 + Pillow 转 WebP，无付费生图调用）：
+  - `cafe` → `gallery/event_cafe.webp`（红茶馆的午后）
+  - `home` → `gallery/event_home.webp`（野獃邸客厅）
+  - `park` → `gallery/event_park.webp`（夜色公园）
+  - `arcade` → `gallery/event_arcade.webp`（霓虹街机厅）
+- `LOCATION_SCENE_MAP` 扩至 12 类地点：forest / mountain / beach / livehouse / onsen / record / vintage / theater / cafe / home / park / arcade。
+- 画廊 `GALLERY_DATA.event` 15 → 19 张；默认地图 `dataVersion: 3, revision: 3, features:['music-district-3.21','scene-cards-19','venue-meta-v2','5-class-models','extra-scenes-4']`。
+- `EXTRA_TYPE_SCENES` 为 home / cafe / park / arcade 类型地点写入 `sceneId`，地图场景图条、剧情卡、约会面板与约会回忆自动使用新场景图。
+- `YJSP_V321.scenes() / sceneCount() / locationSceneMeta()` 提供查询。
+
+## 16. 3.21.0 各乐队专属 BGM
+
+- 新增 4 首本地合成 OGG BGM（numpy 合成 + ffmpeg libvorbis，22–33 秒循环，大小约 0.3–0.6 MB）：
+  - `band_shimokita_boys.ogg`（下北沢ボーイズ「午後のストリート」）
+  - `band_shelter_girls.ogg`（シェルター・ガールズ「赤いスニーカー」）
+  - `band_chasawa_blues.ogg`（茶沢ブルースバンド「茶沢の夜」）
+  - `band_neon_noise.ogg`（ネオン・ノイズ「ネオンの海」）
+- 元数据：Ogg vendor / artist / albumartist / composer / album / comment / copyright / encoder 全部为 `inm`，title 为对应曲名。
+- `BAND_BGM_TRACKS = { bandId: file }`；`liveShowBgmTrack(bandId)` 优先返回本乐队曲目，缺失时回退到 `LIVE_BGM_TRACKS`（INMU-KING / YAJU-U）。
+- Livehouse 演出 BGM 与已收藏 LP 的 `toggleRecordPreview` 共用该映射；BGM 切换按钮显示当前曲目与播放状态。
+- 音频资产合计 229 个文件：223 条语音 + 2 首旧曲 + 4 首新乐队 BGM；`tests/check_audio.py` 输出 `223 voice clips + 6 tracks`。
+
+## 17. 3.21.0 终端 ANSI 与命令补全
+
+- ANSI SGR：`termAppendAnsi` 解析 `\x1b[...m`，支持 0 重置、1 粗体、22 取消粗体、39 默认前景、30–37 / 90–97 基础色；渲染为 `ansi-red / ansi-green / ansi-yellow / ansi-blue / ansi-magenta / ansi-cyan / ansi-white / ansi-gray / ansi-bold` span；`termOut.textContent` 不保留转义码，复制输出为纯文本。
+- 命令补全：`termCompleteInput()` 对输入前缀匹配内建命令（help / clear / cls / pwd / cd / history / weather）；唯一命中时补全（cd / weather 追加空格）；否则匹配最近历史命令前缀；`Tab` 键与 `#btnTermComplete` 按钮触发；`#termCompleteHint` 给出提示。
+- 新增 `YJSP_V321.bandBgm() / termComplete() / termAnsiWrite()`。
+
+## 18. 3.21.0 测试
+
+- 新增 `tests/test_ikskg_v3210_scenes_bgm_terminal.mjs`：10 项断言，覆盖 4 张新场景与 WebP 文件、19 张画廊场景、dataVersion 3 与 12 类地点映射、四支乐队专属 BGM 与唱片播放、终端补全与 ANSI 彩色输出。
+- 全量回归：24 套 Playwright 共 536 项断言，全部 pass；音频检查 pass（223 语音 + 6 曲目）；主题审计 `white=0 lowContrast=0 errors=0`。

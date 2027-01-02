@@ -1779,6 +1779,21 @@
       return { id: id, type: loc.type, modelStyle: loc.modelStyle || '', children: g.children.length, types: types };
     }
   };
+  window.YJSP_V321 = {
+    scenes: function () { return JSON.parse(JSON.stringify(LOCATION_SCENE_MAP)); },
+    sceneCount: function () { return GALLERY_DATA.event.length; },
+    locationSceneMeta: function () {
+      var w = defaultMapWorld(), out = {};
+      ['home', 'cafe', 'park', 'arcade'].forEach(function (t) {
+        var l = w.locations.filter(function (x) { return x.type === t; })[0];
+        out[t] = l ? (l.sceneId || '') : '';
+      });
+      return out;
+    },
+    bandBgm: function () { return Object.assign({}, BAND_BGM_TRACKS); },
+    termComplete: termCompleteInput,
+    termAnsiWrite: function (text) { termWrite(text, 'out'); return true; }
+  };
   window.YJSP_V317 = {
     showStory: showStory, sceneForLoc: sceneImageForLocId,
     toggleBgm: toggleLiveShowBgm, bgmState: function () { return { on: liveShowBgmOn, track: stats.liveShow ? stats.liveShow.bgmTrack || '' : '', hasAudio: !!liveShowAudio }; },
@@ -1986,6 +2001,7 @@
     vintage: { w: 3.0, d: 2.6, h: 2.8, privacy: 'public', indoor: true, crowd: 'moderate' },
     theater: { w: 4.2, d: 3.6, h: 3.6, privacy: 'public', indoor: true, crowd: 'moderate' }
   };
+  var EXTRA_TYPE_SCENES = { home: { sceneId: 'home' }, cafe: { sceneId: 'cafe' }, park: { sceneId: 'park' }, arcade: { sceneId: 'arcade' } };
   var MUSIC_MAP_META = {
     livehouse: { sceneId: 'livehouse', musicVenue: 'livehouse', accent: '#b48cff', dailyHint: 'Livehouse 四阶段演出与三选一应援', modelStyle: 'livehouse-neon' },
     record: { sceneId: 'record', musicVenue: 'record', accent: '#ffb347', dailyHint: '唱片行今日试听与 LP 播放', modelStyle: 'record-vinyl' },
@@ -2060,6 +2076,8 @@
         var mm = MUSIC_MAP_META[id];
         loc.sceneId = mm.sceneId; loc.musicVenue = mm.musicVenue; loc.accent = mm.accent;
         loc.dailyHint = mm.dailyHint; loc.modelStyle = mm.modelStyle;
+      } else if (EXTRA_TYPE_SCENES[type]) {
+        loc.sceneId = EXTRA_TYPE_SCENES[type].sceneId;
       }
       locations.push(loc);
       if (!idGrid[r]) idGrid[r] = [];
@@ -2073,7 +2091,7 @@
     }
     // 斜向近道与特色连接
     edges.push(['home', 'street_1'], ['cafe', 'street_1'], ['street_3', 'river'], ['school', 'park_3'], ['alley', 'shrine'], ['station', 'ramen'], ['park_2', 'gym'], ['river', 'shrine_2'], ['garden_2', 'street_7'], ['beach', 'street_7'], ['beach', 'river'], ['beach', 'onsen_2'], ['forest', 'park_2'], ['forest', 'mountain'], ['mountain', 'onsen_2'], ['livehouse', 'station'], ['livehouse', 'record'], ['livehouse', 'theater'], ['record', 'vintage'], ['vintage', 'street_1'], ['theater', 'station_2']);
-    return { version: 1, dataVersion: 2, revision: 2, features: ['music-district-3.20', 'scene-cards-15', 'venue-meta-v2', '5-class-models'], name: '下北沢・810 完整街区', updatedAt: Date.now(), current: 'home', locations: locations, edges: edges };
+    return { version: 1, dataVersion: 3, revision: 3, features: ['music-district-3.21', 'scene-cards-19', 'venue-meta-v2', '5-class-models', 'extra-scenes-4'], name: '下北沢・810 完整街区', updatedAt: Date.now(), current: 'home', locations: locations, edges: edges };
   }
   function mapValid(world) {
     if (!world || typeof world !== 'object' || !Array.isArray(world.locations) || !world.locations.length) return { ok: false, error: 'locations 为空' };
@@ -7381,6 +7399,10 @@
             { id: 'record', name: '下北沢レコード店内', sub: '黑胶货架 · 霓虹音符与暖灯', img: 'gallery/event_record.webp', desc: '下北沢レコード室内场景卡（阿里云百炼 qwen-image-3.5 生成，乱码文字本地清理）：左侧整面黑胶墙与彩色唱片脊，中央木箱里斜放三张封套，右侧试听机与霓虹音符灯牌，木地板与暖黄吊灯；无角色空镜，无文字水印。' },
             { id: 'vintage', name: '下北沢古着屋店内', sub: '砖墙衣架 · 镜灯与更衣帘', img: 'gallery/event_vintage.webp', desc: '下北沢古着屋室内场景卡（阿里云百炼 qwen-image-3.5 生成，乱码文字本地清理）：左排乐队 T 恤与外套衣架，中央椭圆镜与暖色镜灯，前方木桌叠放牛仔与靴子，右侧更衣帘、绿植与暖黄吊灯；无角色空镜，无文字水印。' },
             { id: 'theater_stage', name: '下北沢小劇場舞台', sub: '红丝绒幕布 · 聚光灯与座椅', img: 'gallery/event_theater_stage.webp', desc: '下北沢小劇場舞台内景卡（阿里云百炼 qwen-image-3.5 生成）：红丝绒大幕与侧幕、中央聚光灯与立麦、木地板舞台、脚灯和前景红绒座椅剪影；无角色空镜，无文字水印。' },
+            { id: 'cafe', name: '红茶馆的午后', sub: '窗边座位 · 红茶与暖灯', img: 'gallery/event_cafe.webp', desc: '红茶馆室内场景卡（本地矢量绘制）：左侧夜景大窗与灯牌剪影、上方木架与三盏暖黄吊灯、中央圆桌与茶壶茶杯、右侧菜单架与绿植；无角色空镜，无文字水印。' },
+            { id: 'home', name: '野獃邸客厅', sub: '沙发 · 书架 · 夜色窗景', img: 'gallery/event_home.webp', desc: '野獃邸客厅场景卡（本地矢量绘制）：左侧夜色大窗与城市灯光、右侧书架与电视柜、中央布艺沙发与矮桌、暖黄吊灯、绿植与落地灯；无角色空镜，无文字水印。' },
+            { id: 'park', name: '夜色公园', sub: '月光 · 长椅 · 路灯与喷泉', img: 'gallery/event_park.webp', desc: '晚间公园场景卡（本地矢量绘制）：满月与星空、两侧暖黄路灯、林间步道、木长椅、中央小喷泉与树影；无角色空镜，无文字水印。' },
+            { id: 'arcade', name: '霓虹街机厅', sub: '音游机台 · 霓虹灯与节奏踏板', img: 'gallery/event_arcade.webp', desc: '街机厅室内场景卡（本地矢量绘制）：紫黑大厅、霓虹灯管、左右街机柜与中央音游机台、彩色判定方块、粉色/青色氛围光与踏板区；无角色空镜，无文字水印。' },
     ],
     avatar: []
   };
@@ -8059,14 +8081,70 @@
     return '/' + out.join('/');
   }
 
+  var TERM_ANSI_COLORS = {
+    30: 'ansi-gray', 31: 'ansi-red', 32: 'ansi-green', 33: 'ansi-yellow', 34: 'ansi-blue', 35: 'ansi-magenta', 36: 'ansi-cyan', 37: 'ansi-white',
+    90: 'ansi-gray', 91: 'ansi-red', 92: 'ansi-green', 93: 'ansi-yellow', 94: 'ansi-blue', 95: 'ansi-magenta', 96: 'ansi-cyan', 97: 'ansi-white'
+  };
+  var TERM_BUILTINS = ['help', 'clear', 'cls', 'pwd', 'cd', 'history', 'weather'];
+  function termAppendAnsi(parent, text, baseCls) {
+    var str = String(text == null ? '' : text);
+    if (str.indexOf('\x1b[') < 0) { parent.textContent = str; return; }
+    var re = /\x1b\[([0-9;]*)m/g, last = 0, state = { color: '', bold: false }, m;
+    function emit(chunk) {
+      if (!chunk) return;
+      var span = document.createElement('span');
+      var cls = [];
+      if (baseCls) cls.push(baseCls);
+      if (state.color) cls.push(state.color);
+      if (state.bold) cls.push('ansi-bold');
+      if (cls.length) span.className = cls.join(' ');
+      span.textContent = chunk;
+      parent.appendChild(span);
+    }
+    while ((m = re.exec(str))) {
+      emit(str.slice(last, m.index));
+      var codes = String(m[1] || '0').split(';');
+      codes.forEach(function (c) {
+        var n = Number(c || 0);
+        if (n === 0) { state.color = ''; state.bold = false; }
+        else if (n === 1) state.bold = true;
+        else if (n === 22) state.bold = false;
+        else if (n === 39) state.color = '';
+        else if (TERM_ANSI_COLORS[n]) state.color = TERM_ANSI_COLORS[n];
+      });
+      last = re.lastIndex;
+    }
+    emit(str.slice(last));
+  }
   function termWrite(text, cls) {
     var out = $('#termOut');
     if (!out) return;
     var line = document.createElement('div');
     line.className = cls || 'out';
-    line.textContent = String(text == null ? '' : text);
+    termAppendAnsi(line, text, '');
+    if (!line.childNodes.length) line.textContent = '';
     out.appendChild(line);
     out.scrollTop = out.scrollHeight;
+  }
+  function termCompleteInput() {
+    var inp = $('#termInput'); if (!inp) return null;
+    var raw = inp.value || '';
+    var v = raw.replace(/^\s+/, '');
+    if (!v) return null;
+    var completed = '';
+    if (v.indexOf(' ') < 0) {
+      var matches = TERM_BUILTINS.filter(function (c) { return c.indexOf(v) === 0; });
+      if (matches.length === 1) completed = matches[0] + (matches[0] === 'cd' || matches[0] === 'weather' ? ' ' : '');
+      else {
+        var hist = termHistory.slice().reverse().filter(function (c) { return c.indexOf(v) === 0; });
+        if (hist.length) completed = hist[0];
+      }
+    }
+    if (!completed) return null;
+    inp.value = completed;
+    try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (e) {}
+    inp.focus();
+    return inp.value;
   }
 
   function termRun(raw) {
@@ -8082,7 +8160,7 @@
       return;
     }
     if (cmd === 'help') {
-      termWrite('内建命令：help / clear / pwd / cd <目录> / history / weather [set <天气>|auto]\n其他命令交给 /system/bin/sh（toybox 工具链）：id, uname -a, getprop <键>, ls, cat, df -h, ps -A, date, echo ...\n提示：非 root，以应用 uid 运行；部分路径与进程受 Android 沙箱/系统版本限制。', 'meta');
+      termWrite('内建命令：help / clear / pwd / cd <目录> / history / weather [set <天气>|auto]\n其他命令交给 /system/bin/sh（toybox 工具链）：id, uname -a, getprop <键>, ls, cat, df -h, ps -A, date, echo ...\n提示：非 root，以应用 uid 运行；部分路径与进程受 Android 沙箱/系统版本限制。\n交互：最近命令条点击填入；输入内建命令前缀后按 Tab 或点「补」补全；支持基础 ANSI SGR 彩色输出。', 'meta');
       return;
     }
     if (cmd === 'weather' || cmd.indexOf('weather ') === 0) {
@@ -8657,6 +8735,12 @@
     });
     var inp = $('#termInput');
     if (inp) inp.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Tab') {
+        ev.preventDefault();
+        termCompleteInput();
+        haptic(4);
+        return;
+      }
       if (ev.key === 'ArrowUp') {
         if (termHistory.length) {
           termHistIdx = Math.max(0, (termHistIdx < 0 ? termHistory.length : termHistIdx) - 1);
@@ -8693,6 +8777,11 @@
     var ticlear = $('#btnTermInputClear');
     if (ticlear) ticlear.addEventListener('click', function () {
       var ti = $('#termInput'); if (ti) { ti.value = ''; ti.focus(); }
+      haptic(4);
+    });
+    var tcomplete = $('#btnTermComplete');
+    if (tcomplete) tcomplete.addEventListener('click', function () {
+      termCompleteInput();
       haptic(4);
     });
     var hchips = $('#termHistoryChips');
@@ -8752,7 +8841,7 @@
     if (r2) r2.addEventListener('click', fetchProcessList);
     var out = $('#termOut');
     if (out && !out.childNodes.length) {
-      termWrite('810 IKSG 内置终端 v3.20.0 · 输入 help 查看内建命令；支持命令历史芯片、运行状态 / 耗时与输出复制；非 root，以应用权限运行 /system/bin/sh', 'meta');
+      termWrite('810 IKSG 内置终端 v3.21.0 · 输入 help 查看内建命令；支持命令历史芯片、运行状态 / 耗时与输出复制；非 root，以应用权限运行 /system/bin/sh', 'meta');
     }
     renderTermHistoryChips();
     termRefreshStatus();
@@ -9397,7 +9486,7 @@
     try { if (Bridge && typeof Bridge.systemInfo === 'function') info = JSON.parse(Bridge.systemInfo() || '{}'); } catch (e) {}
     var rows = [];
     rows.push('== 810 IKSG · Volcano 监督快照 ==');
-    rows.push('version 3.20.0 · pid ' + (info.pid != null ? info.pid : '?') + ' · uptime ' + fmtDur(info.uptimeMs));
+    rows.push('version 3.21.0 · pid ' + (info.pid != null ? info.pid : '?') + ' · uptime ' + fmtDur(info.uptimeMs));
     rows.push('页面 ' + currentTab + ' / ' + toolsMode + ' · ' + (document.hidden ? '后台' : '前台'));
     rows.push('内存 PSS ' + (info.pssKb ? (Math.round(info.pssKb / 102.4) / 10) + ' MB' : '—') + ' · 系统可用 ' + (info.memAvail ? fmtBytes(info.memAvail) + ' / ' + fmtBytes(info.memTotal) : '—'));
     rows.push('线程 ' + (info.threadCount != null ? info.threadCount : '?') + ' · CPU ' + (info.cpus || '?') + ' 核');
@@ -10622,7 +10711,7 @@
   /* ============================================================
    *  First-boot local compile (non-skippable onboarding)
    * ============================================================ */
-  var APP_VERSION = '3.20.0';
+  var APP_VERSION = '3.21.0';
   var ONBOARD_KEY = 'yjsp.onboard.v1';
   var COMPILE_PENDING_KEY = 'yjsp.compile.pending';
   var ADULT_PACK = null;
@@ -12492,7 +12581,14 @@
   function recordPreviewState() {
     return { playing: recordPreviewPlaying, recordId: recordPreviewId, hasAudio: !!recordPreviewAudio };
   }
+  var BAND_BGM_TRACKS = {
+    shimokita_boys: 'band_shimokita_boys.ogg',
+    shelter_girls: 'band_shelter_girls.ogg',
+    chasawa_blues: 'band_chasawa_blues.ogg',
+    neon_noise: 'band_neon_noise.ogg'
+  };
   function liveShowBgmTrack(bandId) {
+    if (BAND_BGM_TRACKS[bandId]) return BAND_BGM_TRACKS[bandId];
     var idx = 0; for (var i = 0; i < MUSIC_BANDS.length; i++) if (MUSIC_BANDS[i].id === bandId) idx = i;
     return LIVE_BGM_TRACKS[idx % LIVE_BGM_TRACKS.length];
   }
@@ -12939,7 +13035,8 @@
   var LOCATION_SCENE_MAP = {
     forest: { galleryId: 'forest' }, mountain: { galleryId: 'mountain' }, beach: { galleryId: 'beach' },
     livehouse: { galleryId: 'livehouse' }, onsen: { galleryId: 'yukata' }, record: { galleryId: 'record' },
-    vintage: { galleryId: 'vintage' }, theater: { galleryId: 'theater_stage' }
+    vintage: { galleryId: 'vintage' }, theater: { galleryId: 'theater_stage' },
+    cafe: { galleryId: 'cafe' }, home: { galleryId: 'home' }, park: { galleryId: 'park' }, arcade: { galleryId: 'arcade' }
   };
   function currentLocationScene() {
     var cur = mapCurrent(); if (!cur) return null;
@@ -13070,7 +13167,7 @@
     setInterval(function () { var dd = null; try { dd = refreshDaily(false); } catch (e) {} if (dd && dd.changed) { try { renderGiftCard(); refreshStats(); } catch (e) {} } }, 60000);
     setTimeout(checkSchedules, 2500);
     buildBuiltin();
-    addLog('APP', '810 IKSG 3.20.0 初始化完成 · 街区委托与收藏墙 / 乐队等级与三选一应援 / 音乐街 3D 建模与地图数据 v2 / 终端 UI 与交互优化就绪');
+    addLog('APP', '810 IKSG 3.21.0 初始化完成 · 四张新地点场景卡 / 各乐队专属 BGM / 地图数据 v3 / 终端补全与 ANSI 彩色输出就绪');
 
     if (settings.notify && Bridge && Bridge.notifyLine) {
       setTimeout(function () {

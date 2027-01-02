@@ -808,3 +808,21 @@ body.sex-theme .collection-wall-card .card-title h3{color:#ff9cc4}
 .console-filters .chip.active{background:var(--y);color:#0b0b0d;border-color:var(--y);font-weight:900}
 body.sex-theme .term-pill.running{background:#ff9cc4;border-color:#ff9cc4;color:#120910}
 body.sex-theme .console-filters .chip.active{background:#ff9cc4;border-color:#ff9cc4;color:#120910}
+
+/* ---------- 3.21.0 terminal ANSI colors & completion ---------- */
+.term-inline-btn.wide{width:auto;min-width:30px;padding:0 6px;font:900 10px var(--mono);letter-spacing:.2px}
+.term-out .ansi-bold{font-weight:900}
+.term-out .ansi-red{color:#ff8a8a}
+.term-out .ansi-green{color:#8ff0a0}
+.term-out .ansi-yellow{color:#ffd400}
+.term-out .ansi-blue{color:#8fc7ff}
+.term-out .ansi-magenta{color:#e1a8ff}
+.term-out .ansi-cyan{color:#78e8f5}
+.term-out .ansi-white{color:#fff8e7}
+.term-out .ansi-gray{color:#b9b4a7}
+body.sex-theme .term-out .ansi-red{color:#ff9eb5}
+body.sex-theme .term-out .ansi-green{color:#9ff0b0}
+body.sex-theme .term-out .ansi-yellow{color:#ffd6e6}
+body.sex-theme .term-out .ansi-blue{color:#a9d8ff}
+body.sex-theme .term-out .ansi-magenta{color:#f0b8ff}
+body.sex-theme .term-out .ansi-cyan{color:#8ff2ff}
