@@ -843,3 +843,163 @@ body.sex-theme .map-district-line{border-left-color:#ff9cc4;background:rgba(255,
 .map-route-row .btn{flex:none}
 #mapRouteLine{line-height:1.55;color:#f0ebdc}
 body.sex-theme #mapRouteLine{color:#f4e7ee}
+
+/* ============================================================
+   3.27.0 semantic section colors, contextual bottom dock & terminal UX
+   ============================================================ */
+:root{
+  --sec-home:#ffd400; --sec-resources:#ff9a6c; --sec-map:#7fe3b0; --sec-tools:#6fe3ff; --sec-settings:#c9b8ff;
+  --ok:#7fe3a0; --warn:#ffb347; --danger:#ff7b7b; --info:#7fc8ff; --adult:#ff9cc4;
+}
+main{padding-bottom:calc(118px + env(safe-area-inset-bottom,0px))}
+#view-home .hero-info h2{color:var(--sec-home)}
+#view-resources .page-head h2{color:var(--sec-resources)}
+#view-map .page-head h2{color:var(--sec-map)}
+#view-tools .page-head h2{color:var(--sec-tools)}
+#view-settings .page-head h2{color:var(--sec-settings)}
+#view-settings .card-title h3{color:var(--sec-settings)}
+.map-card .card-title h3{color:var(--sec-map)}
+.map-district-line{border-left-color:var(--sec-map) !important}
+#mapCanvas{border-color:rgba(127,227,176,.35)}
+
+/* --- bottom contextual quick bar --- */
+.tab-context{position:fixed;left:0;right:0;bottom:calc(57px + env(safe-area-inset-bottom,0px));z-index:69;display:flex;gap:6px;align-items:center;padding:4px 10px;background:rgba(10,11,15,.95);border-top:1px solid var(--ctx-accent,#ffd400);border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none;backdrop-filter:blur(8px)}
+.tab-context::-webkit-scrollbar{display:none}
+body.gv-open .tab-context{display:none}
+.ctx-chip{flex:none;border:1px solid rgba(255,255,255,.16);background:#191a21;color:#e7e2d6;border-radius:999px;padding:4px 10px;font-size:10.5px;font-weight:800;letter-spacing:.2px;line-height:1.25;min-height:26px}
+.ctx-chip.active{background:var(--ctx-accent,#ffd400);border-color:var(--ctx-accent,#ffd400);color:#0b0b0d}
+.ctx-chip:active{transform:scale(.95)}
+.ctx-flash{outline:2px solid var(--ctx-accent,#ffd400);outline-offset:2px;border-radius:14px;transition:outline-color .2s ease}
+
+/* --- tabbar active accent by section --- */
+.tabbar[data-active="home"] .tab.active{color:var(--sec-home)}
+.tabbar[data-active="resources"] .tab.active{color:var(--sec-resources)}
+.tabbar[data-active="map"] .tab.active{color:var(--sec-map)}
+.tabbar[data-active="tools"] .tab.active{color:var(--sec-tools)}
+.tabbar[data-active="settings"] .tab.active{color:var(--sec-settings)}
+.tabbar .tab.active::before{background:currentColor;box-shadow:0 0 8px currentColor}
+
+/* --- resources semantic tabs --- */
+#resSeg .seg-btn[data-res="quotes"].active{background:#ffd400;border-color:#ffd400;color:#0b0b0d}
+#resSeg .seg-btn[data-res="gallery"].active{background:#ff9a6c;border-color:#ff9a6c;color:#1e0d07}
+#resSeg .seg-btn[data-res="music"].active{background:#b48cff;border-color:#b48cff;color:#130b1e}
+
+/* --- tools subnav: horizontally scrollable + per-tool accent --- */
+#view-tools > .seg{overflow-x:auto;flex-wrap:nowrap;justify-content:flex-start;scrollbar-width:none}
+#view-tools > .seg::-webkit-scrollbar{display:none}
+#view-tools > .seg .seg-btn{flex:0 0 auto;padding:8px 11px;white-space:nowrap}
+#toolsSeg .seg-btn[data-tool="codex"].active{background:#b48cff;border-color:#b48cff;color:#140b20}
+#toolsSeg .seg-btn[data-tool="terminal"].active{background:#6fe3ff;border-color:#6fe3ff;color:#062026}
+#toolsSeg .seg-btn[data-tool="console"].active{background:#7fc8ff;border-color:#7fc8ff;color:#071a2c}
+#toolsSeg .seg-btn[data-tool="tasks"].active{background:#7fe3a0;border-color:#7fe3a0;color:#062014}
+#toolsSeg .seg-btn[data-tool="docs"].active{background:#ffcf70;border-color:#ffcf70;color:#211604}
+#toolsSeg .seg-btn[data-tool="hub"].active{background:#ff9cc4;border-color:#ff9cc4;color:#210a15}
+
+/* --- codex workspace violet --- */
+#toolCodex .term-form:focus-within{border-color:rgba(180,140,255,.6)}
+#toolCodex .term-prompt{color:#d6c2ff}
+#toolCodex .term-form .send{background:#b48cff;color:#140b20}
+#toolCodex .cx-msg.user{background:rgba(180,140,255,.13);border-color:rgba(180,140,255,.42);color:var(--ink)}
+#toolCodex .cx-msg.final{border-left-color:#b48cff}
+#toolCodex .cx-msg .cx-tag{color:#d6c2ff}
+
+/* --- terminal cyan shell with semantic exit colors --- */
+#toolTerminal .term-out{background:#06090d;border-color:rgba(111,227,255,.28)}
+.term-out .cmd{color:#8fe9ff}
+.term-out .ok{color:var(--ok)}
+.term-out .err{color:#ff9494}
+.term-out .meta{color:#9aa3ad}
+#toolTerminal .term-form:focus-within{border-color:rgba(111,227,255,.6)}
+#toolTerminal .term-prompt{color:#6fe3ff}
+#toolTerminal .term-form .send{background:#6fe3ff;color:#062026}
+#toolTerminal .term-inline-btn{color:#c8f3ff;border-color:rgba(111,227,255,.3)}
+.term-pill{color:#d6d0c2}
+.term-pill.running{border-color:#6fe3ff;background:#6fe3ff;color:#062026}
+.term-pill.ok{border-color:rgba(127,227,160,.6);background:rgba(127,227,160,.12);color:#a8f0c0}
+.term-pill.err{border-color:rgba(255,123,123,.65);background:rgba(255,123,123,.12);color:#ffb0b0}
+#toolTerminal .term-section-label{color:#b9e4ee}
+#toolTerminal .term-section-label .hint{color:#9aa3ad}
+
+/* --- console blue with semantic log levels --- */
+#toolConsole .log-list{background:#060a10;border-color:rgba(127,200,255,.28)}
+.log-row .lt{color:#929daa}
+.log-row .ll{color:#ffd400}
+.log-row.lvl-INFO .ll{color:#7fc8ff}
+.log-row.lvl-SHELL .ll{color:#78e8f5}
+.log-row.lvl-MAP .ll,.log-row.lvl-SYNC .ll{color:#7fe3b0}
+.log-row.lvl-EVAL .ll{color:#e1a8ff}
+.log-row.lvl-WARN .ll{color:#ffb347}
+.log-row.lvl-ERROR .ll,.log-row.lvl-EVAL-ERR .ll{color:#ff8a8a}
+.log-row .lm{color:#d8d5cc}
+.console-search-row{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.console-search-row input{flex:1;min-width:0;background:#10141c;border:1px solid rgba(127,200,255,.28);border-radius:11px;color:var(--ink);padding:8px 10px;font:11.5px var(--mono);outline:none}
+.console-search-row input:focus{border-color:#7fc8ff}
+.console-search-row .hint{font-size:10px;color:#a9b4c2;flex:none}
+#consoleFilters .chip[data-console-filter="ALL"].active{background:#ffd400;border-color:#ffd400;color:#0b0b0d}
+#consoleFilters .chip[data-console-filter="INFO"].active{background:#7fc8ff;border-color:#7fc8ff;color:#071a2c}
+#consoleFilters .chip[data-console-filter="WARN"].active{background:#ffb347;border-color:#ffb347;color:#1d1103}
+#consoleFilters .chip[data-console-filter="ERROR"].active{background:#ff7b7b;border-color:#ff7b7b;color:#1c0606}
+#toolConsole .term-form:focus-within{border-color:rgba(127,200,255,.6)}
+#toolConsole .term-prompt{color:#7fc8ff}
+#toolConsole .term-form .send{background:#7fc8ff;color:#071a2c}
+.eval-result{margin-top:7px;padding:8px 10px;border:1px solid rgba(127,200,255,.24);border-radius:12px;background:#08111b;color:#cfe6ff;font:11px/1.5 var(--mono);white-space:pre-wrap;word-break:break-word;user-select:text;-webkit-user-select:text}
+.eval-result.ok{color:#b8f0d0;border-color:rgba(127,227,160,.32)}
+.eval-result.err{color:#ffb6b6;border-color:rgba(255,123,123,.4);background:#160b0d}
+
+/* --- tasks green --- */
+.task-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 0 8px}
+.task-toolbar h3{margin:0;font-size:13.5px;letter-spacing:1px}
+.task-auto{display:flex;align-items:center;gap:6px;font-size:10.5px;color:#c9e8d5;font-weight:700}
+.task-auto .switch{width:38px;height:23px}
+.task-auto .switch .slider::before{width:15px;height:15px;left:3px;top:3px}
+.task-auto .switch input:checked + .slider::before{transform:translateX(15px)}
+.task-auto .switch input:checked + .slider{background:#7fe3a0;border-color:#7fe3a0}
+.task-metrics .tm-card{border-left:2px solid rgba(127,227,160,.42)}
+.task-metrics .tm-card:nth-child(1) .v{color:#8fe9ff}
+.task-metrics .tm-card:nth-child(2) .v{color:#a8f0c0}
+.task-metrics .tm-card:nth-child(3) .v{color:#7fc8ff}
+.task-metrics .tm-card:nth-child(4) .v{color:#c9b8ff}
+.task-metrics .tm-card:nth-child(5) .v{color:#7fe3b0}
+.task-metrics .tm-card:nth-child(6) .v{color:#ffcf70}
+.task-metrics .tm-card:nth-child(7) .v{color:#e8e4da}
+.task-metrics .tm-card:nth-child(8) .v{color:#ff9cc4}
+.task-row .tv.on{color:#a8f0c0}
+.proc-out{background:#070c0a;border-color:rgba(127,227,160,.25)}
+
+/* --- docs amber --- */
+#toolDocs .doc-viewer{background:#0b0d0b;border-color:rgba(255,207,112,.32)}
+#toolDocs.doc-drag .doc-viewer{border-color:#ffcf70;box-shadow:0 0 0 1px rgba(255,207,112,.35)}
+#docFile{max-width:100%;color:var(--ink);font-size:11px;background:#131317;border:1px solid rgba(255,207,112,.35);border-radius:10px;padding:6px 8px}
+#docFile::file-selector-button{background:#ffcf70;color:#211604;border:none;border-radius:8px;padding:5px 9px;font-weight:800;font-size:11px;margin-right:8px}
+#toolDocs .card-title h3{color:#ffcf70}
+#toolDocs .doc-pre,#toolDocs .doc-html{color:#f0ebdc}
+
+/* --- hub pink/violet filter nav & grouped accents --- */
+.hub-nav{overflow-x:auto;flex-wrap:nowrap;justify-content:flex-start;scrollbar-width:none;margin:4px 0 10px;position:sticky;top:38px;z-index:5;background:rgba(9,9,11,.92);padding:4px 0}
+.hub-nav::-webkit-scrollbar{display:none}
+.hub-nav .seg-btn{flex:0 0 auto;padding:7px 11px;font-size:11px;white-space:nowrap}
+.hub-nav .seg-btn.active{background:#ff9cc4;border-color:#ff9cc4;color:#210a15}
+#toolHub .eng-box{border-left:3px solid var(--line)}
+#toolHub .eng-box[data-hub-group="core"]{border-left-color:#8fd0ff}
+#toolHub .eng-box[data-hub-group="map"]{border-left-color:#7fe3b0}
+#toolHub .eng-box[data-hub-group="chat"]{border-left-color:#ffd27a}
+#toolHub .eng-box[data-hub-group="self"]{border-left-color:#b48cff}
+#toolHub .eng-box[data-hub-group="records"]{border-left-color:#ff9cc4}
+#toolHub .eng-box[data-hub-group="core"] .card-title h3{color:#b8e0ff}
+#toolHub .eng-box[data-hub-group="map"] .card-title h3{color:#b2f0cf}
+#toolHub .eng-box[data-hub-group="chat"] .card-title h3{color:#ffe0a8}
+#toolHub .eng-box[data-hub-group="self"] .card-title h3{color:#d8c4ff}
+#toolHub .eng-box[data-hub-group="records"] .card-title h3{color:#ffb8d2}
+
+/* --- adult theme adaptations for new dock & terminal colors --- */
+body.sex-theme .tab-context{background:rgba(22,13,18,.96);border-top-color:#ff9cc4;border-bottom-color:rgba(255,92,150,.35)}
+body.sex-theme .ctx-chip{background:#24161f;border-color:rgba(255,92,150,.45);color:#f4dce8}
+body.sex-theme .ctx-chip.active{background:#ff9cc4;border-color:#ff9cc4;color:#260b17}
+body.sex-theme .tab.active::before{background:#ff9cc4;box-shadow:0 0 8px #ff9cc4}
+body.sex-theme #toolsSeg .seg-btn.active{background:#ff9cc4 !important;border-color:#ff9cc4 !important;color:#210a15 !important}
+body.sex-theme .term-pill.ok{color:#a8f0c0}
+body.sex-theme .term-pill.err{color:#ffb0b0}
+body.sex-theme .console-search-row input{background:#1b1218;border-color:rgba(255,92,150,.4);color:#f2e6ec}
+body.sex-theme .eval-result{background:#1a1118;border-color:rgba(255,156,196,.35);color:#f2e6ec}
+body.sex-theme #docFile{background:#1b1218;border-color:rgba(255,156,196,.4);color:#f2e6ec}
+body.sex-theme .hub-nav .seg-btn.active{background:#ff9cc4;border-color:#ff9cc4;color:#210a15}

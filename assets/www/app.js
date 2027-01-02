@@ -1891,6 +1891,19 @@
       return { format: m.userData.bakedFormat || '', hasUv: !!(m.geometry && m.geometry.attributes && m.geometry.attributes.uv), mapWidth: mm.map && mm.map.image ? mm.map.image.width : 0, mapHeight: mm.map && mm.map.image ? mm.map.image.height : 0, vertexColors: !!mm.vertexColors, vertices: m.geometry.attributes.position ? m.geometry.attributes.position.count : 0, indexCount: m.geometry.index ? m.geometry.index.count : 0, ranges: m.userData.bakedRanges ? m.userData.bakedRanges.length : 0 };
     }
   };
+  window.YJSP_V327 = {
+    tabAccents: function () { return Object.assign({}, TAB_ACCENTS); },
+    tabContext: function () {
+      var box = $('#tabContext');
+      return { tab: currentTab, active: box ? box.getAttribute('data-active') : '', accent: box ? box.style.getPropertyValue('--ctx-accent') : '', chips: box ? [].map.call(box.querySelectorAll('.ctx-chip'), function (b) { return { label: b.textContent, active: b.classList.contains('active'), kind: b.getAttribute('data-ctx-kind'), arg: b.getAttribute('data-ctx-arg') }; }) : [] };
+    },
+    terminal: function () { return { cwd: termCwd, history: termHistory.slice(), lastExit: termLastExit, lastMs: termLastMs, consoleFilter: consoleFilter, consoleSearch: consoleSearch, taskAuto: taskAutoOn(), hubGroup: hubGroupFilter, toolsMode: toolsMode, resTab: currentResTab }; },
+    colorTokens: function () {
+      var cs = getComputedStyle(document.documentElement), out = {};
+      ['--sec-home', '--sec-resources', '--sec-map', '--sec-tools', '--sec-settings', '--ok', '--warn', '--danger', '--info', '--adult'].forEach(function (k) { out[k] = cs.getPropertyValue(k).trim(); });
+      return out;
+    }
+  };
   window.YJSP_V321 = {
     scenes: function () { return JSON.parse(JSON.stringify(LOCATION_SCENE_MAP)); },
     sceneCount: function () { return GALLERY_DATA.event.length; },
@@ -6506,6 +6519,80 @@
   var currentTab = 'home';
   var TABS = ['home', 'resources', 'map', 'tools', 'settings'];
   var currentResTab = 'quotes';
+  var TAB_ACCENTS = { home: '#ffd400', resources: '#ff9a6c', map: '#7fe3b0', tools: '#6fe3ff', settings: '#c9b8ff' };
+  var TAB_CONTEXT = {
+    home: [
+      { label: '聊天', kind: 'scroll', target: '#chatList', focus: '#chatInput' },
+      { label: '状态', kind: 'scroll', target: '#senpaiStateBar' },
+      { label: '行动', kind: 'scroll', target: '#generalActionsCard' },
+      { label: '礼物', kind: 'scroll', target: '#giftCard' },
+      { label: '下一步', kind: 'scroll', target: '#nextStepsCard' }
+    ],
+    resources: [
+      { label: '語録', kind: 'res', arg: 'quotes' },
+      { label: '画廊', kind: 'res', arg: 'gallery' },
+      { label: '音楽', kind: 'res', arg: 'music' }
+    ],
+    map: [
+      { label: '地图', kind: 'scroll', target: '#mapCard' },
+      { label: '探索', kind: 'explore' },
+      { label: '路线', kind: 'scroll', target: '#mapRouteLine' },
+      { label: '音乐街', kind: 'scroll', target: '#musicSceneCard' },
+      { label: '约会', kind: 'scroll', target: '#datePlanner' },
+      { label: '环境', kind: 'scroll', target: '#mapEnvLine' }
+    ],
+    tools: [
+      { label: '工作区', kind: 'tool', arg: 'codex' },
+      { label: 'Shell', kind: 'tool', arg: 'terminal' },
+      { label: '控制台', kind: 'tool', arg: 'console' },
+      { label: '任务', kind: 'tool', arg: 'tasks' },
+      { label: '文档', kind: 'tool', arg: 'docs' },
+      { label: '中枢', kind: 'tool', arg: 'hub' }
+    ],
+    settings: [
+      { label: '存档', kind: 'scroll', target: '#dataCard' },
+      { label: '成人', kind: 'scroll', target: '#sexGateCard' },
+      { label: '功能', kind: 'scroll', target: '#featureCard' },
+      { label: '头像', kind: 'scroll', target: '#avatarCard' },
+      { label: '模型', kind: 'scroll', target: '#aiCard' },
+      { label: '数据', kind: 'scroll', target: '#dangerCard' }
+    ]
+  };
+  function scrollMapAnchor(sel, focusSel) {
+    var el = sel ? $(sel) : null; if (!el) return false;
+    try { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { try { el.scrollIntoView(); } catch (x) {} }
+    if (focusSel) { var f = $(focusSel); if (f) setTimeout(function () { try { f.focus(); } catch (e) {} }, 260); }
+    try { el.classList.add('ctx-flash'); setTimeout(function () { el.classList.remove('ctx-flash'); }, 900); } catch (e) {}
+    return true;
+  }
+  function renderTabContext() {
+    var box = $('#tabContext'); if (!box) return;
+    var cfg = TAB_CONTEXT[currentTab] || [], accent = TAB_ACCENTS[currentTab] || '#ffd400';
+    box.setAttribute('data-active', currentTab); box.style.setProperty('--ctx-accent', accent);
+    var tb = $('#tabbar'); if (tb) tb.setAttribute('data-active', currentTab);
+    box.innerHTML = '';
+    cfg.forEach(function (item) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'ctx-chip';
+      b.textContent = item.label; b.setAttribute('data-ctx-kind', item.kind);
+      if (item.arg) b.setAttribute('data-ctx-arg', item.arg);
+      if (item.target) b.setAttribute('data-ctx-target', item.target);
+      if ((item.kind === 'res' && currentResTab === item.arg) || (item.kind === 'tool' && toolsMode === item.arg)) b.classList.add('active');
+      box.appendChild(b);
+    });
+  }
+  function bindTabContext() {
+    var box = $('#tabContext'); if (!box || box.__ctxBound) return;
+    box.__ctxBound = true;
+    box.addEventListener('click', function (ev) {
+      var b = ev.target && ev.target.closest ? ev.target.closest('.ctx-chip') : null; if (!b) return;
+      var kind = b.getAttribute('data-ctx-kind'), arg = b.getAttribute('data-ctx-arg'), target = b.getAttribute('data-ctx-target');
+      if (kind === 'scroll') { scrollMapAnchor(target, b.getAttribute('data-ctx-target') === '#chatList' ? '#chatInput' : ''); }
+      else if (kind === 'res') { selectResourceTab(arg); scrollMapAnchor('#view-resources'); }
+      else if (kind === 'tool') { toolsMode = arg || 'terminal'; renderToolsPanel(); haptic(8); var m = $('#main'); if (m) m.scrollTop = 0; }
+      else if (kind === 'explore') { exploreNextLocation(); }
+      renderTabContext(); haptic(5);
+    });
+  }
   function setupResourceAndMapViews() {
     var panes = { quotes: 'resPaneQuotes', gallery: 'resPaneGallery', music: 'resPaneMusic' };
     Object.keys(panes).forEach(function (k) {
@@ -6525,6 +6612,7 @@
     var map = { quotes: 'resPaneQuotes', gallery: 'resPaneGallery', music: 'resPaneMusic' };
     Object.keys(map).forEach(function (k) { var p = $('#' + map[k]); if (p) p.classList.toggle('active', k === res); });
     var sub = $('#resSub'); if (sub) sub.textContent = res === 'quotes' ? 'QUOTES' : res === 'gallery' ? 'GALLERY' : 'MUSIC';
+    try { renderTabContext(); } catch (e) {}
     addLog('UI', '资源 → ' + res);
     if (!skipRender) {
       try {
@@ -6557,6 +6645,7 @@
       var list = $('#chatList');
       if (list) list.scrollTop = list.scrollHeight;
     }
+    try { renderTabContext(); } catch (e) {}
     haptic(8);
   }
 
@@ -9311,7 +9400,27 @@
   var termHistory = [];
   var termHistIdx = -1;
   var termLastExit = null, termLastMs = 0, termRunTimer = null;
+  var TERM_STORE_KEY = 'yjsp.term.v1';
+  function termLoadStore() {
+    try {
+      var raw = localStorage.getItem(TERM_STORE_KEY); if (!raw) return;
+      var o = JSON.parse(raw || '{}');
+      if (o && typeof o.cwd === 'string' && o.cwd.charAt(0) === '/') termCwd = normPath('/', o.cwd);
+      if (o && Array.isArray(o.history)) termHistory = o.history.filter(function (x) { return typeof x === 'string' && x.trim(); }).slice(-60);
+    } catch (e) {}
+  }
+  function termSaveStore() {
+    try { localStorage.setItem(TERM_STORE_KEY, JSON.stringify({ cwd: termCwd, history: termHistory.slice(-60), savedAt: Date.now() })); } catch (e) {}
+  }
   var consoleFilter = 'ALL';
+  var consoleSearch = '';
+  var taskAutoTimer = null;
+  function taskAutoOn() { try { return localStorage.getItem('yjsp.taskAuto.v1') === '1'; } catch (e) { return false; } }
+  function setTaskAuto(on) {
+    try { localStorage.setItem('yjsp.taskAuto.v1', on ? '1' : '0'); } catch (e) {}
+    if (taskAutoTimer) { clearInterval(taskAutoTimer); taskAutoTimer = null; }
+    if (on) taskAutoTimer = setInterval(function () { if (currentTab === 'tools' && toolsMode === 'tasks') { try { renderTasks(); } catch (e) {} } }, 3000);
+  }
   var shellSeq = 0;
   var shellWaiters = {};
   var activeShell = {};
@@ -9324,7 +9433,7 @@
       var elapsed = Math.max(0, (Date.now() - earliest) / 1000).toFixed(1);
       if (runEl) runEl.textContent = '运行中 ×' + count + ' · ' + elapsed + 's';
     } else if (runEl) runEl.textContent = '空闲';
-    if (runEl) runEl.className = 'term-pill' + (count ? ' running' : '');
+    if (runEl) runEl.className = 'term-pill' + (count ? ' running' : (termLastExit == null ? '' : (termLastExit === 0 ? ' ok' : ' err')));
     if (meta) meta.textContent = termLastExit == null ? '最近：—' : ('最近：exit ' + termLastExit + ' · ' + (Math.max(0, Number(termLastMs) || 0) / 1000).toFixed(2) + 's');
     if (hist) hist.textContent = '历史 ' + termHistory.length;
     var form = $('#termForm'); if (form) form.classList.toggle('running', count > 0);
@@ -9436,6 +9545,7 @@
     termAppendAnsi(line, text, '');
     if (!line.childNodes.length) line.textContent = '';
     out.appendChild(line);
+    while (out.childNodes.length > 900) { try { out.removeChild(out.firstChild); } catch (e) { break; } }
     out.scrollTop = out.scrollHeight;
   }
   function termCompleteInput() {
@@ -9462,17 +9572,25 @@
   function termRun(raw) {
     var cmd = String(raw == null ? '' : raw).trim();
     if (!cmd) return;
-    termHistory.push(cmd);
-    if (termHistory.length > 60) termHistory.shift();
+    if (cmd !== 'history -c' && cmd !== 'history --clear') {
+      if (!termHistory.length || termHistory[termHistory.length - 1] !== cmd) termHistory.push(cmd);
+      if (termHistory.length > 60) termHistory.shift();
+      termSaveStore();
+    }
     termHistIdx = -1;
     renderTermHistoryChips();
     termLastExit = 0; termLastMs = 0; termRefreshStatus();
+    if (cmd === 'history -c' || cmd === 'history --clear') {
+      termHistory = []; termHistIdx = -1; termSaveStore(); renderTermHistoryChips(); termRefreshStatus();
+      termWrite('历史命令已清空（cwd 保留：' + termCwd + '）', 'meta');
+      return;
+    }
     if (cmd === 'clear' || cmd === 'cls') {
       var o = $('#termOut'); if (o) o.innerHTML = '';
       return;
     }
     if (cmd === 'help') {
-      termWrite('内建命令：help / clear / pwd / cd <目录> / history / weather [set <天气>|auto]\n其他命令交给 /system/bin/sh（toybox 工具链）：id, uname -a, getprop <键>, ls, cat, df -h, ps -A, date, echo ...\n提示：非 root，以应用 uid 运行；部分路径与进程受 Android 沙箱/系统版本限制。\n交互：最近命令条点击填入；输入内建命令前缀后按 Tab 或点「补」补全；支持基础 ANSI SGR 彩色输出。', 'meta');
+      termWrite('内建命令：help / clear / pwd / cd <目录> / history / history -c / weather [set <天气>|auto]\n其他命令交给 /system/bin/sh（toybox 工具链）：id, uname -a, getprop <键>, ls, cat, df -h, ps -A, date, echo ...\n提示：非 root，以应用 uid 运行；部分路径与进程受 Android 沙箱/系统版本限制。\n交互：最近命令条点击填入；输入内建命令前缀后按 Tab 或点「补」补全；支持基础 ANSI 彩色输出；命令历史与 cwd 自动保存在本机。', 'meta');
       return;
     }
     if (cmd === 'weather' || cmd.indexOf('weather ') === 0) {
@@ -9496,7 +9614,7 @@
     if (cmd === 'pwd') { termWrite(termCwd, 'out'); return; }
     if (cmd === 'cd' || cmd.indexOf('cd ') === 0) {
       var target = cmd.slice(2).trim() || '/';
-      termCwd = normPath(termCwd, target);
+      termCwd = normPath(termCwd, target); termSaveStore();
       var cw = $('#termCwd'); if (cw) cw.textContent = termCwd;
       termWrite('cwd → ' + termCwd + '（无效目录由原生回退到应用 files 目录）', 'meta');
       return;
@@ -9506,13 +9624,14 @@
     shellExec(cmd, function (code, out, timedOut) {
       if (out) termWrite(out.replace(/\n+$/, ''), 'out');
       if (timedOut) termWrite('[超时 12s，进程已终止]', 'err');
-      termWrite('[exit ' + code + ']', code === 0 ? 'meta' : 'err');
+      termWrite('[exit ' + code + ']', code === 0 ? 'ok' : 'err');
       addLog(code === 0 ? 'SHELL' : 'ERROR', 'exit ' + code + (timedOut ? ' (timeout)' : '') + ' · ' + cmd);
       if (currentTab === 'tools' && toolsMode === 'tasks') renderTasks();
     });
   }
 
   function evalJs(expr) {
+    var resEl = $('#evalResult');
     try {
       var res;
       try { res = (new Function('return (' + expr + ');'))(); }
@@ -9521,16 +9640,22 @@
       try { str = typeof res === 'string' ? res : JSON.stringify(res); } catch (e2) { str = String(res); }
       if (str === undefined) str = 'undefined';
       addLog('EVAL', expr + ' → ' + str);
+      if (resEl) { resEl.className = 'eval-result ok'; resEl.textContent = '› ' + expr + '\n= ' + str; }
+      try { renderConsole(); } catch (e) {}
       haptic(6);
     } catch (err) {
       addLog('EVAL-ERR', expr + ' → ' + err);
+      if (resEl) { resEl.className = 'eval-result err'; resEl.textContent = '› ' + expr + '\n! ' + err; }
+      try { renderConsole(); } catch (e) {}
       haptic(14);
     }
   }
 
   function consoleFilteredLogs() {
+    var q = String(consoleSearch || '').toLowerCase();
     return APP_LOGS.filter(function (l) {
       var lv = String(l.level || 'INFO').toUpperCase();
+      if (q && (String(l.msg || '') + ' ' + lv + ' ' + String(l.time || '')).toLowerCase().indexOf(q) < 0) return false;
       if (consoleFilter === 'ALL') return true;
       if (consoleFilter === 'ERROR') return lv.indexOf('ERR') >= 0;
       if (consoleFilter === 'WARN') return lv.indexOf('WARN') >= 0;
@@ -9552,7 +9677,9 @@
       list.appendChild(row);
     });
     var c = $('#consoleCount');
-    if (c) c.textContent = consoleFilter === 'ALL' ? String(APP_LOGS.length) : (rows.length + ' / ' + APP_LOGS.length);
+    var activeQ = !!String(consoleSearch || '').trim();
+    if (c) c.textContent = (consoleFilter === 'ALL' && !activeQ) ? String(APP_LOGS.length) : (rows.length + ' / ' + APP_LOGS.length);
+    var sh = $('#consoleSearchHint'); if (sh) sh.textContent = activeQ ? ('匹配 ' + rows.length + ' 条') : '搜索级别与内容';
     $$('#consoleFilters .chip').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-console-filter') === consoleFilter); });
     list.scrollTop = list.scrollHeight;
   }
@@ -9573,6 +9700,7 @@
   }
 
   function renderTasks() {
+    var swAuto = $('#swTaskAuto'); if (swAuto) swAuto.checked = taskAutoOn();
     var info = {};
     try { if (Bridge && typeof Bridge.systemInfo === 'function') info = JSON.parse(Bridge.systemInfo() || '{}'); }
     catch (e) { info = { error: String(e) }; }
@@ -9758,6 +9886,22 @@
   function bindDocs() {
     var f = $('#docFile'); if (f) f.addEventListener('change', handleDocFile);
     var b = $('#btnDocClear'); if (b) b.addEventListener('click', docClear);
+    var cp = $('#btnDocCopy'); if (cp) cp.addEventListener('click', function () {
+      var v = $('#docViewer'); var t = ((v && v.textContent) || '').trim();
+      if (!t) { toast('文档暂无文本可复制'); return; }
+      copyText(t.slice(0, 200000) + '\n— YJSP'); toast('已复制文档文本'); haptic(5);
+    });
+    var drop = $('#toolDocs');
+    if (drop && !drop.__docDrop) {
+      drop.__docDrop = true;
+      drop.addEventListener('dragover', function (ev) { ev.preventDefault(); drop.classList.add('doc-drag'); });
+      drop.addEventListener('dragleave', function () { drop.classList.remove('doc-drag'); });
+      drop.addEventListener('drop', function (ev) {
+        ev.preventDefault(); drop.classList.remove('doc-drag');
+        var file = ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0];
+        if (file) { try { handleDocFile({ target: { files: [file] } }); } catch (e) {} }
+      });
+    }
   }
 
   /* ============================================================
@@ -10019,8 +10163,9 @@
     });
     var sub = $('#toolsSub');
     if (sub) sub.textContent = toolsMode === 'codex' ? 'WORK' : toolsMode === 'terminal' ? 'SHELL' : toolsMode === 'console' ? 'CONSOLE' : toolsMode === 'tasks' ? 'TASKS' : toolsMode === 'docs' ? 'DOCS' : 'HUB';
+    try { renderTabContext(); } catch (e) {}
     if (toolsMode === 'codex') renderCodex();
-    if (toolsMode === 'hub') { renderEngines(); selfRenderState(); renderHubCards(); renderHubLore(); renderSexLibrary(); renderAchievements(); renderChatPlugins(); hubSyncUI(); hubRenderProviders(); hubRenderSchedules(); }
+    if (toolsMode === 'hub') { renderEngines(); selfRenderState(); renderHubCards(); renderHubLore(); renderSexLibrary(); renderAchievements(); renderChatPlugins(); hubSyncUI(); hubRenderProviders(); hubRenderSchedules(); try { applyHubGroups(); } catch (e) {} }
     if (toolsMode === 'console') renderConsole();
     if (toolsMode === 'tasks') renderTasks();
     var out = $('#termOut');
@@ -10096,6 +10241,12 @@
       termCompleteInput();
       haptic(4);
     });
+    var thclear = $('#btnTermHistClear');
+    if (thclear) thclear.addEventListener('click', function () {
+      termHistory = []; termHistIdx = -1; termSaveStore(); renderTermHistoryChips(); termRefreshStatus();
+      termWrite('历史命令已清空（cwd 保留：' + termCwd + '）', 'meta');
+      haptic(5);
+    });
     var hchips = $('#termHistoryChips');
     if (hchips && !hchips.__thBound) {
       hchips.__thBound = true;
@@ -10120,6 +10271,8 @@
         haptic(4);
       });
     }
+    var csearch = $('#consoleSearch');
+    if (csearch) csearch.addEventListener('input', function () { consoleSearch = csearch.value || ''; renderConsole(); });
     var evalForm = $('#evalForm');
     if (evalForm) evalForm.addEventListener('submit', function (ev) {
       ev.preventDefault();
@@ -10151,13 +10304,32 @@
     });
     var r2 = $('#btnProcRefresh');
     if (r2) r2.addEventListener('click', fetchProcessList);
+    var pcopy = $('#btnProcCopy');
+    if (pcopy) pcopy.addEventListener('click', function () {
+      var po = $('#procOut'); copyText(((po && po.textContent) || '').trim() + '\n— YJSP');
+      haptic(5);
+    });
+    var swTask = $('#swTaskAuto');
+    if (swTask) swTask.addEventListener('change', function () { setTaskAuto(!!swTask.checked); haptic(5); if (swTask.checked) { try { renderTasks(); } catch (e) {} } });
+    setTaskAuto(taskAutoOn());
+    var hnav = $('#hubNav');
+    if (hnav && !hnav.__hubNavBound) {
+      hnav.__hubNavBound = true;
+      hnav.addEventListener('click', function (ev) {
+        var b = ev.target && ev.target.closest ? ev.target.closest('button[data-hub-group]') : null; if (!b) return;
+        hubGroupFilter = b.getAttribute('data-hub-group') || 'all'; renderHubFilter(); haptic(4);
+      });
+    }
+    termLoadStore();
+    var cwl = $('#termCwd'); if (cwl) cwl.textContent = termCwd;
     var out = $('#termOut');
     if (out && !out.childNodes.length) {
-      termWrite('810 IKSG 内置终端 v3.26.0 · 输入 help 查看内建命令；支持命令历史芯片、运行状态 / 耗时与输出复制；非 root，以应用权限运行 /system/bin/sh', 'meta');
+      termWrite('810 IKSG 内置终端 v3.27.0 · 输入 help 查看内建命令；支持命令历史芯片与持久化、运行状态 / 耗时、退出码着色与输出复制；非 root，以应用权限运行 /system/bin/sh', 'meta');
     }
     renderTermHistoryChips();
     termRefreshStatus();
     renderConsole();
+    try { applyHubGroups(); } catch (e) {}
   }
 
   /* ============================================================
@@ -10190,7 +10362,7 @@
     + '{"tool":"map_sdk","args":{"op":"template"}}\n'
     + '{"tool":"self_pkg","args":{"op":"list"}}\n'
     + '{"tool":"final","args":{"message":"给用户的最终答复"}}\n'
-    + '工作流程：先用 list_dir / read_file 了解现状；再用 write_file 创建或修改工作区文件（write_file 覆盖整个文件，修改前先读）；需要时用 run_shell 运行（Android 非 root 环境，有 /system/bin/sh 与 toybox；可能没有 python/node，命令失败就把错误当信息调整）。你也可以任意改造 810 自身：self_write 写 filesDir/self 下的 custom.css（注入样式）、custom.html（挂载到 #selfMount）、custom.js（自改脚本，可任意操作 DOM 并使用 window.YJSP_APP：getSettings / setSettings / setTab / toast / addLog / sendChat / codexSend / reload）；写完后调用 self_apply 立即应用（下次启动自动加载）；app_settings 传 patch 可修改 810 设置，不传 patch 则读取当前设置；self_delete 删除自改文件。本地地图优先存共享存储 /sdcard/Download/DSH-Go/810-map（非 root 可从外部访问与修改；未授权时回退私有 cacheDir/maps，可用 map_sdk request_storage 打开授权页）：用 map_sdk 本地建模建设（op: help / template / info / read / validate / add_location / add_edge / remove_location / set_current / set_world / save / reload / reset；GB 级地图用 manifest.json + chunks/*.json：chunk_write / chunk_read / manifest_write / manifest_read / build_chunks / cache_info；启动只加载当前区块与最多 8 个相邻区块，缓存上限 9 块，总容量可到 GB 级；AOT 落地烘焙用 bake_chunk / bake_loaded 生成 GMB1 二进制几何降低运行时动态建模压力；版本更新不重新触发首次引导，用 map_sdk op construct_now 即刻施工（重建缺失成人包 / 无图才建默认地图 / 缺烘焙则重新 AOT）；template 一键建设默认下北沢地图）；地图资源优先在共享存储 /sdcard/Download/DSH-Go/810-map，不占包体，用户数据区保持轻量。810 每次启动自动加载。最后用 final 回复。每一步只输出一个 JSON。自改包用 self_pkg 管理（op: list / install{package:{id,name,version,css,html,js}} / enable / disable / remove / backup / rollback / apply；包可含 css/html/js；支持备份、回滚与安全模式，避免改坏 810）。工作区文件用 list_dir/read_file/write_file/run_shell；810 自身文件用 self_* 工具；本地地图用 map_sdk。保持简洁，用中文说明。';
+    + '工作流程：先用 list_dir / read_file 了解现状；再用 write_file 创建或修改工作区文件（write_file 覆盖整个文件，修改前先读）；需要时用 run_shell 运行（Android 非 root 环境，有 /system/bin/sh 与 toybox；可能没有 python/node，命令失败就把错误当信息调整）。你也可以任意改造 810 自身：self_write 写 filesDir/self 下的 custom.css（注入样式）、custom.html（挂载到 #selfMount）、custom.js（自改脚本，可任意操作 DOM 并使用 window.YJSP_APP：getSettings / setSettings / setTab / toast / addLog / sendChat / codexSend / reload）；写完后调用 self_apply 立即应用（下次启动自动加载）；app_settings 传 patch 可修改 810 设置，不传 patch 则读取当前设置；self_delete 删除自改文件。本地地图优先存共享存储 /sdcard/Download/DSH-Go/810-map（非 root 可从外部访问与修改；未授权时回退私有 cacheDir/maps，可用 map_sdk request_storage 打开授权页）：用 map_sdk 本地建模建设（op: help / template / info / read / validate / add_location / add_edge / remove_location / set_current / set_world / save / reload / reset；GB 级地图用 manifest.json + chunks/*.json：chunk_write / chunk_read / manifest_write / manifest_read / build_chunks / cache_info；启动只加载当前区块与最多 8 个相邻区块，缓存上限 9 块，总容量可到 GB 级；AOT 落地烘焙用 bake_chunk / bake_loaded 生成 GMB2 二进制几何（顶点色 + UV 材质图集）降低运行时动态建模压力；版本更新不重新触发首次引导，用 map_sdk op construct_now 即刻施工（重建缺失成人包 / 无图才建默认地图 / 缺烘焙则重新 AOT）；template 一键建设默认下北沢地图）；地图资源优先在共享存储 /sdcard/Download/DSH-Go/810-map，不占包体，用户数据区保持轻量。810 每次启动自动加载。最后用 final 回复。每一步只输出一个 JSON。自改包用 self_pkg 管理（op: list / install{package:{id,name,version,css,html,js}} / enable / disable / remove / backup / rollback / apply；包可含 css/html/js；支持备份、回滚与安全模式，避免改坏 810）。工作区文件用 list_dir/read_file/write_file/run_shell；810 自身文件用 self_* 工具；本地地图用 map_sdk。保持简洁，用中文说明。';
 
   var cxAce = null;
   function cxInitAce() {
@@ -10798,7 +10970,7 @@
     try { if (Bridge && typeof Bridge.systemInfo === 'function') info = JSON.parse(Bridge.systemInfo() || '{}'); } catch (e) {}
     var rows = [];
     rows.push('== 810 IKSG · Volcano 监督快照 ==');
-    rows.push('version 3.26.0 · pid ' + (info.pid != null ? info.pid : '?') + ' · uptime ' + fmtDur(info.uptimeMs));
+    rows.push('version 3.27.0 · pid ' + (info.pid != null ? info.pid : '?') + ' · uptime ' + fmtDur(info.uptimeMs));
     rows.push('页面 ' + currentTab + ' / ' + toolsMode + ' · ' + (document.hidden ? '后台' : '前台'));
     rows.push('内存 PSS ' + (info.pssKb ? (Math.round(info.pssKb / 102.4) / 10) + ' MB' : '—') + ' · 系统可用 ' + (info.memAvail ? fmtBytes(info.memAvail) + ' / ' + fmtBytes(info.memTotal) : '—'));
     rows.push('线程 ' + (info.threadCount != null ? info.threadCount : '?') + ' · CPU ' + (info.cpus || '?') + ' 核');
@@ -10945,6 +11117,28 @@
     addLog('OAK', '查看 Oak-Barrels 信息');
   }
 
+  var hubGroupFilter = 'all';
+  function applyHubGroups() {
+    var boxes = $$('#toolHub .eng-box'); if (!boxes.length) return;
+    boxes.forEach(function (b) {
+      if (b.getAttribute('data-hub-group')) return;
+      var h = b.querySelector('.card-title h3'); var t = h ? h.textContent : '';
+      var g = 'core';
+      if (/地图|存储/.test(t)) g = 'map';
+      else if (/自改|存储|扩展包/.test(t) && /自改/.test(t)) g = 'self';
+      else if (/角色卡|人物|先辈本体|先輩人格|模型服务|世界书|聊天插件|指令与技能|定时任务/.test(t)) g = 'chat';
+      else if (/做爱记录|成就/.test(t)) g = 'records';
+      b.setAttribute('data-hub-group', g);
+    });
+    renderHubFilter();
+  }
+  function renderHubFilter() {
+    $$('#toolHub .eng-box').forEach(function (b) {
+      var g = b.getAttribute('data-hub-group') || 'core';
+      b.style.display = (hubGroupFilter === 'all' || hubGroupFilter === g) ? '' : 'none';
+    });
+    $$('#hubNav .seg-btn').forEach(function (b) { b.classList.toggle('active', (b.getAttribute('data-hub-group') || 'all') === hubGroupFilter); });
+  }
   function renderEngines() {
     var box = $('#engList'); if (!box) return;
     var list = [
@@ -12023,7 +12217,7 @@
   /* ============================================================
    *  First-boot local compile (non-skippable onboarding)
    * ============================================================ */
-  var APP_VERSION = '3.26.0';
+  var APP_VERSION = '3.27.0';
   var ONBOARD_KEY = 'yjsp.onboard.v1';
   var COMPILE_PENDING_KEY = 'yjsp.compile.pending';
   var ADULT_PACK = null;
@@ -12160,7 +12354,7 @@
         try { localStorage.setItem('yjsp.adult.v1', 'ready'); } catch (e) {}
         obSetStep('obStepAdult', 'done', chk.scenes.length + ' 场景 / ' + mapFmtBytes(w.bytes || content.length));
         obSetStep('obStepMap', 'current', '建模中');
-        obProgress(50, '02/03 正在建立默认 3D 地图并 AOT 烘焙 GMB1…');
+        obProgress(50, '02/03 正在建立默认 3D 地图并 AOT 烘焙 GMB2（材质图集）…');
         setTimeout(startMapCompile, 260);
       } catch (err) { obFail(err); }
     }, 280);
@@ -14410,6 +14604,7 @@
     $$('.tab').forEach(function (tab) {
       tab.addEventListener('click', function () { switchTab(tab.getAttribute('data-tab')); });
     });
+    try { bindTabContext(); renderTabContext(); } catch (e) {}
     $$('#resSeg .seg-btn').forEach(function (b) {
       b.addEventListener('click', function () { selectResourceTab(b.getAttribute('data-res')); });
     });
@@ -14480,7 +14675,7 @@
     setInterval(function () { var dd = null; try { dd = refreshDaily(false); } catch (e) {} if (dd && dd.changed) { try { renderGiftCard(); refreshStats(); } catch (e) {} } }, 60000);
     setTimeout(checkSchedules, 2500);
     buildBuiltin();
-    addLog('APP', '810 IKSG 3.26.0 初始化完成 · 高面数精细建模 / 16 种程序化材质 / GMB2 图集烘焙 / 旧建模升级提示就绪');
+    addLog('APP', '810 IKSG 3.27.0 初始化完成 · 底部上下文快捷栏 / 终端历史持久化与搜索优化 / 板块语义配色审计就绪');
 
     if (settings.notify && Bridge && Bridge.notifyLine) {
       setTimeout(function () {

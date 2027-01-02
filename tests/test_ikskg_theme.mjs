@@ -86,6 +86,12 @@ await page.evaluate(()=>document.body.classList.add('sex-theme')); await page.wa
 const rs=await auditFn('sex-theme home'); totalW+=rs.white.length; totalL+=rs.low.length;
 await page.click('.tab[data-tab="map"]'); await page.waitForTimeout(150);
 const rsm=await auditFn('sex-theme map'); totalW+=rsm.white.length; totalL+=rsm.low.length;
+for(const tab of ['resources','tools','settings']){
+  await page.click('.tab[data-tab="'+tab+'"]'); await page.waitForTimeout(180);
+  if(tab==='resources'){ for(const b of await page.locator('#view-resources .seg-btn').all()){ try{await b.click(); await page.waitForTimeout(90);}catch(e){} } }
+  if(tab==='tools'){ for(const b of await page.locator('#view-tools [data-tool]').all()){ try{await b.click(); await page.waitForTimeout(90);}catch(e){} } }
+  const rr=await auditFn('sex-theme '+tab); totalW+=rr.white.length; totalL+=rr.low.length;
+}
 await page.evaluate(()=>document.body.classList.remove('sex-theme'));
 console.log('\n===== THEME SUMMARY ===== white='+totalW+' lowContrast='+totalL+' errors='+errors.length);
 await browser.close();
