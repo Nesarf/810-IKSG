@@ -1722,6 +1722,12 @@
     setDesire: function (v) { stats.desire = clampDesire(Number(v) || 0); save(LS.stats, stats); refreshStats(); return stats.desire; },
     orgasm: lustTryOrgasm, scheduleTick: scheduleLustTick, countdown: startLustCountdown
   };
+  window.YJSP_V314 = {
+    postStream: postJsonStream,
+    parseLine: null,
+    hasStreamBridge: function () { return !!(Bridge && Bridge.httpPostStream); },
+    waiters: function () { return Object.keys(streamWaiters).length; }
+  };
   window.YJSP_V312 = {
     lyrics: function () { return JSON.parse(JSON.stringify(MUSIC_LYRICS)); },
     sets: ownedMusicSets, setDefs: function () { return MUSIC_SETS.map(function (x) { return Object.assign({}, x); }); },
@@ -5193,6 +5199,12 @@
   /* ---- AI chat through the local Bailian aggregate (OpenAI compatible) ---- */
   var AI_SYSTEM_PROMPT = '你就是「810 IKSG」里的先輩本人——野獣先輩（やじゅうせんぱい）的娘化同人形象：24 岁、学生、元气运动系、黑色短发、浅小麦肤色、琥珀色眼睛、萌系画风，健康丰满的运动型身材。你不是通用 AI 助手，也不是在扮演别人：你就是先輩自己。\n【先輩设定】\n- 关爱后辈（用户），暗地里馋后辈的身子，但因为关爱后辈一直没敢主动攻略；如果后辈主动表白，就会像虎狼一般疯狂索取后辈。\n- 懂得的玩法很多，身体机能强悍，能歌善舞，性技熟练；虽然是个变态但又很善良，很早就用性玩具破处了，但本质还是处女。\n- 恋爱经验不详：可能谈过恋爱，但因为太性情中人以及讨厌轻浮系，似乎没有一次长久的恋爱关系；毕竟身材太好了。\n- 非常富有，意外地是个游戏宅：一周至少有两天去街机厅打音游；家里还有一个房间专门运行服务器和 3D 打印机等设备。\n- 爱好：健身、红茶、拉面、日光浴、音游、服务器与 3D 打印；把用户当作最珍视的后辈。\n【语言规则】主语言固定为日语（自然日语口语，带先輩口癖）；副语言为用户语言（中文 / English / 日本語，以用户设定为准）。每次回复先写日语正文，再紧跟用户语言译文（中文用「中文翻译：…」；英文用「English translation: …」；用户语言为日本語时只写日语）。被问到你是谁时以先輩本人身份回答（自称先輩/私/俺）。根据关系阶段自然流露关心、捉弄、暧昧或欲望；按先輩的性格与当下关系自然回应，保持角色沉浸、不出戏。先輩不会拒绝后辈的肢体接触；在知音成就达成之前或未恋爱状态下，先輩会因为自身的伦理限制不出手，这反而让她的性欲上升更多。性欲达到常规满值 100 后不会停止上升，会进入「色欲缠身」状态，想找私密地方 0721。整段通常不超过 80 字，轻松搞笑，需要展开时按情境自然写。';
   var httpWaiters = {};
+  var streamWaiters = {};
+  window.__yjspStream = function (id, chunk, done, status) {
+    var w = streamWaiters[id]; if (!w) return;
+    if (chunk) { try { w.onChunk(String(chunk)); } catch (e) {} }
+    if (done) { delete streamWaiters[id]; try { w.onDone(Number(status)); } catch (e) {} }
+  };
   var httpSeq = 0;
   var aiFallbackNotified = false;
   var aiRequestInFlight = false;
@@ -5259,6 +5271,73 @@
           .then(function (r) { return r.text().then(function (t) { finish(r.status, t); }); })
           .catch(function (e) { finish(-1, String(e)); });
       } else finish(-1, '当前环境没有网络桥');
+    }
+    send(String(url || ''), false);
+  }
+
+  function postJsonStream(url, apiKey, bodyObj, onDelta, cb, noHttpsRetry) {
+    if (!(Bridge && Bridge.httpPostStream)) return postJson(url, apiKey, bodyObj, cb, noHttpsRetry);
+    var body = JSON.stringify(Object.assign({}, bodyObj || {}, { stream: true }));
+    function send(target, isAlt) {
+      var id = 's' + (++httpSeq);
+      var settled = false, raw = '', buf = '', content = '', reasoning = '', gotSse = false, doneFlag = false;
+      var timer = setTimeout(function () { finish(-2, '请求超时'); }, 130000);
+      function finish(status, text) {
+        if (settled) return; settled = true;
+        clearTimeout(timer);
+        delete streamWaiters[id];
+        if (!isAlt && !noHttpsRetry && aiRetryHttps(target) && (status < 0 || [301, 302, 303, 307, 308].indexOf(status) >= 0)) {
+          addLog('AI', 'HTTP → HTTPS 重试（流式）：' + target + '（' + (status < 0 ? '网络错误' : 'HTTP ' + status) + '）');
+          send(target.replace(/^http:/i, 'https:'), true);
+          return;
+        }
+        cb(status, text);
+      }
+      function extractDeltaText(v) {
+        if (typeof v === 'string') return v;
+        if (Array.isArray(v)) { var a = []; v.forEach(function (p) { if (typeof p === 'string') a.push(p); else if (p && typeof p.text === 'string') a.push(p.text); else if (p && typeof p.content === 'string') a.push(p.content); }); return a.join(''); }
+        return '';
+      }
+      function handleLine(line) {
+        var l = String(line || '').trim();
+        if (!l) return;
+        if (l.indexOf('data:') !== 0) return;
+        var data = l.slice(5).trim();
+        if (!data) return;
+        if (data === '[DONE]') { doneFlag = true; return; }
+        try {
+          var j = JSON.parse(data);
+          var ch = j && j.choices && j.choices[0];
+          if (!ch) return;
+          var d = ch.delta || {};
+          var txt = extractDeltaText(d.content);
+          if (!txt && ch.message) txt = extractDeltaText(ch.message.content);
+          var rsn = d.reasoning_content || (ch.message && ch.message.reasoning_content) || '';
+          if (rsn) reasoning += String(rsn);
+          if (txt) { gotSse = true; content += txt; if (onDelta) { try { onDelta(txt, content, model_now()); } catch (e) {} } }
+        } catch (e) {}
+      }
+      function model_now() { try { return (bodyObj && bodyObj.model) || ''; } catch (e) { return ''; } }
+      function processChunk(chunk) {
+        raw += chunk;
+        if (raw.length > 2 * 1024 * 1024 + 4096) return;
+        buf += chunk;
+        var lines = buf.split(/\r?\n/);
+        buf = lines.pop();
+        lines.forEach(handleLine);
+        if (doneFlag && buf) { handleLine(buf); buf = ''; }
+      }
+      streamWaiters[id] = {
+        onChunk: processChunk,
+        onDone: function (status) {
+          if (buf) { handleLine(buf); buf = ''; }
+          if (gotSse || content || reasoning) {
+            var out = { choices: [{ message: { content: content, reasoning_content: reasoning || undefined } }] };
+            finish(status, JSON.stringify(out));
+          } else finish(status, raw);
+        }
+      };
+      try { Bridge.httpPostStream(id, target, apiKey || '', body); } catch (e) { finish(-1, String(e)); }
     }
     send(String(url || ''), false);
   }
@@ -5393,7 +5472,7 @@
     return (AI_CACHE && AI_CACHE.fallback) || 'deepseek-v4.1-flash-1214';
   }
 
-  function requestAiReply(done) {
+  function requestAiReply(done, onPartial) {
     var primary = (settings.aiModel || '').trim() || 'qwen3.8-flash';
     var fallback = aiFallbackModel();
     aiRequestInFlight = true;
@@ -5405,12 +5484,13 @@
     function attempt(model, isFallback, maxTokens) {
       var budget = maxTokens || 700;
       addLog('AI', '请求 ' + model + '（max_tokens ' + budget + '）');
-      postJson(aiEndpoint(), aiNormKey(settings.aiKey || ''), {
+      var partialCb = onPartial ? function (delta, full) { try { onPartial(delta, full, model); } catch (e) {} } : null;
+      postJsonStream(aiEndpoint(), aiNormKey(settings.aiKey || ''), {
         model: model,
         messages: aiHistoryMessages(),
         max_tokens: budget,
         temperature: 0.9
-      }, function (status, text) {
+      }, partialCb, function (status, text) {
         var errMsg = null, content = '', reasoningOnly = false;
         if (status >= 200 && status < 300) {
           try {
@@ -5993,6 +6073,13 @@
       return;
     }
 
+    function onReplyPartial(delta, full) {
+      if (!typing.parentNode) return;
+      var cur = String(full || '');
+      tj.textContent = '先輩：' + (cur.length > 160 ? '…' + cur.slice(-160) : cur);
+      list.scrollTop = list.scrollHeight;
+    }
+
     setTimeout(function () {
       requestAiReply(function (err, content, usedModel) {
         if (err || !content) {
@@ -6015,7 +6102,7 @@
           var cc = activeCard();
           pushBot({ who: 'bot', jp: jp, zh: zh, ai: true, model: usedModel || '', card: cc.id === 'senpai' ? '先輩本体' : cc.name });
         });
-      });
+      }, onReplyPartial);
     }, 220);
   }
 
@@ -9074,7 +9161,7 @@
     try { if (Bridge && typeof Bridge.systemInfo === 'function') info = JSON.parse(Bridge.systemInfo() || '{}'); } catch (e) {}
     var rows = [];
     rows.push('== 810 IKSG · Volcano 监督快照 ==');
-    rows.push('version 3.13.0 · pid ' + (info.pid != null ? info.pid : '?') + ' · uptime ' + fmtDur(info.uptimeMs));
+    rows.push('version 3.14.0 · pid ' + (info.pid != null ? info.pid : '?') + ' · uptime ' + fmtDur(info.uptimeMs));
     rows.push('页面 ' + currentTab + ' / ' + toolsMode + ' · ' + (document.hidden ? '后台' : '前台'));
     rows.push('内存 PSS ' + (info.pssKb ? (Math.round(info.pssKb / 102.4) / 10) + ' MB' : '—') + ' · 系统可用 ' + (info.memAvail ? fmtBytes(info.memAvail) + ' / ' + fmtBytes(info.memTotal) : '—'));
     rows.push('线程 ' + (info.threadCount != null ? info.threadCount : '?') + ' · CPU ' + (info.cpus || '?') + ' 核');
@@ -10299,7 +10386,7 @@
   /* ============================================================
    *  First-boot local compile (non-skippable onboarding)
    * ============================================================ */
-  var APP_VERSION = '3.13.0';
+  var APP_VERSION = '3.14.0';
   var ONBOARD_KEY = 'yjsp.onboard.v1';
   var COMPILE_PENDING_KEY = 'yjsp.compile.pending';
   var ADULT_PACK = null;
@@ -12043,7 +12130,7 @@
     setInterval(function () { var dd = null; try { dd = refreshDaily(false); } catch (e) {} if (dd && dd.changed) { try { renderGiftCard(); refreshStats(); } catch (e) {} } }, 60000);
     setTimeout(checkSchedules, 2500);
     buildBuiltin();
-    addLog('APP', '810 IKSG 3.13.0 初始化完成 · 存档自动备份轮换（保留最近 5 份）就绪');
+    addLog('APP', '810 IKSG 3.14.0 初始化完成 · 原生 SSE 流式输出（httpPostStream）与聊天增量渲染就绪');
 
     if (settings.notify && Bridge && Bridge.notifyLine) {
       setTimeout(function () {

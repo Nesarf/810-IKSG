@@ -53,7 +53,9 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
+import java.io.BufferedReader;
 import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -245,6 +247,16 @@ public class MainActivity extends Activity {
         final String js = "window.__yjspHttp && window.__yjspHttp("
                 + JSONObject.quote(cbId) + "," + code + ","
                 + JSONObject.quote(body == null ? "" : body) + ")";
+        runOnUiThread(() -> {
+            if (web != null) web.evaluateJavascript(js, null);
+        });
+    }
+
+    private void callHttpStream(final String cbId, final String chunk, final boolean done, final int status) {
+        final String js = "window.__yjspStream && window.__yjspStream("
+                + JSONObject.quote(cbId) + ","
+                + JSONObject.quote(chunk == null ? "" : chunk) + ","
+                + (done ? "true" : "false") + "," + status + ")";
         runOnUiThread(() -> {
             if (web != null) web.evaluateJavascript(js, null);
         });
@@ -677,6 +689,57 @@ public class MainActivity extends Activity {
             }, "yjsp-http").start();
         }
 
+
+        @JavascriptInterface
+        public void httpPostStream(final String cbId, final String url, final String apiKey, final String bodyJson) {
+            new Thread(() -> {
+                HttpURLConnection conn = null;
+                int code = -1;
+                int total = 0;
+                try {
+                    URL u = new URL(url);
+                    if (!"https".equalsIgnoreCase(u.getProtocol()) && !"http".equalsIgnoreCase(u.getProtocol())) {
+                        throw new IllegalArgumentException("unsupported scheme");
+                    }
+                    conn = (HttpURLConnection) u.openConnection();
+                    conn.setRequestMethod("POST");
+                    conn.setConnectTimeout(20000);
+                    conn.setReadTimeout(120000);
+                    conn.setDoOutput(true);
+                    conn.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+                    conn.setRequestProperty("Accept", "text/event-stream");
+                    conn.setRequestProperty("Cache-Control", "no-cache");
+                    if (apiKey != null && !apiKey.isEmpty()) {
+                        conn.setRequestProperty("Authorization", "Bearer " + apiKey);
+                    }
+                    byte[] payload = bodyJson.getBytes(StandardCharsets.UTF_8);
+                    conn.setFixedLengthStreamingMode(payload.length);
+                    try (OutputStream os = conn.getOutputStream()) {
+                        os.write(payload);
+                    }
+                    code = conn.getResponseCode();
+                    InputStream in = (code >= 200 && code < 300)
+                            ? conn.getInputStream() : conn.getErrorStream();
+                    if (in != null) {
+                        try (BufferedReader br = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
+                            char[] buf = new char[1024];
+                            int n;
+                            while ((n = br.read(buf)) > 0) {
+                                total += n;
+                                if (total > 2 * 1024 * 1024) break;
+                                callHttpStream(cbId, new String(buf, 0, n), false, code);
+                            }
+                        }
+                    }
+                } catch (Exception e) {
+                    code = -1;
+                    callHttpStream(cbId, String.valueOf(e.getMessage()), false, code);
+                } finally {
+                    if (conn != null) conn.disconnect();
+                }
+                callHttpStream(cbId, "", true, code);
+            }, "yjsp-http-stream").start();
+        }
 
 
         @JavascriptInterface
@@ -1539,7 +1602,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String info() {
-            return "{\"version\":\"3.13.0\",\"package\":\"jp.yjsp.ikskg\",\"signature\":\"YJSP\"}";
+            return "{\"version\":\"3.14.0\",\"package\":\"jp.yjsp.ikskg\",\"signature\":\"YJSP\"}";
         }
     }
 }
