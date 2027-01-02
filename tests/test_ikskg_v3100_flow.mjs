@@ -20,7 +20,7 @@ async function make(seed){
     window.__asyncStart=0; window.__syncStart=0; window.__asyncArgs=null;
     function persist(){ try{ localStorage.setItem('__map', JSON.stringify(window.__map)); localStorage.setItem('__bin', JSON.stringify(window.__bin)); }catch(e){} }
     const todayS=(()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();})();
-    localStorage.setItem('yjsp.onboard.v1','done'); localStorage.setItem('yjsp.app.version', seed.appVersion||'3.11.0');
+    localStorage.setItem('yjsp.onboard.v1','done'); localStorage.setItem('yjsp.app.version', seed.appVersion||'3.11.1');
     var st=Object.assign({}, seed.stats||{}); st.day=todayS; st.dailyDay=todayS; st.stateAt=Date.now(); st.activityUntil=Date.now()+1800000; st.autoNextAt=Date.now()+3600000; st.activitySetAt=0;
     if(st.senpaiLocId===undefined) st.senpaiLocId='home';
     if(!st.outfitFxAt) st.outfitFxAt={};
@@ -95,15 +95,22 @@ const getStats=(page)=>page.evaluate(()=>JSON.parse(localStorage.getItem('yjsp.s
   await page.locator('#mapActions .action-btn', { hasText: '一起发呆' }).click(); await page.waitForTimeout(380);
   const locLust=await page.evaluate(()=>({lp:window.YJSP_V38.state(),la:window.YJSP_V310.lastAction(),info:document.querySelector('#mapEventInfo').textContent,steps:window.YJSP_V310.nextSteps().map(s=>s.kind),text:document.querySelector('#nextStepsText').textContent}));
   check('location sensitive action unlocks lust progression (instantUnlocked) & records location action', locLust.lp.instantUnlocked===true && locLust.la && locLust.la.source==='location' && locLust.info.indexOf('服装契合 · 宅家连体衣')>=0, {unlocked:locLust.lp.instantUnlocked,la:locLust.la&&locLust.la.label,info:locLust.info.slice(0,50)});
-  // ongoing next-steps handoff via card button
-  const hasJoin=locLust.steps.includes('chat_join') || locLust.steps.includes('ask_last');
+  // instant actions never create ongoing activity / duration
+  const inst=await page.evaluate(()=>({og:window.YJSP_V31.ongoing(), stored:!!(JSON.parse(localStorage.getItem('yjsp.stats.v1')||'{}').ongoing)}));
+  check('instant general/location actions create no ongoing activity or duration', inst.og===null && inst.stored===false, inst);
+  // explicit ongoing activity (chat invite style) must remain untouched by instant actions
+  await page.evaluate(()=>{ window.YJSP_V31.start({id:'test_ongoing', label:'一起喝红茶', activity:'喝红茶', durationMin:15, perMin:{mood:0.3, trust:0.2}, source:'聊天邀请'}); });
+  await page.click('.tab[data-tab="home"]'); await page.waitForTimeout(160);
   const beforeJoin=await getStats(page);
-  if(locLust.steps.includes('chat_join')){
-    await page.click('.tab[data-tab="home"]'); await page.waitForTimeout(150);
-    await page.locator('#nextStepsActions button[data-next-step="chat_join"]').click(); await page.waitForTimeout(150);
+  await page.locator('#generalActions .action-btn[data-action="pat"]').click(); await page.waitForTimeout(190);
+  const afterPat=await getStats(page);
+  const stepsOng=await page.evaluate(()=>window.YJSP_V310.nextSteps().map(s=>s.kind));
+  check('instant action leaves existing ongoing unchanged & next steps exposes chat_join', afterPat.ongoing && beforeJoin.ongoing && afterPat.ongoing.id==='test_ongoing' && afterPat.ongoing.endsAt===beforeJoin.ongoing.endsAt && stepsOng.includes('chat_join'), {og:afterPat.ongoing&&afterPat.ongoing.id,steps:stepsOng});
+  if(stepsOng.includes('chat_join')){
+    await page.locator('#nextStepsActions button[data-next-step="chat_join"]').click(); await page.waitForTimeout(170);
   }
   const afterJoin=await getStats(page);
-  check('next steps rail includes ongoing join and reduces remaining time', hasJoin && afterJoin.ongoing && beforeJoin.ongoing && afterJoin.ongoing.endsAt < beforeJoin.ongoing.endsAt - 30000, {hasJoin:hasJoin,hasOngoing:!!afterJoin.ongoing});
+  check('next steps rail includes ongoing join and reduces remaining time', afterJoin.ongoing && beforeJoin.ongoing && afterJoin.ongoing.endsAt < beforeJoin.ongoing.endsAt - 30000, {hasOngoing:!!afterJoin.ongoing,dEnd:beforeJoin.ongoing&&afterJoin.ongoing?beforeJoin.ongoing.endsAt-afterJoin.ongoing.endsAt:0});
   // ongoing completion handoff
   const comp=await page.evaluate(()=>{ var og=window.YJSP_V310.ongoing(); window.YJSP_V310.completeOngoing(og); return {done:JSON.parse(localStorage.getItem('yjsp.stats.v1')||'{}').lastOngoingDone,la:window.YJSP_V310.lastAction(),vn:window.YJSP_VN.state().source,steps:window.YJSP_V310.nextSteps().map(s=>s.kind),text:document.querySelector('#nextStepsText').textContent}; });
   check('ongoing completion writes handoff (lastOngoingDone, lastActionResult, VN action, next steps ask_last)', comp.done && comp.done.label && comp.la && comp.la.source==='ongoing' && comp.vn==='action' && comp.text.indexOf('上次完成：')>=0 && comp.steps.includes('ask_last'), {done:comp.done&&comp.done.label,la:comp.la&&comp.la.source,vn:comp.vn});

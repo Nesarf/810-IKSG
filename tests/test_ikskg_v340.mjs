@@ -19,7 +19,7 @@ async function make(seed){
     window.__map = load('__map', {}); window.__bin = load('__bin', {});
     function persist(){ try{ localStorage.setItem('__map', JSON.stringify(window.__map)); localStorage.setItem('__bin', JSON.stringify(window.__bin)); }catch(e){} }
     const todayS=(()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();})();
-    localStorage.setItem('yjsp.onboard.v1','done'); localStorage.setItem('yjsp.app.version', seed.appVersion||'3.11.0');
+    localStorage.setItem('yjsp.onboard.v1','done'); localStorage.setItem('yjsp.app.version', seed.appVersion||'3.11.1');
     var st=Object.assign({}, seed.stats||{}); st.day=todayS; st.dailyDay=todayS; st.stateAt=Date.now(); st.activityUntil=Date.now()+1800000; st.autoNextAt=Date.now()+3600000; st.activitySetAt=0;
     if(st.senpaiLocId===undefined) st.senpaiLocId='home';
     localStorage.setItem('yjsp.stats.v1', JSON.stringify(st));
@@ -125,8 +125,8 @@ const worldCurrent=(page)=>page.evaluate(()=>{ try { return JSON.parse(window.__
   await page.locator('#generalActions .action-btn[data-action="arcade"]').click(); await page.waitForTimeout(400);
   let st=await state(page), res=await page.textContent('#generalActionResult');
   check('arcade action moves both to arcade', st.current==='arcade' && st.senpaiLocId==='arcade' && st.lastMapSync && st.lastMapSync.source.indexOf('一般行动')===0 && st.lastMapSync.label==='一起打音游' && res.indexOf('一起打音游')>=0, {cur:st.current,src:st.lastMapSync&&st.lastMapSync.source,label:st.lastMapSync&&st.lastMapSync.label});
-  check('ongoing exists & world saved arcade', (await page.evaluate(()=>!!window.YJSP_V31.ongoing())) && (await worldCurrent(page))==='arcade');
-  // onsen action (completes previous ongoing automatically)
+  check('instant action creates no ongoing & world saved arcade', (await page.evaluate(()=>window.YJSP_V31.ongoing()===null)) && (await worldCurrent(page))==='arcade');
+  // onsen action (instant, no ongoing duration)
   await page.locator('#generalActions .action-btn[data-action="onsen"]').click(); await page.waitForTimeout(400);
   st=await state(page);
   check('onsen action moves both to onsen', st.current==='onsen' && st.senpaiLocId==='onsen' && st.lastMapSync.label==='泡温泉' && st.lastMapSync.to==='onsen', {cur:st.current,label:st.lastMapSync&&st.lastMapSync.label});

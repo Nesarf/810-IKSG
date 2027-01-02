@@ -30,6 +30,16 @@
 | 色欲缠身（旧阶段） | `stats.lust` | 阶段状态 | 见第 5 节。 |
 | 持续爱抚阶段机 | `stats.lustPlay` | 状态机 | 见第 2 节。 |
 
+### 1.1 即刻行动没有持续时间（3.11.1 口径）
+
+一般行动（`GENERAL_ACTIONS`）与地点行动（`LOCATION_ACTIONS`）全部是**即刻行动**：
+
+- 数据字段只有一次性数值（`mood` / `desire` / `favor` / `acc` / `event` 等）；数据层强制 `mode='instant'`，不携带 `durationMin` / `perMin` / `endsAt`。
+- 点击后立即结算一次并写 `stats` / 日志 / VN / `lastActionResult`；**不创建、不修改 `stats.ongoing`**，不启动持续 tick、里程碑、倒计时或完成奖励，也不会替换或提前完成已有的持续活动。
+- 保留一次性的场地联动（`syncActionVenue` / `syncSenpaiTo`）、`maybeAutoOutfit` 与地点故事 / 对话触发。
+- `setSenpaiActivity(a.activity)` 维护的是先輩当前活动状态（`stats.activity` 与 `stats.activityUntil` 属先輩自主状态，自有 5–15 分钟时间窗，不是玩家行动持续时间）。
+- 持续行动只有明确带 `durationMin` / `perMin` 的入口：`INTIMATE_ACTIONS` 的 5 个持续爱抚、约会（45 分）、聊天邀请（15 分）、先輩邀请、以及显式的 `startOngoingActivity` 调用。
+
 ## 2. 性欲、阈值与持续爱抚阶段
 
 - `stats.desire`：**性欲值**，范围 0–300（`clampDesire`）；常态上限约 100，超过 100 后仍可继续上升（用于解锁/阶段判定）。服装 `mods.desire`、地点/行动、时间流逝、礼物等都会改它。
@@ -182,6 +192,7 @@
 | `lustPlay` 字段不完整 | 缺少休息时长与最近高潮时间字段，`resting` 时长只存在 `restUntil` | 新增 `lastOrgasmAt`、`restStartedAt`、`restDurationMs`，`lustTryOrgasm` / `lustTick` 写入；`declinedAt` 保持语义 |
 | 开发度含义易误解 | 面板只显示「X 开发度」百分比，没有解释 | `renderSexLibrary` 每行加悬停标题写明该部位公式；图鉴底部新增完整口径说明 |
 | 拒绝回应后心情 -2 未持久化 | `lustRespondContinue(false)` 先 `save()` 再扣心情，刷新后心情 -2 丢失 | 调整为先改 `stats.mood` 再 `save(LS.stats, stats)`；测试锁定 `declinedAt` 与 mood -2 同时落盘 |
+| 即刻行动却创建持续活动 | `doGeneralAction` / `doLocationAction` 在一般 / 地点行动后调用 `startOngoingActivity`，让「摸头」等带 `· 即刻` 的行动产生 `durationMin` / `endsAt` / `perMin` 的「进行中的活动」卡片与倒计时，并覆盖或提前结束已有持续活动 | 从两条路径移除 `startOngoingActivity`；数据层强制 `general` / `location` 全部 `mode='instant'` 并清除 `durationMin` / `perMin` / `endsAt`；保留一次性地图同步、换装与地点对话联动；测试锁定即刻行动不产生 `stats.ongoing` 且不改变已有持续活动 |
 | `actionModeMap()` 结构未在文档写明 | 模式映射按 `general / location / intimate` 三层嵌套（location 再按地点 type 分组） | 文档第 1 节与测试按三层结构核对 `general.touch_chest=instant`、`intimate.chest_play=ongoing` 等 |
 
 ## 8. 测试覆盖

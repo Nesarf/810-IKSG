@@ -2,9 +2,9 @@
 
 以「野獣先輩」（真夏の夜の淫夢 / 淫夢梗）为主题的 Android 离线同人陪伴应用，含 NSFW / 18+ 成人内容。签名统一为 **YJSP**（包名 `jp.yjsp.ikskg`）。名字里的 **810** 读作「やじゅう（野獣）」，**IKSG** 读作「イキスギ」。
 
-- 当前版本：**3.11.0**（versionCode 64）
-- APK：`/sdcard/Download/DSH-Go/810-IKSG-3.11.0.apk`，149,706,449 字节，v2+v3 签名 `CN=YJSP`
-- SHA-256：`16e1aa526b24917a7b7aa1c593bc4e5d7417e36f80baeb75293243681120d330`
+- 当前版本：**3.11.1**（versionCode 65）
+- APK：`/sdcard/Download/DSH-Go/810-IKSG-3.11.1.apk`，149,710,545 字节，v2+v3 签名 `CN=YJSP`
+- SHA-256：`eaac9d181705459579571ea9853cec52488b3fc26e2cf21d78b046709e4ea25d`
 - GitHub：<https://github.com/Nesarf/810-IKSG>（`main`，classic 保护已开启：PR 1 人批准 / dismiss stale reviews / 线性历史 / 禁止强推与删除 / enforce admins）
 - 工程地图：`OPB.md`（MIM / mega-index-map 0.7.2 生成）；`PROJECT INDEX-L1-*.json` 为机器索引，不入库
 
@@ -25,6 +25,7 @@
 - **服装系统（14 头像 = 7 套 × 立绘 / 场景）**：常服、比基尼、女仆装、兔女郎、剑道服、宅家连体衣、温泉浴衣（浅蓝底白花浴衣 + 丸子头；全新生成全身立绘 + 温泉旅馆傍晚场景卡 + 2 个头像，丰满运动身材、全身完整入画）。每套有每分钟状态变化、换装反应（10 分钟冷却，场景版 +1）、互动数值加成；按地点 / 活动 / 天气 / 约会 / 做爱自动换装（自宅→宅家连体衣、红茶馆→女仆装、海滩 / 盛夏→比基尼、温泉旅馆 / 露天温泉 / 夏日祭→浴衣、健身馆 / 学校 / 神社 / 寒冷户外→剑道服、Love Hotel / 做爱→兔女郎、外出→常服）。宅家连体衣内里不穿、前襟拉链可一拉到底，在家胡思乱想 / 聊天提到拉链会触发两种拉链幻想（8 分钟冷却）。
 - **性欲阶段（3.8.0）**：性欲上限 300；一般 / 地点行动为「即刻行动」（`data-mode=instant`），新增持续行动（`data-mode=ongoing`）：把玩胸部 / 逗弄乳头 / 揉捏臀部（10 分钟）、爱抚阴部（10 分钟）、轻柔爱抚（5 分钟）。
   - 性欲 >100 后用即刻行动触碰敏感带 → 解锁前三种持续行动；>150 解锁爱抚阴部；>200 爱抚阴部可能触发高潮（10 秒）；随后余韵休息 30–60 秒，仅可轻柔爱抚；休息结束后 65% 概率先輩希望继续，同意则进入意外缠绵，拒绝则心情 -2。面板 `#lustProgressCard`，受成人内容开关限制。
+- **即刻行动口径（3.11.1）**：一般行动 / 地点行动全部强制 `mode=instant`，不携带 `durationMin` / `perMin` / `endsAt`；点击立即结算，不创建 `stats.ongoing`，无倒计时、每分收益、里程碑或完成奖励，也不替换 / 提前完成已有持续活动；保留一次性地图同步、换装与地点对话联动。持续行动仅限 `INTIMATE_ACTIONS`、约会、聊天邀请、先輩邀请与显式 `startOngoingActivity`。
 - **下北泽音乐街（3.11.0）**：地图 Livehouse / 唱片行 / 古着屋 / 小剧场专用面板 `#musicSceneCard`。Livehouse 4 支乐队（下北沢ボーイズ / シェルター・ガールズ / 茶沢ブルースバンド / ネオン・ノイズ）随机演出，每场 3 首曲目，跟着节奏 / 合唱推进气氛，完成安可后好感 +12 / 信赖 +6 / 心情 +10 并可再看一场或聊天回溯；下北沢レコード 4 张乐队 LP、下北沢古着屋 4 件巡演 T 恤 / 古着（零花钱购买、好感 / 心情 / 信赖 / 性欲 / 占有欲加成、唱片与古着图鉴）；小剧场演出次数 + 首演奖励 + 后台探班；天气地点联动（雨天 Livehouse / 小剧场、雪天温泉、酷暑海滩、晴天山顶 / 林间）。
 - **色色数据口径（3.11.0）**：新增 `docs/EROTIC_DATA.md` 数据字典与 `tests/test_ikskg_v3110_erotic_data.mjs`。补齐 `oral`（口交出量）、`steps`（互动次数）、`casualEvents`（意外缠绵次数）；所有玩法出量统一为仅在对应高潮结算时增加，口交 / 乳交 / 肛交 / 手交 / 素股不误算阴道内射；修正口开发度每次固定 +2、全身开发度改用 steps 与高潮次数、图鉴内射日数文案与口径、对白中 `lustPlay` 的 restStartedAt / restDurationMs / lastOrgasmAt 等字段，以及拒绝回应后心情 -2 未持久化的问题。
 - **互动衔接（3.10.0）**：新主页建议卡 `#nextStepsCard` 按空闲 / 持续活动 / 约会 / 节日 / 性欲阶段推荐下一步并可一键执行；一般 / 地点 / 礼物 / 约会 / 持续活动 / 做爱结束都会记录「最近行动」，可在建议卡或聊天「聊聊刚才的…」继续对话；服装与场景契合追加加成（浴衣 × 温泉旅馆、比基尼 × 海滩 / 温泉、女仆装 × 红茶馆、剑道服 × 运动 / 学校 / 神社、宅家连体衣 × 自宅 / 公寓、兔女郎 × Love Hotel）；地点敏感行动也会解锁性欲阶段；持续活动完成与做爱结束会显示衔接剧情并重置性欲阶段。
@@ -90,7 +91,7 @@ bash tests/run.sh
 ```
 
 - 依赖：Node、`/root/workspace/node_modules/playwright-core/index.mjs`（可用 `PLAYWRIGHT_CORE` 覆盖）、Chromium（默认 `/root/.cache/ms-playwright/chromium-1260/chrome-linux-arm64/chrome`，可用 `CHROME_PATH` 覆盖）、`python3` + `mutagen`（音频标签检查）。
-- `tests/run.sh` 会依次执行：`python3 tests/check_audio.py`；`tests/test_ikskg_theme.mjs`（`white=0 lowContrast=0 errors=0`）；14 套 Playwright 共 **416 项断言**：v330 104、v331 47、v340 58、v350_avatar 27、v350_expansion 22、v360_vn 33、v361_construct 15、v370_festival 42、v380_lust 18、v390_health 6、v3100_flow 10、v3110_yukata_map 8、v3110_music_scene 10、v3110_erotic_data 16。缺少 `assets/www/ai-cache.js` 时脚本临时复制 116 字符假 Key 夹具并在结束时清理。
+- `tests/run.sh` 会依次执行：`python3 tests/check_audio.py`；`tests/test_ikskg_theme.mjs`（`white=0 lowContrast=0 errors=0`）；14 套 Playwright 共 **418 项断言**：v330 104、v331 47、v340 58、v350_avatar 27、v350_expansion 22、v360_vn 33、v361_construct 15、v370_festival 42、v380_lust 18、v390_health 6、v3100_flow 12、v3110_yukata_map 8、v3110_music_scene 10、v3110_erotic_data 16。缺少 `assets/www/ai-cache.js` 时脚本临时复制 116 字符假 Key 夹具并在结束时清理。
 - 地形生成器：`javac --release 11 -d /tmp/tlclasses src/jp/yjsp/ikskg/TerrainLod.java tools/TerrainLodTest.java && java -cp /tmp/tlclasses TestTerrainLod`。
 
 ## 控制台导出
@@ -102,6 +103,7 @@ bash tests/run.sh
 
 ## 版本摘要
 
+- **3.11.1**：即刻行动不再创建持续活动（无 duration / 倒计时 / 每分收益 / 里程碑；不干扰已有持续活动），数据层强制 general / location 为 instant 并清除时间字段，保留一次性地图同步与换装联动。
 - **3.11.0**：下北泽音乐街（Livehouse 4 乐队演出 / 唱片行 4 LP / 古着屋 4 件 / 小剧场 / 天气地点联动）+ 色色数据口径审计（docs/EROTIC_DATA.md，oral/steps/casualEvents 等语义修正）。
 - **3.10.0**：互动衔接建议卡 / 行动回溯 / 服装场景契合 / 地点敏感解锁 / 持续活动与做爱收尾衔接；第 7 套温泉浴衣（新生成 4 件美术：全身立绘、温泉旅馆场景卡、2 头像；丰满体型、全身完整、肤色自然，温泉旅馆自动换浴衣，海滩保持比基尼）；下北泽地图扩至 49 地点：下北沢の森、茶沢山、下北沢ライブハウス、レコード店、古着屋、小劇場、海滩、温泉旅馆 + 乐队 / 剧场氛围、地点行动与 3D 模型。
 - **3.9.0**：模型健康检查 / 延迟；存档导出导入（不含 Key）；地图完整导出导入；性欲阶段 500ms 倒计时刷新与自动计时测试。

@@ -2468,7 +2468,12 @@
       if (/^arcade/.test(a.id)) lex.energy -= 3;
       if (/^street/.test(a.id)) lex.trust += 1;
       try { applyInteractionEffects(lex, a.label); } catch (e) {}
-      if (a.event !== 'sex' && a.id !== 'rest_0721') { try { startOngoingActivity({ id: a.id, label: placeName + ' · ' + a.label, activity: a.activity || a.label, source: '地点行动', action: a }); } catch (e) {} }
+      // 即刻行动：立即结算，不创建持续活动（无 durationMin / endsAt / perMin / 倒计时 / 完成结算）；仅做一次性的先輩位置、换装与幻想联动
+      try {
+        if (localMap && cur) syncSenpaiTo(cur.id, { source: '地点行动·' + placeName + ' · ' + a.label, label: placeName + ' · ' + a.label, follow: true, holdMs: 45 * 60000, reasonLabel: a.activity || a.label });
+        maybeAutoOutfit('地点行动');
+        if (/胡思乱想/.test(String(a.activity || ''))) { try { maybeHomewearFantasy('activity'); } catch (e) {} }
+      } catch (e) {}
       try { showActivityDialogue(a.id, a.label); } catch (e) {}
       try { vnSayAction(placeName + ' · ' + a.label, resultText, (stats.lastDialogue && stats.lastDialogue.lines) || [], newStory); } catch (e) {}
       if (stats.desire >= 100 && !canIntimacy() && !(stats.sex && stats.sex.active)) enterLustState();
@@ -4590,7 +4595,11 @@
     if (id === 'onsen') { gex.energy += 8; gex.trust += 1; }
     if (id.indexOf('touch_') === 0) { gex.possess += 5; gex.energy -= 2; gex.trust += 1; }
     try { applyInteractionEffects(gex, a.label); } catch (e) {}
-    try { startOngoingActivity({ id: id, label: a.label, activity: a.activity || a.label, source: '一般行动', action: a }); } catch (e) {}
+    // 即刻行动：立即结算，不创建持续活动（无 durationMin / endsAt / perMin / 倒计时 / 完成结算）；仅做一次性的场地与换装联动
+    try {
+      syncActionVenue(id, a.activity || a.label, { label: a.label, source: '一般行动·' + a.label, holdMs: 30 * 60000 });
+      maybeAutoOutfit('一般行动');
+    } catch (e) {}
     try { showActivityDialogue(id, a.label); } catch (e) {}
     try {
       var actText = out ? out.textContent : '';
@@ -9056,7 +9065,7 @@
     try { if (Bridge && typeof Bridge.systemInfo === 'function') info = JSON.parse(Bridge.systemInfo() || '{}'); } catch (e) {}
     var rows = [];
     rows.push('== 810 IKSG · Volcano 监督快照 ==');
-    rows.push('version 3.11.0 · pid ' + (info.pid != null ? info.pid : '?') + ' · uptime ' + fmtDur(info.uptimeMs));
+    rows.push('version 3.11.1 · pid ' + (info.pid != null ? info.pid : '?') + ' · uptime ' + fmtDur(info.uptimeMs));
     rows.push('页面 ' + currentTab + ' / ' + toolsMode + ' · ' + (document.hidden ? '后台' : '前台'));
     rows.push('内存 PSS ' + (info.pssKb ? (Math.round(info.pssKb / 102.4) / 10) + ' MB' : '—') + ' · 系统可用 ' + (info.memAvail ? fmtBytes(info.memAvail) + ' / ' + fmtBytes(info.memTotal) : '—'));
     rows.push('线程 ' + (info.threadCount != null ? info.threadCount : '?') + ' · CPU ' + (info.cpus || '?') + ' 核');
@@ -10281,7 +10290,7 @@
   /* ============================================================
    *  First-boot local compile (non-skippable onboarding)
    * ============================================================ */
-  var APP_VERSION = '3.11.0';
+  var APP_VERSION = '3.11.1';
   var ONBOARD_KEY = 'yjsp.onboard.v1';
   var COMPILE_PENDING_KEY = 'yjsp.compile.pending';
   var ADULT_PACK = null;
@@ -11326,6 +11335,9 @@
       else lustStart(id);
     });
   }
+  // 数据层强制口径：一般行动与地点行动一律即刻，不携带持续时间/每分效果字段
+  Object.keys(GENERAL_ACTIONS).forEach(function (k) { GENERAL_ACTIONS[k].mode = 'instant'; delete GENERAL_ACTIONS[k].durationMin; delete GENERAL_ACTIONS[k].perMin; delete GENERAL_ACTIONS[k].endsAt; });
+  Object.keys(LOCATION_ACTIONS).forEach(function (t) { (LOCATION_ACTIONS[t] || []).forEach(function (a) { a.mode = 'instant'; delete a.durationMin; delete a.perMin; delete a.endsAt; }); });
   function actionModeMap() {
     var out = { general: {}, location: {}, intimate: {} };
     Object.keys(GENERAL_ACTIONS).forEach(function (k) { out.general[k] = GENERAL_ACTIONS[k].mode || 'instant'; });
@@ -11851,7 +11863,7 @@
     setInterval(function () { var dd = null; try { dd = refreshDaily(false); } catch (e) {} if (dd && dd.changed) { try { renderGiftCard(); refreshStats(); } catch (e) {} } }, 60000);
     setTimeout(checkSchedules, 2500);
     buildBuiltin();
-    addLog('APP', '810 IKSG 3.11.0 初始化完成 · 下北泽音乐街（Livehouse 演出 / 唱片行 / 古着屋 / 小剧场 / 天气联动）就绪');
+    addLog('APP', '810 IKSG 3.11.1 初始化完成 · 音乐街 + 即刻行动无持续时间 / 持续行动独立计时口径修正就绪');
 
     if (settings.notify && Bridge && Bridge.notifyLine) {
       setTimeout(function () {
