@@ -740,3 +740,10 @@ body.gv-open .tabbar{z-index:70}
 body.gv-open #galleryViewer{padding-bottom:calc(54px + env(safe-area-inset-bottom,0px));box-sizing:border-box}
 body.gv-open #galleryViewer .gv-actions{padding-bottom:8px;flex-wrap:wrap}
 body.gv-open #galleryViewer .gv-actions .btn{min-width:78px}
+
+/* ---------- 3.18.0 date scene thumb & band accent ---------- */
+#dateSceneImg{border:1px solid var(--line)}
+#dateMemories .btn{display:inline-flex;align-items:center;gap:6px}
+#dateMemories .btn img{width:30px;height:20px;object-fit:cover;border-radius:4px;flex:none}
+.music-scene-card{--band-accent:#b48cff;border-color:var(--band-accent)}
+.music-scene-card .card-title h3{color:var(--band-accent)}

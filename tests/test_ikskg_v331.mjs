@@ -16,7 +16,7 @@ async function make(seed){
   const errors=[]; page.on('pageerror',e=>errors.push(e.message));
   await page.addInitScript((seed)=>{
     const todayS=(()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();})();
-    localStorage.setItem('yjsp.onboard.v1','done'); localStorage.setItem('yjsp.app.version', seed.appVersion||'3.17.1');
+    localStorage.setItem('yjsp.onboard.v1','done'); localStorage.setItem('yjsp.app.version', seed.appVersion||'3.18.0');
     var st=Object.assign({}, seed.stats||{}); st.day=todayS; st.dailyDay=todayS; st.stateAt=Date.now(); st.activityUntil=Date.now()+1800000; st.autoNextAt=Date.now()+3600000; st.activitySetAt=0;
     localStorage.setItem('yjsp.stats.v1', JSON.stringify(st));
     localStorage.setItem('yjsp.settings.v1', JSON.stringify(seed.settings||{}));

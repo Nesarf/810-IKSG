@@ -1735,6 +1735,11 @@
     setDesire: function (v) { stats.desire = clampDesire(Number(v) || 0); save(LS.stats, stats); refreshStats(); return stats.desire; },
     orgasm: lustTryOrgasm, scheduleTick: scheduleLustTick, countdown: startLustCountdown
   };
+  window.YJSP_V318 = {
+    bandAccents: function () { return Object.assign({}, BAND_ACCENTS); },
+    dateScene: function () { var el = $('#dateSceneImg'); return el ? { src: el.getAttribute('src') || '', visible: getComputedStyle(el).display !== 'none' } : null; },
+    renderDate: renderDateExtras
+  };
   window.YJSP_V317 = {
     showStory: showStory, sceneForLoc: sceneImageForLocId,
     toggleBgm: toggleLiveShowBgm, bgmState: function () { return { on: liveShowBgmOn, track: stats.liveShow ? stats.liveShow.bgmTrack || '' : '', hasAudio: !!liveShowAudio }; },
@@ -9195,7 +9200,7 @@
     try { if (Bridge && typeof Bridge.systemInfo === 'function') info = JSON.parse(Bridge.systemInfo() || '{}'); } catch (e) {}
     var rows = [];
     rows.push('== 810 IKSG · Volcano 监督快照 ==');
-    rows.push('version 3.17.1 · pid ' + (info.pid != null ? info.pid : '?') + ' · uptime ' + fmtDur(info.uptimeMs));
+    rows.push('version 3.18.0 · pid ' + (info.pid != null ? info.pid : '?') + ' · uptime ' + fmtDur(info.uptimeMs));
     rows.push('页面 ' + currentTab + ' / ' + toolsMode + ' · ' + (document.hidden ? '后台' : '前台'));
     rows.push('内存 PSS ' + (info.pssKb ? (Math.round(info.pssKb / 102.4) / 10) + ' MB' : '—') + ' · 系统可用 ' + (info.memAvail ? fmtBytes(info.memAvail) + ' / ' + fmtBytes(info.memTotal) : '—'));
     rows.push('线程 ' + (info.threadCount != null ? info.threadCount : '?') + ' · CPU ' + (info.cpus || '?') + ' 核');
@@ -10420,7 +10425,7 @@
   /* ============================================================
    *  First-boot local compile (non-skippable onboarding)
    * ============================================================ */
-  var APP_VERSION = '3.17.1';
+  var APP_VERSION = '3.18.0';
   var ONBOARD_KEY = 'yjsp.onboard.v1';
   var COMPILE_PENDING_KEY = 'yjsp.compile.pending';
   var ADULT_PACK = null;
@@ -11035,12 +11040,20 @@
       }
     }
     if (info && !(d && d.active)) info.textContent = '';
+    var dsi = $('#dateSceneImg');
+    if (dsi) {
+      var scD = (d && d.active) ? currentLocationScene() : null;
+      if (scD) { dsi.src = scD.item.img; dsi.alt = scD.item.name; dsi.style.display = 'block'; }
+      else { dsi.style.display = 'none'; dsi.removeAttribute('src'); }
+    }
     var mems = Array.isArray(stats.dateMemories) ? stats.dateMemories : [];
     if (memLine) memLine.textContent = '约会回忆相册：' + mems.length + ' 条' + (mems.length ? ' · 最近：' + mems[mems.length - 1].rating + '（' + mems[mems.length - 1].score + ' 分 · ' + (mems[mems.length - 1].title || '').slice(0, 26) + '）' : '');
     if (memEl) {
       memEl.innerHTML = '';
       mems.slice(-3).reverse().forEach(function (m) {
-        var b = document.createElement('button'); b.type = 'button'; b.className = 'btn small ghost'; b.setAttribute('data-date-memory', m.id); b.textContent = m.rating + ' · ' + m.score + ' 分 · ' + (m.title || '').slice(0, 22);
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'btn small ghost'; b.setAttribute('data-date-memory', m.id);
+        if (m.img) { b.innerHTML = '<img src="' + m.img + '" alt="场景缩略图">' + '<span>' + m.rating + ' · ' + m.score + ' 分 · ' + String(m.title || '').slice(0, 22) + '</span>'; }
+        else b.textContent = m.rating + ' · ' + m.score + ' 分 · ' + (m.title || '').slice(0, 22);
         b.addEventListener('click', function () { showStory('约会回忆 · ' + (m.title || ''), m.text || '', m.img || null); });
         memEl.appendChild(b);
       });
@@ -11810,6 +11823,7 @@
     { id: 'chasawa_blues', name: '茶沢ブルースバンド', genre: 'ブルース', songs: ['茶沢の夜', '古着屋の窓', '最後の列車'] },
     { id: 'neon_noise', name: 'ネオン・ノイズ', genre: 'シンセポップ', songs: ['ネオンの海', '午前零時の街', 'アンコール'] }
   ];
+  var BAND_ACCENTS = { shimokita_boys: '#ffd400', shelter_girls: '#ff5c96', chasawa_blues: '#7ad0ff', neon_noise: '#b48cff' };
   var MUSIC_LYRICS = {
     shimokita_boys: ['午後の風に ギターを乗せて', '屋上に響く 僕らのコード', '下北沢の夜を 駆け抜けろ'],
     shelter_girls: ['赤いスニーカー 鳴らして進め', '午前二時のステージ 叫べ！', 'アンコールの声 届くまで'],
@@ -12053,8 +12067,10 @@
       function mk(act, id, label, disabled, cls) { var b = document.createElement('button'); b.type = 'button'; b.className = 'btn small ' + (cls || 'y'); b.textContent = label; b.disabled = !!disabled; b.setAttribute('data-music-act', act); if (id) b.setAttribute('data-music-id', id); acts.appendChild(b); return b; }
       if (type === 'livehouse') {
         var ls = stats.liveShow;
+        var accentBand = ls && (ls.active || ls.done) ? ls.bandId : 'neon_noise';
+        card.style.setProperty('--band-accent', BAND_ACCENTS[accentBand] || '#b48cff');
         if (title) title.textContent = '下北沢ライブハウス · Livehouse';
-        if (hint) hint.textContent = '乐队与地下音乐';
+        if (hint) hint.textContent = (ls && ls.active) ? ('演出中 · ' + ls.bandName) : (ls && ls.done ? ('上一场 · ' + ls.bandName) : '乐队与地下音乐');
         if (ls && ls.active) {
           var band = MUSIC_BANDS.filter(function (b) { return b.id === ls.bandId; })[0] || MUSIC_BANDS[0];
           var songName = band.songs[Math.min(ls.song, band.songs.length - 1)];
@@ -12227,7 +12243,7 @@
     setInterval(function () { var dd = null; try { dd = refreshDaily(false); } catch (e) {} if (dd && dd.changed) { try { renderGiftCard(); refreshStats(); } catch (e) {} } }, 60000);
     setTimeout(checkSchedules, 2500);
     buildBuiltin();
-    addLog('APP', '810 IKSG 3.17.1 初始化完成 · 底部功能栏固定视口底部（真机高度兼容）+ 剧情场景图 / 演出 BGM');
+    addLog('APP', '810 IKSG 3.18.0 初始化完成 · 约会场景缩略图 / 回忆相册缩略图 / Livehouse 乐队舞台色与状态提示就绪');
 
     if (settings.notify && Bridge && Bridge.notifyLine) {
       setTimeout(function () {
