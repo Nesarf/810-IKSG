@@ -2,9 +2,9 @@
 
 以「野獣先輩」（真夏の夜の淫夢 / 淫夢梗）为主题的 Android 离线同人陪伴应用，含 NSFW / 18+ 成人内容。签名统一为 **YJSP**（包名 `jp.yjsp.ikskg`）。名字里的 **810** 读作「やじゅう（野獣）」，**IKSG** 读作「イキスギ」。
 
-- 当前版本：**3.28.0**（versionCode 84）
-- APK：`/sdcard/Download/DSH-Go/810-IKSG-3.28.0.apk`，153,082,872 字节，v2+v3 签名 `CN=YJSP`
-- SHA-256：`3e15b3d56f3cf3e23517e7b9daf28dd6b71da3d56507e9221856fd4e596e891f`
+- 当前版本：**3.29.0**（versionCode 85）
+- APK：`/sdcard/Download/DSH-Go/810-IKSG-3.29.0.apk`，153,086,968 字节，v2+v3 签名 `CN=YJSP`
+- SHA-256：`5834e703604fe687974c7a9536faa088498e0416c8c513b56e30fbc7a0e8af30`
 - GitHub：<https://github.com/Nesarf/810-IKSG>（`main`，classic 保护已开启：PR 1 人批准 / dismiss stale reviews / 线性历史 / 禁止强推与删除 / enforce admins）
 - 工程地图：`OPB.md`（MIM / mega-index-map 0.7.2 生成）；`PROJECT INDEX-L1-*.json` 为机器索引，不入库
 
@@ -25,6 +25,7 @@
 - **服装系统（14 头像 = 7 套 × 立绘 / 场景）**：常服、比基尼、女仆装、兔女郎、剑道服、宅家连体衣、温泉浴衣（浅蓝底白花浴衣 + 丸子头；全新生成全身立绘 + 温泉旅馆傍晚场景卡 + 2 个头像，丰满运动身材、全身完整入画）。每套有每分钟状态变化、换装反应（10 分钟冷却，场景版 +1）、互动数值加成；按地点 / 活动 / 天气 / 约会 / 做爱自动换装（自宅→宅家连体衣、红茶馆→女仆装、海滩 / 盛夏→比基尼、温泉旅馆 / 露天温泉 / 夏日祭→浴衣、健身馆 / 学校 / 神社 / 寒冷户外→剑道服、Love Hotel / 做爱→兔女郎、外出→常服）。宅家连体衣内里不穿、前襟拉链可一拉到底，在家胡思乱想 / 聊天提到拉链会触发两种拉链幻想（8 分钟冷却）。
 - **性欲阶段（3.8.0）**：性欲上限 300；一般 / 地点行动为「即刻行动」（`data-mode=instant`），新增持续行动（`data-mode=ongoing`）：把玩胸部 / 逗弄乳头 / 揉捏臀部（10 分钟）、爱抚阴部（10 分钟）、轻柔爱抚（5 分钟）。
   - 性欲 >100 后用即刻行动触碰敏感带 → 解锁前三种持续行动；>150 解锁爱抚阴部；>200 爱抚阴部可能触发高潮（10 秒）；随后余韵休息 30–60 秒，仅可轻柔爱抚；休息结束后 65% 概率先輩希望继续，同意则进入意外缠绵，拒绝则心情 -2。面板 `#lustProgressCard`，受成人内容开关限制。
+- **全站板块统一配色与全面适配（3.29.0）**：以 `body[data-tab-active]` 定义五大板块统一 token（`--sec / --sec-rgb / --sec-ink`：先輩黄 / 资源暖橙 / 地图薄荷绿 / 终端青 / 設定淡紫），所有板块内卡片渐变与边框、标题、主按钮、分段导航、chip、开关、滑块、输入焦点、播放器、聊天消息、状态条、地图当前位置 / 日期站、终端 6 子面板、控制台筛选、任务指标、文档面板、中枢 18 张分组卡、設定控件全部继承同一板块色；3.27 的模块级独立色（资源三子页、工作区紫 / 控制台蓝 / 任务绿 / 文档琥珀 / 中枢粉、任务多色指标等）统一收敛到板块色；语义状态色仅用于成功 / 警告 / 错误 / 信息 / 成人 / 日志级别；成人主题下全部板块统一粉色并同步适配底部快捷栏与控件；新增 `v3290` 14 项统一主题适配测试。
 - **地图画质分级、LOD 流式地形与双指缩放修正（3.28.0）**：原生桥新增 `mapReadRangeBase64(path, offset, length)`（单次 ≤256KB）；前端按 `pack.json.shardsMeta` 计算瓦片所属分片与偏移（`128 + 本片序号 × 16384`），每次只读 16KB 瓦片并解码 64×64 样本（16 位高度 + 8 位群系 + 8 位坡度阴影），在 preview 地形之上叠加流式高细节地形网格——低 2×2（1.6 万顶点）/ 中 3×3（3.7 万顶点）/ 高 4×4（6.5 万顶点）；设定新增地图画质 自动 / 高 / 中 / 低（`yjsp.mapQuality.v1` 持久化），自动按设备性能选档并在持续低 FPS 时降一档，低档减少天气粒子与夜间灯球；地图卡新增 `#mapPerfLine` 显示画质、FPS、粒子倍率、LOD 瓦片数与读取字节；修正 3D 双指缩放方向为张开放大、靠拢缩小，2D 回退保持张开放大；新增 `docs/MAP_LOD_QUALITY.md` 与 `YJSP_V328`。
 - **底部功能适配、终端全面优化与配色审计（3.27.0）**：底部新增随板块变化的上下文快捷栏（先輩：聊天 / 状态 / 行动 / 礼物 / 下一步；资源：語録 / 画廊 / 音楽；地图：地图 / 探索 / 路线 / 音乐街 / 约会 / 环境；终端：工作区 / Shell / 控制台 / 任务 / 文档 / 中枢；設定：存档 / 成人 / 功能 / 头像 / 模型 / 数据），五个主标签使用板块语义色（先輩黄 / 资源暖橙 / 地图薄荷绿 / 终端青 / 設定淡紫）；终端 Shell 历史与 cwd 持久化、`history -c` 与清历史、运行中青 / 成功绿 / 失败红状态与退出码着色、输出行数上限；控制台新增关键词搜索、级别语义色与求值结果面板；任务新增自动刷新与进程复制；文档新增复制 / 拖放与深色文件控件；中枢新增 6 组筛选导航与分组左边框色并更新 GMB2 文案；全站默认主题与成人主题全部板块对比度审计 `white=0 / lowContrast=0 / errors=0`；新增 `docs/UX_COLOR_AUDIT.md` 与 `YJSP_V327`。
 - **地图建模精细化与材质升级（3.26.0）**：新增 16 种程序化材质图块与 256×256 图集（plain / brick / wood / roof / plaster / stone / foliage / water / sand / fabric / metal / glass / dirt / neon / tile / asphalt），运行时平铺贴图 + GMB2 烘焙图集；按颜色自动匹配墙面、屋顶、木作、植被、水面、沙地、金属等材质；圆柱/球体分段提升并新增倒角盒、双坡瓦屋顶、多球树冠、路灯辅助；默认 49 地点总模型约 **223,316 顶点 / 171,562 三角面 / 2,256 网格 / 1,600 带材质网格**；新增建筑窗框亮窗窗台檐口盆栽空调路灯、学校钟楼、图书馆立柱、健身馆玻璃立面、咖啡店遮阳篷桌椅、车站雨棚轨道、神社石灯笼注连绳、河堤拱桥水体、公园喷泉、温泉岩池、海滩浪花椰树、森林树木岩石蘑菇、茶沢山岩峰石阶及音乐街四店展架舞台灯等；AOT 烘焙升级 **GMB2**（顶点色 + UV 图集 + 贴图，兼容旧 GMB1），默认地图标记 modelVersion 2 并为旧建模地图显示重建提示；新增 `YJSP_V326`。
@@ -67,7 +68,7 @@
 
 ```
 810-IKSG/
-  AndroidManifest.xml            versionCode 84 / 3.28.0
+  AndroidManifest.xml            versionCode 85 / 3.29.0
   assets/www/index.html          单页 WebView 前端
   assets/www/app.css             黑黄警示带暗色主题（含暗粉成人主题）
   assets/www/app.js              全部前端逻辑（约 11,800 行）
@@ -104,7 +105,7 @@ cd /root/workspace/810-IKSG
 ```
 
 - 需求：Linux / Android 环境、aapt2、JDK 21（`--release 11`）、`/opt/r8/r8.jar` D8、`/opt/android-sdk/bt/android-14/lib/apksigner.jar`、Python 3、Android SDK `android-34`。
-- 流程：`aapt2 compile/link`（不传 `-A assets`，避免非 ASCII 文件名被重编码）→ `javac` → `D8` → `tools/align_apk.py`（从文件系统写入 `assets/`，非 ASCII 名称带 zip UTF-8 标志；音频 / Vosk / lib 强制 STORED 并对齐；避免 `aapt2 -A` 的日文文件名乱码）→ `apksigner` v2+v3 → 复制到 `/sdcard/Download/DSH-Go/810-IKSG-3.28.0.apk`。
+- 流程：`aapt2 compile/link`（不传 `-A assets`，避免非 ASCII 文件名被重编码）→ `javac` → `D8` → `tools/align_apk.py`（从文件系统写入 `assets/`，非 ASCII 名称带 zip UTF-8 标志；音频 / Vosk / lib 强制 STORED 并对齐；避免 `aapt2 -A` 的日文文件名乱码）→ `apksigner` v2+v3 → 复制到 `/sdcard/Download/DSH-Go/810-IKSG-3.29.0.apk`。
 - 签名：keystore `yjsp.keystore`，alias / 口令 `YJSP` / `yjsp810`，证书 `CN=YJSP, OU=810-IKSG, O=YJSP, L=INMU, ST=Tokyo, C=JP`。
 
 ## 测试
@@ -115,7 +116,7 @@ bash tests/run.sh
 ```
 
 - 依赖：Node、`/root/workspace/node_modules/playwright-core/index.mjs`（可用 `PLAYWRIGHT_CORE` 覆盖）、Chromium（默认 `/root/.cache/ms-playwright/chromium-1260/chrome-linux-arm64/chrome`，可用 `CHROME_PATH` 覆盖）、`python3` + `mutagen`（音频标签检查）。
-- `tests/run.sh` 会依次执行：`python3 tests/check_audio.py`；`tests/test_ikskg_theme.mjs`（`white=0 lowContrast=0 errors=0`）；31 套 Playwright 共 **616 项断言**：v330 104、v331 47、v340 58、v350_avatar 27、v350_expansion 22、v360_vn 33、v361_construct 15、v370_festival 42、v380_lust 18、v390_health 6、v3100_flow 12、v3110_yukata_map 8、v3110_music_scene 10、v3110_erotic_data 16、v3120_music_deep 8、v3130_backups 9、v3140_stream 9、v3150_scenes 4、v3160_scene_ui 9、v3170_story_scenes 9、v3180_date_media 8、v3190_music_district 25、v3200_district_terminal 27、v3210_scenes_bgm_terminal 10、v3220_map_layout 7、v3230_map_mechanics_models 11、v3240_roads_environment 14、v3250_map_drag 8、v3260_detailed_models_gmb2 11、v3270_bottom_terminal_colors 16、v3280_lod_quality 13。缺少 `assets/www/ai-cache.js` 时脚本临时复制 116 字符假 Key 夹具并在结束时清理。
+- `tests/run.sh` 会依次执行：`python3 tests/check_audio.py`；`tests/test_ikskg_theme.mjs`（`white=0 lowContrast=0 errors=0`）；32 套 Playwright 共 **630 项断言**：v330 104、v331 47、v340 58、v350_avatar 27、v350_expansion 22、v360_vn 33、v361_construct 15、v370_festival 42、v380_lust 18、v390_health 6、v3100_flow 12、v3110_yukata_map 8、v3110_music_scene 10、v3110_erotic_data 16、v3120_music_deep 8、v3130_backups 9、v3140_stream 9、v3150_scenes 4、v3160_scene_ui 9、v3170_story_scenes 9、v3180_date_media 8、v3190_music_district 25、v3200_district_terminal 27、v3210_scenes_bgm_terminal 10、v3220_map_layout 7、v3230_map_mechanics_models 11、v3240_roads_environment 14、v3250_map_drag 8、v3260_detailed_models_gmb2 11、v3270_bottom_terminal_colors 16、v3280_lod_quality 13、v3290_section_theme_adapt 14。缺少 `assets/www/ai-cache.js` 时脚本临时复制 116 字符假 Key 夹具并在结束时清理。
 - 地形生成器：`javac --release 11 -d /tmp/tlclasses src/jp/yjsp/ikskg/TerrainLod.java tools/TerrainLodTest.java && java -cp /tmp/tlclasses TestTerrainLod`。
 
 ## 控制台导出
@@ -127,6 +128,7 @@ bash tests/run.sh
 
 ## 版本摘要
 
+- **3.29.0**：五大板块统一 token 全面适配、卡片/按钮/分段/开关/输入/播放器/地图/终端六面板/设定控件统一继承板块色、成人主题全板块粉、语义状态色收敛、v3290 14 项测试。
 - **3.28.0**：原生按范围读取 LOD 分片、2×2/3×3/4×4 流式高细节地形网格、地图画质自动/高/中/低与低 FPS 自动降级、性能行、双指张开放大修正、YJSP_V328。
 - **3.27.0**：底部上下文快捷栏与板块语义色、终端历史持久化 / 状态色 / 控制台搜索求值 / 任务自动刷新 / 文档复制拖放 / 中枢分组、默认与成人主题全板块配色审计、YJSP_V327。
 - **3.26.0**：16 种程序化材质与 256 图集、22.3 万顶点 / 17.1 万三角面精细建模、GMB2 UV 图集烘焙、modelVersion 2 旧建模升级提示、YJSP_V326。

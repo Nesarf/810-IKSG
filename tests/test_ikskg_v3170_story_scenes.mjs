@@ -20,7 +20,7 @@ async function make(seed){
     window.__asyncStart=0; window.__syncStart=0; window.__asyncArgs=null;
     function persist(){ try{ localStorage.setItem('__map', JSON.stringify(window.__map)); localStorage.setItem('__bin', JSON.stringify(window.__bin)); }catch(e){} }
     const todayS=(()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();})();
-    localStorage.setItem('yjsp.onboard.v1','done'); localStorage.setItem('yjsp.app.version', seed.appVersion||'3.28.0');
+    localStorage.setItem('yjsp.onboard.v1','done'); localStorage.setItem('yjsp.app.version', seed.appVersion||'3.29.0');
     var st=Object.assign({}, seed.stats||{}); st.day=todayS; st.dailyDay=todayS; st.stateAt=Date.now(); st.activityUntil=Date.now()+1800000; st.autoNextAt=Date.now()+3600000; st.activitySetAt=0;
     if(st.senpaiLocId===undefined) st.senpaiLocId='home';
     if(!st.outfitFxAt) st.outfitFxAt={};
@@ -74,7 +74,7 @@ const getStats=(page)=>page.evaluate(()=>JSON.parse(localStorage.getItem('yjsp.s
   await page.evaluate(()=>window.YJSP_MAP_SDK.handle({op:'template'})); await page.waitForTimeout(260);
   await page.click('.tab[data-tab="map"]'); await page.waitForTimeout(180);
   const pure=await page.evaluate(()=>({f:window.YJSP_V317.sceneForLoc('forest'), b:window.YJSP_V317.sceneForLoc('beach'), r:window.YJSP_V317.sceneForLoc('record'), v:window.YJSP_V317.sceneForLoc('vintage'), h:window.YJSP_V317.sceneForLoc('ramen')}));
-  check('sceneForLoc maps forest/beach and 3.28.0 record/vintage scenes & returns null for ramen', pure.f && pure.f.img==='gallery/event_forest.webp' && pure.b && pure.b.img==='gallery/event_beach.webp' && pure.r && pure.r.img==='gallery/event_record.webp' && pure.v && pure.v.img==='gallery/event_vintage.webp' && pure.h===null, {f:pure.f&&pure.f.img,r:pure.r&&pure.r.img,v:pure.v&&pure.v.img,h:pure.h});
+  check('sceneForLoc maps forest/beach and 3.29.0 record/vintage scenes & returns null for ramen', pure.f && pure.f.img==='gallery/event_forest.webp' && pure.b && pure.b.img==='gallery/event_beach.webp' && pure.r && pure.r.img==='gallery/event_record.webp' && pure.v && pure.v.img==='gallery/event_vintage.webp' && pure.h===null, {f:pure.f&&pure.f.img,r:pure.r&&pure.r.img,v:pure.v&&pure.v.img,h:pure.h});
   await page.evaluate(()=>{ window.YJSP_MAP_SDK.handle({op:'set_current', id:'forest'}); }); await page.waitForTimeout(150);
   await page.evaluate(()=>window.YJSP_V317.showStory('测试森林','林间物语文字'));
   const s1=await page.evaluate(()=>({img:window.YJSP_V317.storyImg(), last:JSON.parse(localStorage.getItem('yjsp.stats.v1')||'{}').lastStory}));

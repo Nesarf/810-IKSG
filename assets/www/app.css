@@ -1003,3 +1003,185 @@ body.sex-theme .console-search-row input{background:#1b1218;border-color:rgba(25
 body.sex-theme .eval-result{background:#1a1118;border-color:rgba(255,156,196,.35);color:#f2e6ec}
 body.sex-theme #docFile{background:#1b1218;border-color:rgba(255,156,196,.4);color:#f2e6ec}
 body.sex-theme .hub-nav .seg-btn.active{background:#ff9cc4;border-color:#ff9cc4;color:#210a15}
+
+/* ============================================================
+   3.29.0 section-wide theme adaptation
+   One token set per bottom section, inherited by every control,
+   card, subpanel and overlay. Semantic status/severity colors stay
+   reserved for actual status meaning (ok/warn/error/info/adult/log level).
+   ============================================================ */
+body,
+body[data-tab-active="home"]{--sec:#ffd400;--sec-rgb:255,212,0;--sec-ink:#0d0b00}
+body[data-tab-active="resources"]{--sec:#ff9a6c;--sec-rgb:255,154,108;--sec-ink:#1e0d07}
+body[data-tab-active="map"]{--sec:#7fe3b0;--sec-rgb:127,227,176;--sec-ink:#062016}
+body[data-tab-active="tools"]{--sec:#6fe3ff;--sec-rgb:111,227,255;--sec-ink:#062026}
+body[data-tab-active="settings"]{--sec:#c9b8ff;--sec-rgb:201,184,255;--sec-ink:#140b24}
+body.sex-theme[data-tab-active]{--sec:#ff9cc4;--sec-rgb:255,156,196;--sec-ink:#210a15}
+
+/* shared chrome follows the active section */
+#app::before{background:radial-gradient(90% 55% at 100% -8%,rgba(var(--sec-rgb),.10),transparent 60%),radial-gradient(70% 45% at -10% 108%,rgba(var(--sec-rgb),.05),transparent 60%)}
+.sig{color:var(--sec);border-color:rgba(var(--sec-rgb),.45);background:rgba(var(--sec-rgb),.06)}
+.head-btn{color:var(--sec);border-color:rgba(var(--sec-rgb),.35)}
+.hazard{background:repeating-linear-gradient(-45deg,var(--sec) 0 9px,#0b0b0d 9px 18px)}
+.page-foot b{color:var(--sec)}
+.tab-context{border-top-color:var(--sec)}
+.ctx-chip{border-color:rgba(var(--sec-rgb),.28);color:var(--ink)}
+.ctx-chip.active{background:var(--sec);border-color:var(--sec);color:var(--sec-ink)}
+.tab-badge{background:var(--sec);color:var(--sec-ink)}
+.view .page-head h2,#view-home .hero-info h2{color:var(--sec)}
+
+/* cards & typography inherit section accent; semantic cards can override via --card-accent */
+.view .card{background:linear-gradient(180deg,rgba(var(--sec-rgb),.05),transparent 135px),var(--panel);border-color:rgba(var(--sec-rgb),.22)}
+.view .card-title h3{color:var(--card-accent,var(--sec))}
+.view .card-title .hint{color:var(--dim)}
+.invite-card,.sex-card,.casual-card,.lust-card,.lust-progress-card{--card-accent:#ff9cc4;--card-accent-ink:#210a15}
+.sex-gate-card{--card-accent:#ff9cc4;--card-accent-ink:#210a15}
+.music-scene-card{--card-accent:var(--band-accent,var(--sec));--card-accent-ink:#140b20}
+.general-card,.map-card,.story-card{border-color:rgba(var(--sec-rgb),.3) !important}
+.map-upgrade-note{border-color:rgba(var(--sec-rgb),.48);background:linear-gradient(180deg,rgba(var(--sec-rgb),.10),rgba(var(--sec-rgb),.03))}
+.compile-notice{border-color:rgba(var(--sec-rgb),.6);background:linear-gradient(180deg,rgba(var(--sec-rgb),.12),rgba(var(--sec-rgb),.03))}
+.compile-notice .cn-title{color:var(--sec)}
+
+/* buttons, pills, segments, chips, switches & inputs */
+.view .btn.y{background:var(--card-accent,var(--sec));border-color:var(--card-accent,var(--sec));color:var(--card-accent-ink,var(--sec-ink))}
+.view .btn.danger{border-color:rgba(255,123,123,.5);color:#ff9a9a;background:transparent}
+.view .seg-btn.active{background:var(--sec);border-color:var(--sec);color:var(--sec-ink)}
+.view .cat.active{background:var(--sec);border-color:var(--sec);color:var(--sec-ink)}
+.view .chip.active{background:var(--sec);border-color:var(--sec);color:var(--sec-ink)}
+#resSeg .seg-btn[data-res].active{background:var(--sec);border-color:var(--sec);color:var(--sec-ink)}
+#toolsSeg .seg-btn[data-tool].active{background:var(--sec);border-color:var(--sec);color:var(--sec-ink)}
+#consoleFilters .chip.active{background:var(--sec) !important;border-color:var(--sec) !important;color:var(--sec-ink) !important}
+#hubNav .seg-btn.active{background:var(--sec) !important;border-color:var(--sec) !important;color:var(--sec-ink) !important}
+.view .switch input:checked + .slider{background:var(--sec);border-color:var(--sec)}
+.view input:focus,.view textarea:focus,.view select:focus{border-color:rgba(var(--sec-rgb),.6);outline:none}
+.view input[type=range]{background:linear-gradient(to right,var(--sec) var(--pct,0%),#2a2a31 var(--pct,0%))}
+.view input[type=range]::-webkit-slider-thumb{background:var(--sec);border-color:var(--sec-ink)}
+.view .search input{caret-color:var(--sec)}
+.view .search:focus-within{border-color:rgba(var(--sec-rgb),.55)}
+
+/* home */
+.view .eyebrow,.view .stat .v,.view .ss-k{color:var(--sec)}
+.view .ss-bar i{background:var(--sec)}
+.view .emblem{background:conic-gradient(from 0deg,var(--sec) 0 25%,#101014 0 50%,var(--sec) 0 75%,#101014 0)}
+.view .emblem::before{border-color:rgba(var(--sec-rgb),.35)}
+.view .emblem span{color:var(--sec)}
+.view .quote-hero{background:var(--sec);color:var(--sec-ink)}
+.view .q-actions .btn.solid{background:#0b0b0d;color:var(--sec);border-color:#0b0b0d}
+.view .chat-form input:focus{border-color:rgba(var(--sec-rgb),.55)}
+.view .chat-form .send{background:var(--sec);color:var(--sec-ink)}
+.view .msg.bot{border-left-color:var(--sec)}
+.view .msg.user{background:var(--sec);color:var(--sec-ink)}
+.view .msg.user .zh{color:rgba(0,0,0,.55)}
+.view .chip:active{background:var(--sec);color:var(--sec-ink);border-color:var(--sec)}
+.view .dlg-line.senpai{border-color:rgba(var(--sec-rgb),.35);background:rgba(var(--sec-rgb),.06)}
+.view .dlg-who{color:var(--sec)}
+
+/* resources */
+.view .player::before{background:radial-gradient(120% 80% at 100% 0%,rgba(var(--sec-rgb),.14),transparent 60%)}
+.view .np-label{color:var(--sec)}
+.view .ctl.play{background:var(--sec);border-color:var(--sec);color:var(--sec-ink);box-shadow:0 6px 20px rgba(var(--sec-rgb),.22)}
+.view .ctl.loop .loop-text{color:var(--sec)}
+.view .track.active .idx,.view .track.active .t-title{color:var(--sec)}
+.view .qcard .tag{color:var(--sec);border-color:rgba(var(--sec-rgb),.4)}
+.view .v-section{color:var(--sec);border-bottom-color:rgba(var(--sec-rgb),.28)}
+.view .vrow:active{background:rgba(var(--sec-rgb),.07)}
+.view .vrow.active .v-name{color:var(--sec)}
+.view .v-play{color:var(--sec);border-color:rgba(var(--sec-rgb),.4)}
+.view .vrow.active .v-play{background:var(--sec);color:var(--sec-ink);border-color:var(--sec)}
+.view .g-badge{color:var(--sec)}
+.view .g-card.selected{border-color:var(--sec);box-shadow:0 0 0 1px rgba(var(--sec-rgb),.35),0 0 18px rgba(var(--sec-rgb),.12)}
+.view .gv-fallback{color:var(--sec)}
+
+/* map */
+.view .map-card{border-color:rgba(var(--sec-rgb),.32) !important}
+.view .map-loc.current{background:var(--sec);border-color:var(--sec);color:var(--sec-ink)}
+.view .map-loc:active{border-color:rgba(var(--sec-rgb),.55)}
+.view .map-upgrade-note{border-color:rgba(var(--sec-rgb),.48) !important}
+.view .date-stop.next{background:var(--sec);border-color:var(--sec);color:var(--sec-ink)}
+.view .date-stop-x{background:rgba(var(--sec-rgb),.16);color:var(--sec)}
+.view .date-go-row .btn.y{background:var(--sec);border-color:var(--sec);color:var(--sec-ink)}
+.view .music-scene-card{border-color:rgba(var(--card-accent,var(--sec-rgb)),.4)}
+
+/* terminal panels: one cyan group accent, semantic status/severity colors preserved */
+.view .term-out{border-color:rgba(var(--sec-rgb),.25)}
+.view .term-out .cmd{color:var(--sec)}
+.view .term-prompt{color:var(--sec)}
+.view .term-form:focus-within{border-color:rgba(var(--sec-rgb),.6)}
+.view .term-form .send{background:var(--sec);color:var(--sec-ink)}
+.view .term-form input{caret-color:var(--sec)}
+.view .term-inline-btn{color:var(--sec);border-color:rgba(var(--sec-rgb),.3)}
+.view .term-pill.running{background:var(--sec);border-color:var(--sec);color:var(--sec-ink)}
+.view .term-pill.ok{border-color:rgba(127,227,160,.6);background:rgba(127,227,160,.12);color:#a8f0c0}
+.view .term-pill.err{border-color:rgba(255,123,123,.65);background:rgba(255,123,123,.12);color:#ffb0b0}
+.view .term-out .ok{color:var(--ok)}
+.view .term-out .err{color:#ff9494}
+.view #toolCodex .term-prompt{color:var(--sec)}
+.view #toolCodex .term-form:focus-within{border-color:rgba(var(--sec-rgb),.6)}
+.view #toolCodex .term-form .send{background:var(--sec);color:var(--sec-ink)}
+.view #toolCodex .mic-btn{color:var(--sec)}
+.view #toolCodex .cx-msg.user{background:rgba(var(--sec-rgb),.12);border-color:rgba(var(--sec-rgb),.4);color:var(--ink)}
+.view #toolCodex .cx-msg.action{border-left-color:var(--sec)}
+.view #toolCodex .cx-msg.final{border-left-color:var(--sec)}
+.view #toolCodex .cx-msg .cx-tag{color:var(--sec)}
+.view #toolCodex .cx-file.dir{color:var(--sec);border-color:rgba(var(--sec-rgb),.35)}
+.view #toolCodex .cx-file.active{background:var(--sec);color:var(--sec-ink);border-color:var(--sec)}
+.view #toolCodex .cx-file-row input:focus,.view #toolCodex .cx-editor:focus{border-color:rgba(var(--sec-rgb),.55)}
+.view #toolCodex .cx-editor-ace .ace_marker-layer .ace_active-line{background:rgba(var(--sec-rgb),.06)}
+.view #toolCodex .cx-msg.final{border-left-color:var(--sec)}
+.view #toolConsole .log-list{background:#060a10;border-color:rgba(var(--sec-rgb),.28)}
+.view #toolConsole .console-search-row input{background:#10141c;border-color:rgba(var(--sec-rgb),.28)}
+.view #toolConsole .console-search-row input:focus{border-color:rgba(var(--sec-rgb),.6)}
+.view #toolConsole .term-form:focus-within{border-color:rgba(var(--sec-rgb),.6)}
+.view #toolConsole .term-prompt{color:var(--sec)}
+.view #toolConsole .term-form .send{background:var(--sec);color:var(--sec-ink)}
+.view #toolConsole .eval-result{border-color:rgba(var(--sec-rgb),.28);background:#08111b;color:#d9e9f5}
+.view #toolConsole .eval-result.ok{color:#b8f0d0;border-color:rgba(127,227,160,.35)}
+.view #toolConsole .eval-result.err{color:#ffb6b6;border-color:rgba(255,123,123,.4);background:#160b0d}
+.view #toolTasks .task-toolbar h3{color:var(--sec)}
+.view #toolTasks .task-auto{color:var(--ink)}
+.view #toolTasks .switch input:checked + .slider{background:var(--sec) !important;border-color:var(--sec) !important}
+.view #toolTasks .task-metrics .tm-card{border-left-color:rgba(var(--sec-rgb),.5)}
+.view #toolTasks .task-metrics .tm-card .v{color:var(--sec) !important}
+.view #toolTasks .task-row .tv.on{color:var(--sec) !important}
+.view #toolTasks .proc-out{border-color:rgba(var(--sec-rgb),.25)}
+.view #toolDocs .card-title h3{color:var(--sec) !important}
+.view #toolDocs .doc-viewer{background:#0b0d0b;border-color:rgba(var(--sec-rgb),.32)}
+.view #toolDocs.doc-drag .doc-viewer{border-color:var(--sec);box-shadow:0 0 0 1px rgba(var(--sec-rgb),.35)}
+.view #docFile{border-color:rgba(var(--sec-rgb),.35)}
+.view #docFile::file-selector-button{background:var(--sec);color:var(--sec-ink)}
+.view #toolDocs .doc-slide h4{color:var(--sec)}
+.view #toolHub .eng-box{border-left-color:rgba(var(--sec-rgb),.45) !important}
+.view #toolHub .eng-box .card-title h3{color:var(--sec) !important}
+.view #toolHub .eng-item .en{color:var(--sec)}
+.view #toolHub .mim-hit b{color:var(--sec)}
+.view #toolHub .hub-item.active .grow{color:var(--sec)}
+.view #toolHub .eng-row input:focus{border-color:rgba(var(--sec-rgb),.55)}
+.view #toolHub .mim-hit:hover{color:var(--ink)}
+
+/* settings */
+.view #view-settings .card-title h3{color:var(--card-accent,var(--sec)) !important}
+.view #sexGateCard .card-title h3{color:#ff9cc4 !important}
+.view #view-settings .about .v.y,.view #view-settings .sig-big{color:var(--sec)}
+.view .set-avatar{border-color:rgba(var(--sec-rgb),.55)}
+.view .msg .msg-avatar{border-color:rgba(var(--sec-rgb),.55)}
+
+/* markdown/dialogue in any view */
+.view .md h1,.view .md h2,.view .md h3,.view .md h4{color:var(--sec)}
+.view .md th{color:var(--sec)}
+.view .md blockquote{border-left-color:var(--sec);background:rgba(var(--sec-rgb),.05)}
+.view .md a{color:var(--sec)}
+
+/* adult theme: one pink group accent across every section, semantic statuses preserved */
+body.sex-theme .view .page-head h2,body.sex-theme #view-home .hero-info h2{color:#ff9cc4 !important}
+body.sex-theme .view .btn.y,body.sex-theme .view .send{background:#ff9cc4 !important;border-color:#ff9cc4 !important;color:#210a15 !important}
+body.sex-theme .view .seg-btn.active,body.sex-theme .view .chip.active,body.sex-theme .view .cat.active{background:#ff9cc4 !important;border-color:#ff9cc4 !important;color:#210a15 !important}
+body.sex-theme .view .switch input:checked + .slider{background:#ff9cc4 !important;border-color:#ff9cc4 !important}
+body.sex-theme .view .card{border-color:rgba(255,92,150,.42) !important}
+body.sex-theme .view .card-title h3{color:#ff9cc4 !important}
+body.sex-theme .view .term-prompt,body.sex-theme .view .term-out .cmd{color:#ff9cc4 !important}
+body.sex-theme .view .term-pill.ok{color:#a8f0c0 !important}
+body.sex-theme .view .term-pill.err{color:#ffb0b0 !important}
+body.sex-theme .tab-context{border-top-color:#ff9cc4}
+body.sex-theme .ctx-chip.active{background:#ff9cc4;border-color:#ff9cc4;color:#210a15}
+body.sex-theme .tab.active{color:#ff9cc4 !important}
+body.sex-theme .tab.active::before{background:#ff9cc4 !important;box-shadow:0 0 8px #ff9cc4}

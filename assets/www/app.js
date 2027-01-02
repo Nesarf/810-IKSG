@@ -6602,6 +6602,7 @@
     var cfg = TAB_CONTEXT[currentTab] || [], accent = TAB_ACCENTS[currentTab] || '#ffd400';
     box.setAttribute('data-active', currentTab); box.style.setProperty('--ctx-accent', accent);
     var tb = $('#tabbar'); if (tb) tb.setAttribute('data-active', currentTab);
+    try { document.body.setAttribute('data-tab-active', currentTab); } catch (e) {}
     box.innerHTML = '';
     cfg.forEach(function (item) {
       var b = document.createElement('button'); b.type = 'button'; b.className = 'ctx-chip';
@@ -10365,7 +10366,7 @@
     var cwl = $('#termCwd'); if (cwl) cwl.textContent = termCwd;
     var out = $('#termOut');
     if (out && !out.childNodes.length) {
-      termWrite('810 IKSG 内置终端 v3.28.0 · 输入 help 查看内建命令；支持命令历史芯片与持久化、运行状态 / 耗时、退出码着色与输出复制；非 root，以应用权限运行 /system/bin/sh', 'meta');
+      termWrite('810 IKSG 内置终端 v3.29.0 · 输入 help 查看内建命令；支持命令历史芯片与持久化、运行状态 / 耗时、退出码着色与输出复制；非 root，以应用权限运行 /system/bin/sh', 'meta');
     }
     renderTermHistoryChips();
     termRefreshStatus();
@@ -11011,7 +11012,7 @@
     try { if (Bridge && typeof Bridge.systemInfo === 'function') info = JSON.parse(Bridge.systemInfo() || '{}'); } catch (e) {}
     var rows = [];
     rows.push('== 810 IKSG · Volcano 监督快照 ==');
-    rows.push('version 3.28.0 · pid ' + (info.pid != null ? info.pid : '?') + ' · uptime ' + fmtDur(info.uptimeMs));
+    rows.push('version 3.29.0 · pid ' + (info.pid != null ? info.pid : '?') + ' · uptime ' + fmtDur(info.uptimeMs));
     rows.push('页面 ' + currentTab + ' / ' + toolsMode + ' · ' + (document.hidden ? '后台' : '前台'));
     rows.push('内存 PSS ' + (info.pssKb ? (Math.round(info.pssKb / 102.4) / 10) + ' MB' : '—') + ' · 系统可用 ' + (info.memAvail ? fmtBytes(info.memAvail) + ' / ' + fmtBytes(info.memTotal) : '—'));
     rows.push('线程 ' + (info.threadCount != null ? info.threadCount : '?') + ' · CPU ' + (info.cpus || '?') + ' 核');
@@ -12258,7 +12259,7 @@
   /* ============================================================
    *  First-boot local compile (non-skippable onboarding)
    * ============================================================ */
-  var APP_VERSION = '3.28.0';
+  var APP_VERSION = '3.29.0';
   var ONBOARD_KEY = 'yjsp.onboard.v1';
   var COMPILE_PENDING_KEY = 'yjsp.compile.pending';
   var ADULT_PACK = null;
@@ -14874,7 +14875,7 @@
     setInterval(function () { var dd = null; try { dd = refreshDaily(false); } catch (e) {} if (dd && dd.changed) { try { renderGiftCard(); refreshStats(); } catch (e) {} } }, 60000);
     setTimeout(checkSchedules, 2500);
     buildBuiltin();
-    addLog('APP', '810 IKSG 3.28.0 初始化完成 · 地图画质分级 / LOD 分片流式读取 / FPS 自适应降级 / 双指张开放大修正就绪');
+    addLog('APP', '810 IKSG 3.29.0 初始化完成 · 全站板块统一配色 / 卡片控件子面板全面适配 / 成人主题统一粉就绪');
 
     if (settings.notify && Bridge && Bridge.notifyLine) {
       setTimeout(function () {

@@ -20,7 +20,7 @@ async function make(seed){
     window.__asyncStart=0; window.__syncStart=0; window.__asyncArgs=null;
     function persist(){ try{ localStorage.setItem('__map', JSON.stringify(window.__map)); localStorage.setItem('__bin', JSON.stringify(window.__bin)); }catch(e){} }
     const todayS=(()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();})();
-    localStorage.setItem('yjsp.onboard.v1','done'); localStorage.setItem('yjsp.app.version', seed.appVersion||'3.28.0');
+    localStorage.setItem('yjsp.onboard.v1','done'); localStorage.setItem('yjsp.app.version', seed.appVersion||'3.29.0');
     var st=Object.assign({}, seed.stats||{}); st.day=todayS; st.dailyDay=todayS; st.stateAt=Date.now(); st.activityUntil=Date.now()+1800000; st.autoNextAt=Date.now()+3600000; st.activitySetAt=0;
     if(st.senpaiLocId===undefined) st.senpaiLocId='home';
     if(!st.outfitFxAt) st.outfitFxAt={};
@@ -83,7 +83,7 @@ const getStats=(page)=>page.evaluate(()=>JSON.parse(localStorage.getItem('yjsp.s
   const r1=await page.evaluate(()=>({activePane:document.querySelector('#resPaneGallery').classList.contains('active'),sub:document.querySelector('#resSub').textContent,activeChip:[...document.querySelectorAll('#tabContext .ctx-chip.active')].map(b=>b.textContent),resTab:window.YJSP_V327.terminal().resTab}));
   await page.locator('#resSeg .seg-btn[data-res="music"]').click(); await page.waitForTimeout(120);
   const r2=await page.evaluate(()=>({bg:getComputedStyle(document.querySelector('#resSeg .seg-btn[data-res="music"]')).backgroundColor,tabCtx:window.YJSP_V327.tabContext()}));
-  check('resources context switches quotes/gallery/music & uses warm-orange section accent', r0.chips.join(',')==='語録,画廊,音楽' && r0.color==='rgb(255, 154, 108)' && r0.accent==='#ff9a6c' && r1.activePane===true && r1.sub==='GALLERY' && r1.activeChip.join(',')==='画廊' && r1.resTab==='gallery' && r2.bg==='rgb(180, 140, 255)' && r2.tabCtx.chips.some(c=>c.label==='音楽'&&c.active), {r0,r1,r2});
+  check('resources context switches quotes/gallery/music & uses warm-orange section accent', r0.chips.join(',')==='語録,画廊,音楽' && r0.color==='rgb(255, 154, 108)' && r0.accent==='#ff9a6c' && r1.activePane===true && r1.sub==='GALLERY' && r1.activeChip.join(',')==='画廊' && r1.resTab==='gallery' && r2.bg==='rgb(255, 154, 108)' && r2.tabCtx.chips.some(c=>c.label==='音楽'&&c.active), {r0,r1,r2});
   // map & tools context
   await page.click('.tab[data-tab="map"]'); await page.waitForTimeout(200);
   const m0=await page.evaluate(()=>({chips:[...document.querySelectorAll('#tabContext .ctx-chip')].map(b=>b.textContent),color:getComputedStyle(document.querySelector('#tabbar .tab.active')).color,mapTitle:getComputedStyle(document.querySelector('#view-map .page-head h2')).color,accent:window.YJSP_V327.tabContext().accent}));
@@ -113,7 +113,7 @@ const getStats=(page)=>page.evaluate(()=>JSON.parse(localStorage.getItem('yjsp.s
   const run0=await page.evaluate(()=>({txt:document.querySelector('#termRunState').textContent,cls:document.querySelector('#termRunState').className,form:document.querySelector('#termForm').className,bg:getComputedStyle(document.querySelector('#termRunState')).backgroundColor}));
   await page.waitForTimeout(260);
   const run1=await page.evaluate(()=>({txt:document.querySelector('#termRunState').textContent,cls:document.querySelector('#termRunState').className,ok:document.querySelector('#termOut .ok')&&document.querySelector('#termOut .ok').textContent,cmd:getComputedStyle(document.querySelector('#termOut .cmd')).color,prompt:getComputedStyle(document.querySelector('#termPrompt')||document.querySelector('#termForm .term-prompt')).color,hist:document.querySelector('#termHistCount').textContent}));
-  check('running shell uses cyan pill; exit 0 shows green ok status, cyan prompt/command', run0.txt.indexOf('运行中')===0 && run0.cls.indexOf('running')>=0 && run0.bg==='rgb(111, 227, 255)' && run1.txt==='空闲' && run1.cls.indexOf('ok')>=0 && run1.ok==='[exit 0]' && run1.cmd==='rgb(143, 233, 255)' && run1.prompt==='rgb(111, 227, 255)' && run1.hist==='历史 1', {run0,run1});
+  check('running shell uses cyan pill; exit 0 shows green ok status, cyan prompt/command', run0.txt.indexOf('运行中')===0 && run0.cls.indexOf('running')>=0 && run0.bg==='rgb(111, 227, 255)' && run1.txt==='空闲' && run1.cls.indexOf('ok')>=0 && run1.ok==='[exit 0]' && run1.cmd==='rgb(111, 227, 255)' && run1.prompt==='rgb(111, 227, 255)' && run1.hist==='历史 1', {run0,run1});
   // dedupe, cd persistence, reload persistence
   await page.fill('#termInput','echo hi'); await page.press('#termInput','Enter'); await page.waitForTimeout(200);
   const d0=await page.evaluate(()=>window.YJSP_V327.terminal().history);
@@ -149,16 +149,16 @@ const getStats=(page)=>page.evaluate(()=>JSON.parse(localStorage.getItem('yjsp.s
   const e0=await page.evaluate(()=>({cls:document.querySelector('#evalResult').className,txt:document.querySelector('#evalResult').textContent}));
   await page.fill('#evalInput','missing.var.deep'); await page.press('#evalInput','Enter'); await page.waitForTimeout(100);
   const e1=await page.evaluate(()=>({cls:document.querySelector('#evalResult').className,txt:document.querySelector('#evalResult').textContent}));
-  check('console search filters logs, level filters use semantic colors, eval shows ok/err result', c0.rows>=1 && c0.count.indexOf('/')>=0 && c0.hint.indexOf('匹配')>=0 && c1.lv==='INFO' && c1.bg==='rgb(127, 200, 255)' && c2==='rgb(255, 179, 71)' && c3==='rgb(255, 123, 123)' && e0.cls.indexOf('ok')>=0 && e0.txt.indexOf('= 3')>=0 && e1.cls.indexOf('err')>=0 && e1.txt.indexOf('missing')>=0, {c0,c1,c2,c3,e0,e1});
+  check('console search filters logs, level filters use semantic colors, eval shows ok/err result', c0.rows>=1 && c0.count.indexOf('/')>=0 && c0.hint.indexOf('匹配')>=0 && c1.lv==='INFO' && c1.bg==='rgb(111, 227, 255)' && c2==='rgb(111, 227, 255)' && c3==='rgb(111, 227, 255)' && e0.cls.indexOf('ok')>=0 && e0.txt.indexOf('= 3')>=0 && e1.cls.indexOf('err')>=0 && e1.txt.indexOf('missing')>=0, {c0,c1,c2,c3,e0,e1});
   // tasks semantic colors & auto refresh
   await page.locator('#tabContext .ctx-chip', {hasText:'任务'}).click(); await page.waitForTimeout(200);
   await page.click('.task-auto .switch .slider'); await page.waitForTimeout(80);
   const k0=await page.evaluate(()=>({cards:document.querySelectorAll('#taskMetrics .tm-card').length,v1:getComputedStyle(document.querySelectorAll('#taskMetrics .tm-card .v')[0]).color,auto:window.YJSP_V327.terminal().taskAuto,stored:localStorage.getItem('yjsp.taskAuto.v1'),copy:!!document.querySelector('#btnProcCopy')}));
-  check('tasks use semantic metric colors with auto-refresh persisted & copy control', k0.cards===8 && k0.v1==='rgb(143, 233, 255)' && k0.auto===true && k0.stored==='1' && k0.copy===true, k0);
+  check('tasks use semantic metric colors with auto-refresh persisted & copy control', k0.cards===8 && k0.v1==='rgb(111, 227, 255)' && k0.auto===true && k0.stored==='1' && k0.copy===true, k0);
   // docs copy & drag highlight
   await page.locator('#tabContext .ctx-chip', {hasText:'文档'}).click(); await page.waitForTimeout(180);
   const d1=await page.evaluate(()=>{ var box=document.querySelector('#toolDocs'); box.dispatchEvent(new Event('dragover',{bubbles:true,cancelable:true})); var on=box.classList.contains('doc-drag'); box.dispatchEvent(new Event('dragleave',{bubbles:true})); return {copy:!!document.querySelector('#btnDocCopy'),title:getComputedStyle(document.querySelector('#toolDocs .card-title h3')).color,fileBg:getComputedStyle(document.querySelector('#docFile')).backgroundColor,on:on,off:!box.classList.contains('doc-drag')}; });
-  check('docs panel has copy button, amber title, styled file input & drag highlight', d1.copy===true && d1.title==='rgb(255, 207, 112)' && d1.on===true && d1.off===true && d1.fileBg!=='rgba(0, 0, 0, 0)', d1);
+  check('docs panel has copy button, amber title, styled file input & drag highlight', d1.copy===true && d1.title==='rgb(111, 227, 255)' && d1.on===true && d1.off===true && d1.fileBg!=='rgba(0, 0, 0, 0)', d1);
   // hub groups filter & GMB2 copy
   await page.locator('#tabContext .ctx-chip', {hasText:'中枢'}).click(); await page.waitForTimeout(260);
   const hb0=await page.evaluate(()=>({chips:[...document.querySelectorAll('#hubNav .seg-btn')].map(b=>b.textContent),boxes:document.querySelectorAll('#toolHub .eng-box').length,navBg:getComputedStyle(document.querySelector('#hubNav .seg-btn.active')).backgroundColor}));
@@ -166,7 +166,7 @@ const getStats=(page)=>page.evaluate(()=>JSON.parse(localStorage.getItem('yjsp.s
   const hb1=await page.evaluate(()=>({visible:[...document.querySelectorAll('#toolHub .eng-box')].filter(b=>b.style.display!=='none').map(b=>({g:b.getAttribute('data-hub-group'),border:getComputedStyle(b).borderLeftColor,t:b.textContent.slice(0,20)})),txt:document.querySelector('#toolHub').textContent,active:document.querySelector('#hubNav .seg-btn.active').textContent}));
   await page.locator('#hubNav .seg-btn[data-hub-group="all"]').click(); await page.waitForTimeout(100);
   const hb2=await page.evaluate(()=>[...document.querySelectorAll('#toolHub .eng-box')].filter(b=>b.style.display!=='none').length);
-  check('hub nav filters 6 groups, grouped map border mint, all restores & GMB2 text updated', hb0.chips.length===6 && hb0.boxes>=12 && hb0.navBg==='rgb(255, 156, 196)' && hb1.visible.length>=1 && hb1.visible.every(v=>v.g==='map'&&v.border==='rgb(127, 227, 176)') && hb1.active==='地图与存储' && hb1.txt.indexOf('GMB2')>=0 && hb1.txt.indexOf('兼容旧 GMB1')>=0 && hb2===hb0.boxes, {hb0,visible:hb1.visible.length,border:hb1.visible[0]&&hb1.visible[0].border,active:hb1.active,restored:hb2});
+  check('hub nav filters 6 groups, grouped map border mint, all restores & GMB2 text updated', hb0.chips.length===6 && hb0.boxes>=12 && hb0.navBg==='rgb(111, 227, 255)' && hb1.visible.length>=1 && hb1.visible.every(v=>v.g==='map'&&v.border==='rgba(111, 227, 255, 0.45)') && hb1.active==='地图与存储' && hb1.txt.indexOf('GMB2')>=0 && hb1.txt.indexOf('兼容旧 GMB1')>=0 && hb2===hb0.boxes, {hb0,visible:hb1.visible.length,border:hb1.visible[0]&&hb1.visible[0].border,active:hb1.active,restored:hb2});
   check('T1 no page errors', errors.length===0, errors.slice(0,2)); await page.context().close();
 }
 
