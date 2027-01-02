@@ -17,13 +17,13 @@ Overview of the Project and Blueprints. One page, read before the index.
 - **界面主题（3.7.0）**：默认主题为黑黄暗色（`--bg:#09090b` / `--panel:#131317` / `--panel2:#1b1b21` / `--ink:#f4f0e4` / `--y:#ffd400`），不允许白色或浅色板块；成人主题 `body.sex-theme` 为暗粉黑底（#1b1218 面板 + #ff9cc4 强调，按钮 #a62a58 白字）；每次改 CSS 后跑 `tests/test_ikskg_theme.mjs`，要求 white=0、lowContrast=0、errors=0。
 - **音频资产（3.6.1）**：223 条语音按台词命名 `assets/audio/beast/bv<NNN>_<台词>.ogg`（`voice-lib.js` 第 4 项存文件名），两首内置曲 `INMU-KING.mp3` / `YAJU-U.mp3`；225 个音频文件的元数据统一 `inm`（Ogg vendor + artist/albumartist/composer/album/comment/copyright/encoder；MP3 ID3v2.3 TPE1/TPE2/TCOM/TALB/TCOP/TENC/COMM + TIT2 曲名），无站点残留，`tests/check_audio.py` 守护。
 - **测试与施工（3.6.1）**：`tests/` 收录 `check_audio.py`、`run.sh` 与 7 套 Playwright（306 项断言）；终端「开始编译活动 / 终端即刻施工」走 `runImmediateConstructionAsync`（后台 `startDefaultExpansion` + 进度），`map_sdk construct_now` 与 `YJSP_ADULT.construct` 保持同步。
-- **3.14.0 追加**：原生 SSE 流式输出（ 逐块回调 + 前端  解析  /  /  / 纯 JSON 回退 / HTTP 错误回传；聊天 typing 气泡增量显示并滚动；无桥自动回退 ）。
+- **3.14.0 追加**：原生 SSE 流式输出（`YJSP.httpPostStream` 逐块回调 + 前端 `postJsonStream` 解析 `delta.content` / `reasoning_content` / `[DONE]` / 纯 JSON 回退 / HTTP 错误回传；聊天 typing 气泡增量显示并滚动；无桥自动回退 `postJson`）。
 - **3.13.0 追加**：存档自动备份轮换（`yjsp.backups.v1` 保留最近 5 份，每日首次启动自动备份、导入前自动备份、手动备份；恢复保留本地 API Key；设定页选择 / 恢复 UI 与 `YJSP_V39` 备份接口）；新增 `docs/SYSTEMS_DATA.md` 系统数据字典。
 - **3.12.0 追加**：Livehouse 歌词与 VN 舞台台词、票根 SHM 编号、乐队粉丝度、演出合影（每次 1 张）、签名纪念盘（1400 円）、唱片 + 同队古着 4 套图鉴套装（完成奖励 +10/+5/+5 与同队演出 +5/+3/+5 粉丝度加成）；音乐街面板显示票根 / 粉丝度 / 合影 / 签名盘 / 套装进度。
 - **3.11.1 追加**：即刻行动（一般 / 地点行动）不再创建 `stats.ongoing`，无 `durationMin` / `endsAt` / `perMin` / 倒计时 / 每分效果 / 里程碑 / 完成奖励；数据层强制 general / location 为 `mode=instant` 并清除时间字段；保留一次性地图同步、换装与地点对话联动；即刻行动不替换或结束已有持续活动；docs/EROTIC_DATA.md 增补 1.1 节口径与审计记录。
 - **3.11.0 追加**：下北泽音乐街（Livehouse 4 乐队 3 曲目演出、唱片行 / 古着屋购物图鉴、小剧场演出、天气地点联动）；成人玩法数据口径审计与 `docs/EROTIC_DATA.md`（口交出量 oral、互动 steps、意外缠绵 casualEvents、仅高潮结算出量、口交不误算内射、口/全身开发度公式修正、lustPlay 阶段字段补全、拒绝回应心情持久化）。
 - **3.10.0 追加**：下一步建议卡、最近行动回溯聊天、服装场景契合、地点敏感解锁性欲阶段、持续活动/做爱收尾衔接；第 7 套温泉浴衣 + 4 件新美术（全身立绘、丰满体型）；下北泽 49 地点（森林/茶沢山/Livehouse/唱片行/古着屋/小剧场/海滩/温泉旅馆）与对应行动、对话、3D 模型。
-- **未完成 / 下一步**：真流式输出（SSE）尚未接入原生桥；真机验收 3.9.0；远端音频资产上传（多次 408 / 断连，本地与 APK 已完整）；classic 保护 `enforce_admins=true` 待 Termux 恢复后重设。
+- **未完成 / 下一步**：真机验收 3.14.0（原生流式桥 / 备份恢复 / 音乐街 / 49 地点地图）；音频资产已在 GitHub Release v3.11.1 附件 `810-audio-inm.zip`，完整 APK 可继续发 Release 附件；继续补森林 / 山 / 海滩 / Livehouse 场景美术与其他系统数据口径。
 
 ## Where it stands
 
