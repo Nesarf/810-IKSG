@@ -93,3 +93,64 @@
 ## 8. 测试
 
 - `tests/test_ikskg_v3190_music_district.mjs`：25 项断言，覆盖 15 张场景卡与 3 个新 WebP、8 类地点映射、约会场景图、唱片行 / 古着屋每日互动、小剧场 3 幕推进与奖励、Livehouse 四阶段与阶段条、四店巡礼奖励。
+
+## 9. 3.20.0 街区委托板
+
+- 状态：`stats.commissions = { date, items: [key,key,key], counters: {}, claimed: {}, allClaimedAt }`，每日按 `today()` 刷新，从 8 条 `COMMISSION_DEFS` 中确定性选出 3 条。
+- 8 类委托：
+  - `record_audition`：唱片行今日试听（+300 円 / 好感 +3）
+  - `vintage_try`：古着屋今日试搭（+300 円 / 好感 +3）
+  - `live_finish`：完成 1 场 Livehouse 演出（+350 円 / 好感 +4）
+  - `live_hype70`：完成 1 场气氛 ≥70% 的 Livehouse 演出（+400 円 / 好感 +4 / 信赖 +1）
+  - `theater_finish`：小剧场剧目推进到谢幕（+350 円 / 好感 +4）
+  - `gift_send`：送出 1 件礼物（+250 円 / 好感 +5）
+  - `date_finish`：完成 1 次完整约会行程（+350 円 / 好感 +4）
+  - `street_pass`：集齐今日音乐街 4 枚巡礼印章（+500 円 / 好感 +6 / 信赖 +2）
+- 完成条件 `count >= target`（当前均为 1）；领取后写入 `claimed[key]`；三条全部领取时 `allClaimedAt` 记录并发放额外奖励：好感 +6、零花钱 +300（仅一次）。
+- 入口：地图页 `#commissionCard`（`#commissionList` 中的 `button[data-commission-claim]`）、`YJSP_V320.commissions() / claimCommission(key) / incrementCommission(key,n)`。
+- 进度钩子：`collectRecordAudition()` → `record_audition`；`collectVintageTryOn()` → `vintage_try`；`advanceLiveShow()` 完成时 → `live_finish` 与（气氛 ≥70%）`live_hype70`；`advanceTheaterRun()` 谢幕 → `theater_finish`；`giveGift()` 成功 → `gift_send`；`completeDateItinerary()` → `date_finish`；`grantStreetStamp()` 四印章集齐 → `street_pass`。
+
+## 10. 3.20.0 Livehouse 应援与乐队等级
+
+- 应援方式 `LIVE_CHEER_STYLES`：
+  - `rhythm` 节奏应援：气氛增益 24 + hash%9；好感 +2 / 心情 +2 / 性欲 +2（默认，保持旧版数值）。
+  - `sing` 合唱应援：气氛增益 21 + hash%7；好感 +3 / 信赖 +1 / 心情 +2 / 性欲 +1。
+  - `jump` 跳跃应援：气氛增益 27 + hash%9；好感 +1 / 心情 +3 / 性欲 +3 / 精力 -1。
+- `stats.liveShow.cheerStyle` 默认 `rhythm`；`cheerLog` 每首记录 `{ song, style, styleLabel, gain, hype }`；音乐卡 `button[data-music-act="live_style"][data-music-id]` 三选一，`setLiveCheerStyle(style)` 切换并立即重绘。
+- 乐队等级 `BAND_LEVELS`：Lv.1 地下新星 0 / Lv.2 下北沢常客 25 / Lv.3 Livehouse 人气 55 / Lv.4 街区传说 100 / Lv.5 传说乐队 180 粉丝度。
+- 升级奖励：每跨 1 级好感 +6、信赖 +2、零花钱 +300；`musicCollection.bandLevelAwarded[bandId:level]` 防止重复发放。`bandLevelInfo(bandId)` 返回 `{ bandId, fans, level, title, nextFans, nextTitle, progress }`；`liveShow.bandLevelUp / bandLevel / bandLevelTitle` 记录本场结果。
+
+## 11. 3.20.0 收藏墙与唱片播放
+
+- `musicCollection.listenLog` 最近 20 条试听 / 播放记录（`{ kind:'audition'|'play', recordId, bandId, at }`）；`lastPlayedRecord` 记录最近播放 LP。
+- `toggleRecordPreview(recordId)`：已收藏 LP 可播放 / 停止（循环 `INMU-KING.mp3` / `YAJU-U.mp3`，音量 0.28），与 Livehouse BGM 互斥；状态通过 `recordPreviewState()` 查询。
+- 古着收藏里程碑：收藏第 2 件时好感 +4 / 心情 +3；第 4 件时好感 +8 / 信赖 +4 / 占有欲 +2 / 心情 +4；`musicCollection.vintageMilestones['2'|'4']` 记录时间戳并防止重复。
+- 地图页 `#collectionWallCard`（`#wallGrid`）显示：唱片收藏（播放 / 停止按钮 `button[data-wall-play]`）、古着收藏与里程碑、Livehouse 票根 SHM、小剧场票根 TH、四支乐队粉丝等级。
+
+## 12. 3.20.0 地图数据 v2 与 3D 建模
+
+- `defaultMapWorld()` 返回 `version:1, dataVersion:2, revision:2, features:['music-district-3.20','scene-cards-15','venue-meta-v2','5-class-models']`，49 地点不变。
+- 音乐街四店地点对象新增字段：`sceneId / musicVenue / accent / dailyHint / modelStyle`（定义见 `MUSIC_MAP_META`）：
+  - `livehouse` → `sceneId:livehouse, accent:#b48cff, modelStyle:livehouse-neon`
+  - `record` → `sceneId:record, accent:#ffb347, modelStyle:record-vinyl`
+  - `vintage` → `sceneId:vintage, accent:#ff8c69, modelStyle:vintage-rack`
+  - `theater` → `sceneId:theater_stage, accent:#ff6b7f, modelStyle:theater-marquee`
+- 3D 模型分别细化（`map3dModel`）：
+  - Livehouse：霓虹竖管、双音箱、屋顶灯牌与门楣；
+  - 唱片行：条纹遮阳篷、橱窗暖光、立式黑胶圆盘（`CylinderGeometry`）与四张彩色封套灯箱；
+  - 古着屋：三色遮阳篷、门前挂衣杆与四件彩色旧衣；
+  - 小剧场：红绒门廊、灯泡门楣（`SphereGeometry`）、双立柱与海报灯箱。
+- `YJSP_V320.mapMeta()` 返回数据版本 / 特性 / 四店元数据 / 地点数；`modelInfo(id)` 返回模型子节点数与几何类型统计。
+
+## 13. 3.20.0 终端 UI / 交互
+
+- 终端状态栏 `#termStatusBar`：`#termRunState`（空闲 / 运行中 ×N · 秒）、`#termLastMeta`（最近 exit 与耗时）、`#termHistCount`（历史数量）。
+- 最近命令芯片 `#termHistoryChips`：取最近 8 条，点击 `button[data-history-cmd]` 填入输入框；运行中 `#termForm` 增加 `running` 样式。
+- 输出复制 `#btnTermCopy`（带 `— YJSP` 署名）；输入清空 `#btnTermInputClear`；快捷命令新增 `pwd` 与 `history`。
+- 控制台筛选 `#consoleFilters`：`ALL / INFO / WARN / ERROR`，`#consoleCount` 显示 `筛选数 / 总数`，复制按当前筛选结果导出。
+- 工具分段栏 `#view-tools > .seg` 粘性吸顶（`position:sticky`），便于长页面切换工作区 / Shell / 控制台 / 任务 / 文档 / 中枢。
+
+## 14. 3.20.0 测试
+
+- 新增 `tests/test_ikskg_v3200_district_terminal.mjs`：27 项断言，覆盖委托板 3 条每日委托与全部领取奖励、收藏墙与唱片播放、古着里程碑、Livehouse 三选一应援与 Lv.2 升级、地图数据 v2 与四店 3D 模型差异、终端状态/历史/复制/清空与日志筛选。
+- 全量回归：23 套 Playwright 共 526 项断言，全部 pass；音频检查与主题审计继续 pass。

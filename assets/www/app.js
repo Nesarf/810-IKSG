@@ -1752,6 +1752,33 @@
     streetPass: function () { var mc = ensureMusicCollection(), sp = ensureStreetPass(mc); return { date: sp.date, stamps: Object.keys(sp.stamps), count: streetPassCount(mc), claimed: !!sp.claimed }; },
     renderMusic: renderMusicSceneCard
   };
+  window.YJSP_V320 = {
+    commissions: commissionState, commissionDefs: function () { return JSON.parse(JSON.stringify(COMMISSION_DEFS)); },
+    claimCommission: commissionClaim, incrementCommission: commissionIncrement,
+    bandLevels: function () { return BAND_LEVELS.map(function (x) { return { level: x.level, fans: x.fans, title: x.title }; }); },
+    bandLevel: bandLevelInfo,
+    cheerStyles: function () { return LIVE_CHEER_KEYS.map(function (k) { var x = LIVE_CHEER_STYLES[k]; return { id: x.id, label: x.label, desc: x.desc, fx: x.fx, energy: x.energy || 0 }; }); },
+    setCheerStyle: setLiveCheerStyle,
+    toggleRecordPlay: toggleRecordPreview, recordPlayer: recordPreviewState,
+    collectionWall: function () {
+      var mc = ensureMusicCollection();
+      return { records: Object.keys(mc.records), vintage: Object.keys(mc.vintage), listenLog: (mc.listenLog || []).slice(), vintageMilestones: Object.keys(mc.vintageMilestones || {}), lastTheater: mc.lastTheater || null, lastTicket: mc.lastTicket || null, lastPlayedRecord: mc.lastPlayedRecord || null, bands: MUSIC_BANDS.map(function (b) { return bandLevelInfo(b.id); }) };
+    },
+    mapMeta: function () {
+      var w = defaultMapWorld(), venues = {};
+      ['livehouse', 'record', 'vintage', 'theater'].forEach(function (id) {
+        var l = w.locations.filter(function (x) { return x.id === id; })[0];
+        venues[id] = l ? { sceneId: l.sceneId, musicVenue: l.musicVenue, accent: l.accent, dailyHint: l.dailyHint, modelStyle: l.modelStyle } : null;
+      });
+      return { dataVersion: w.dataVersion, features: (w.features || []).slice(), venues: venues, locationCount: w.locations.length };
+    },
+    modelInfo: function (id) {
+      var loc = mapLocById(id); if (!loc) return null;
+      var g = map3dModel(loc), types = {};
+      g.children.forEach(function (ch) { var t = (ch && ch.geometry && ch.geometry.type) || 'group'; types[t] = (types[t] || 0) + 1; });
+      return { id: id, type: loc.type, modelStyle: loc.modelStyle || '', children: g.children.length, types: types };
+    }
+  };
   window.YJSP_V317 = {
     showStory: showStory, sceneForLoc: sceneImageForLocId,
     toggleBgm: toggleLiveShowBgm, bgmState: function () { return { on: liveShowBgmOn, track: stats.liveShow ? stats.liveShow.bgmTrack || '' : '', hasAudio: !!liveShowAudio }; },
@@ -1959,6 +1986,12 @@
     vintage: { w: 3.0, d: 2.6, h: 2.8, privacy: 'public', indoor: true, crowd: 'moderate' },
     theater: { w: 4.2, d: 3.6, h: 3.6, privacy: 'public', indoor: true, crowd: 'moderate' }
   };
+  var MUSIC_MAP_META = {
+    livehouse: { sceneId: 'livehouse', musicVenue: 'livehouse', accent: '#b48cff', dailyHint: 'Livehouse 四阶段演出与三选一应援', modelStyle: 'livehouse-neon' },
+    record: { sceneId: 'record', musicVenue: 'record', accent: '#ffb347', dailyHint: '唱片行今日试听与 LP 播放', modelStyle: 'record-vinyl' },
+    vintage: { sceneId: 'vintage', musicVenue: 'vintage', accent: '#ff8c69', dailyHint: '古着屋今日试搭与收藏里程碑', modelStyle: 'vintage-rack' },
+    theater: { sceneId: 'theater_stage', musicVenue: 'theater', accent: '#ff6b7f', dailyHint: '小剧场三幕剧目与谢幕票根', modelStyle: 'theater-marquee' }
+  };
   function defaultMapWorld() {
     var W = 7, H = 6;
     // [id, name, type, desc]
@@ -2008,21 +2041,27 @@
       ['beach', '海滩', 'beach', '能看见海的沙滩，夏天适合穿比基尼；海风、浪花与冰镇汽水都在这里。'],
       ['forest', '下北沢の森', 'forest', '下北沢外缘的小森林，木漏れ日、鸟鸣与落叶小径；适合森林浴与安静地听风。'],
       ['mountain', '茶沢山', 'mountain', '传说曾种满茶树的小山，登上山顶可以俯瞰下北沢的街区与远处海岸。'],
-      ['livehouse', '下北沢ライブハウス', 'livehouse', '下北沢是乐队与小剧场的街。这里有地下 Livehouse：霓虹灯、音箱墙与夜间演出，空气里都是弦音与汗水。'],
-      ['record', '下北沢レコード', 'record', '老牌唱片行，黑胶、CD 与独立厂牌堆到天花板；下北沢的音乐迷总在这里淘片。'],
-      ['vintage', '下北沢古着屋', 'vintage', '古着屋，旧乐队 T 恤、牛仔与军装外套挤满衣架，运气好能淘到绝版巡演衫。'],
-      ['theater', '下北沢小劇場', 'theater', '小剧场街・下北沢的代表性小剧场，木地板舞台、红丝绒座椅与后台狭长的走廊。']
+      ['livehouse', '下北沢ライブハウス', 'livehouse', '下北沢是乐队与小剧场的街。地下 Livehouse 有霓虹灯、音箱墙与四阶段舞台演出（入场 → 演出中 → 安可 → 结束）、三选一应援与乐队粉丝等级。'],
+      ['record', '下北沢レコード', 'record', '老牌唱片行，黑胶、CD 与独立厂牌堆到天花板；每日可免费试听今日推荐 LP，收藏 LP 可在街区收藏墙播放与回顾。'],
+      ['vintage', '下北沢古着屋', 'vintage', '古着屋，旧乐队 T 恤、牛仔与军装外套挤满衣架；每日可免费试搭今日古着，收藏 2/4 与 4/4 触发里程碑奖励。'],
+      ['theater', '下北沢小劇場', 'theater', '小剧场街・下北沢的代表性小剧场，木地板舞台、红丝绒座椅与三幕剧目《月夜のセツナ》《下北沢ブルース》《硝子の距離》轮番上演。']
     ];
     var locations = [], edges = [], idGrid = [];
     spec.forEach(function (row, idx) {
       var id = row[0], name = row[1], type = row[2], desc = row[3];
       var def = MAP_TYPE_DEFAULTS[type] || MAP_TYPE_DEFAULTS.shop;
       var col = idx % W, r = Math.floor(idx / W);
-      locations.push({
+      var loc = {
         id: id, name: name, type: type, privacy: def.privacy, indoor: def.indoor, crowd: def.crowd,
         secluded: !!def.secluded, quiet: !!def.quiet, enterable: true,
         x: col * 3, y: r * 3, w: def.w, d: def.d, h: def.h, rot: 0, desc: desc
-      });
+      };
+      if (MUSIC_MAP_META[id]) {
+        var mm = MUSIC_MAP_META[id];
+        loc.sceneId = mm.sceneId; loc.musicVenue = mm.musicVenue; loc.accent = mm.accent;
+        loc.dailyHint = mm.dailyHint; loc.modelStyle = mm.modelStyle;
+      }
+      locations.push(loc);
       if (!idGrid[r]) idGrid[r] = [];
       idGrid[r][col] = id;
     });
@@ -2034,7 +2073,7 @@
     }
     // 斜向近道与特色连接
     edges.push(['home', 'street_1'], ['cafe', 'street_1'], ['street_3', 'river'], ['school', 'park_3'], ['alley', 'shrine'], ['station', 'ramen'], ['park_2', 'gym'], ['river', 'shrine_2'], ['garden_2', 'street_7'], ['beach', 'street_7'], ['beach', 'river'], ['beach', 'onsen_2'], ['forest', 'park_2'], ['forest', 'mountain'], ['mountain', 'onsen_2'], ['livehouse', 'station'], ['livehouse', 'record'], ['livehouse', 'theater'], ['record', 'vintage'], ['vintage', 'street_1'], ['theater', 'station_2']);
-    return { version: 1, name: '下北沢・810 完整街区', updatedAt: Date.now(), current: 'home', locations: locations, edges: edges };
+    return { version: 1, dataVersion: 2, revision: 2, features: ['music-district-3.20', 'scene-cards-15', 'venue-meta-v2', '5-class-models'], name: '下北沢・810 完整街区', updatedAt: Date.now(), current: 'home', locations: locations, edges: edges };
   }
   function mapValid(world) {
     if (!world || typeof world !== 'object' || !Array.isArray(world.locations) || !world.locations.length) return { ok: false, error: 'locations 为空' };
@@ -2277,7 +2316,7 @@
     }
     try { renderDatePlanner(); } catch (e) {}
     renderMapCanvas(); renderMapActions(); try { renderMapCacheState(); } catch (e) {} try { renderScheduleLine(); } catch (e) {}
-    try { renderFestivalUI(); renderDateExtras(); renderMusicSceneCard(); renderMapScene(); } catch (e) {}
+    try { renderFestivalUI(); renderDateExtras(); renderMusicSceneCard(); renderMapScene(); renderCommissionCard(); renderCollectionWall(); } catch (e) {}
   }
   var LOCATION_ACTIONS = {
     home: [
@@ -2666,14 +2705,58 @@
       [[-2.2, 0.9, 1.1], [2.0, 0.7, 0.9], [-1.9, -1.4, 0.95]].forEach(function (p, i) { map3dCyl(g, 0.1, 0.13, 0.9, 0x5d4633, p[0], 0.45, p[1], 6); map3dSphere(g, p[2], 0x3f7a4a, p[0], 1.25, p[1]); });
       map3dBox(g, 0.7, 0.16, 1.7, 0xc7b08a, 0.9, 0.1, 1.7);
     } else if (type === 'livehouse' || type === 'theater' || type === 'record' || type === 'vintage') {
-      var lw2 = w || 3.6, ld2 = d || 3.2, lh2 = h || 3.2;
+      var lw2 = w || 3.6, ld2 = d || 3.2, lh2 = h || 3.2, fz = ld2 / 2 + 0.06;
       var baseColor = type === 'livehouse' ? 0x2b2a4a : type === 'theater' ? 0x6b2f3a : type === 'vintage' ? 0x7a5a45 : 0x4d5a6a;
       map3dBox(g, lw2, lh2, ld2, custom || baseColor, 0, lh2 / 2, 0);
-      map3dBox(g, lw2 + 0.25, 0.2, ld2 + 0.25, 0x1e1e2c, 0, lh2 + 0.1, 0);
-      map3dBox(g, lw2 * 0.72, 1.35, 0.1, type === 'livehouse' ? 0xff4fa3 : 0xffd36e, 0, lh2 * 0.55, ld2 / 2 + 0.04, true);
-      map3dBox(g, lw2 * 0.9, 0.34, 0.16, type === 'livehouse' ? 0x5fe8ff : 0xffd36e, 0, lh2 + 0.38, ld2 / 2 + 0.08, true);
-      if (type === 'livehouse') { [-1, 1].forEach(function (sx) { map3dCyl(g, 0.22, 0.22, 0.22, 0x15151d, sx * lw2 * 0.3, 0.34, ld2 / 2 + 0.4, 12); map3dCyl(g, 0.14, 0.14, 0.3, 0xff7ad9, sx * lw2 * 0.3, 0.36, ld2 / 2 + 0.68, 12, true); }); }
-      else { map3dBox(g, lw2 * 0.55, 0.75, 0.1, 0x1a1418, 0, 1.08, ld2 / 2 + 0.05); }
+      map3dBox(g, lw2 + 0.28, 0.2, ld2 + 0.28, 0x1e1e2c, 0, lh2 + 0.1, 0);
+      map3dBox(g, lw2 * 0.36, 1.25, 0.08, 0x161217, 0, 0.65, fz);
+      if (type === 'livehouse') {
+        [-1, 1].forEach(function (sx) {
+          map3dCyl(g, 0.22, 0.22, 0.22, 0x15151d, sx * lw2 * 0.3, 0.34, fz + 0.34, 12);
+          map3dCyl(g, 0.14, 0.14, 0.3, 0xff7ad9, sx * lw2 * 0.3, 0.36, fz + 0.62, 12, true);
+          map3dBox(g, 0.09, 1.7, 0.09, 0x5fe8ff, sx * lw2 * 0.46, lh2 * 0.58, fz + 0.12, true);
+          map3dBox(g, lw2 * 0.12, 0.52, 0.8, 0xff4fa3, sx * lw2 * 0.34, lh2 + 0.38, fz + 0.1, true);
+        });
+        map3dBox(g, lw2 * 0.64, 0.34, 0.14, 0x2a2044, 0, lh2 + 0.36, fz + 0.04);
+        map3dBox(g, lw2 * 0.92, 0.16, 0.42, 0x44325f, 0, 1.58, fz + 0.16);
+        map3dBox(g, lw2 * 0.22, 0.9, 0.07, 0xffe0f1, -lw2 * 0.32, 0.82, fz, true);
+        map3dBox(g, lw2 * 0.22, 0.9, 0.07, 0xd8f6ff, lw2 * 0.32, 0.82, fz, true);
+      } else if (type === 'record') {
+        for (var ai = 0; ai < 5; ai++) map3dBox(g, lw2 / 5, 0.18, 0.42, ai % 2 ? 0xffd36e : 0x5c4634, -lw2 * 0.4 + ai * (lw2 / 5), 1.64, fz + 0.18);
+        map3dBox(g, lw2 * 0.78, 0.16, 0.42, 0x3b2c21, 0, 1.42, fz + 0.12);
+        map3dBox(g, lw2 * 0.22, 0.88, 0.07, 0xffe3b0, -lw2 * 0.32, 0.82, fz, true);
+        map3dBox(g, lw2 * 0.22, 0.88, 0.07, 0xffd2a0, lw2 * 0.32, 0.82, fz, true);
+        var disc = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.08, 24), map3dMat(0x141018)); disc.rotation.x = Math.PI / 2; disc.position.set(0, lh2 * 0.68, fz + 0.05); g.add(disc);
+        var discCore = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.1, 18), map3dMat(0xffb347, true)); discCore.rotation.x = Math.PI / 2; discCore.position.set(0, lh2 * 0.68, fz + 0.07); g.add(discCore);
+        [-1, 1].forEach(function (sx) {
+          map3dBox(g, 0.28, 0.28, 0.06, sx < 0 ? 0xe85a7d : 0x6d9ff2, sx * lw2 * 0.31, lh2 * 0.86, fz + 0.03, true);
+          map3dBox(g, 0.28, 0.28, 0.06, sx < 0 ? 0x5fc9a8 : 0xe9c75c, sx * lw2 * 0.42, lh2 * 0.86, fz + 0.03, true);
+        });
+        map3dBox(g, lw2 * 0.84, 0.34, 0.16, 0xffb347, 0, lh2 + 0.38, fz + 0.04, true);
+      } else if (type === 'vintage') {
+        for (var vi = 0; vi < 5; vi++) map3dBox(g, lw2 / 5, 0.2, 0.44, vi % 2 ? 0xe8d7b8 : 0x8b4b54, -lw2 * 0.4 + vi * (lw2 / 5), 1.66, fz + 0.18);
+        map3dBox(g, lw2 * 0.22, 0.88, 0.07, 0xffe2b8, -lw2 * 0.32, 0.82, fz, true);
+        map3dBox(g, lw2 * 0.18, 0.95, 0.07, 0xb9d2ef, lw2 * 0.34, 0.82, fz, true);
+        map3dBox(g, 1.25, 0.06, 0.06, 0x9a7b5d, 0, 1.16, fz + 0.42);
+        map3dBox(g, 0.06, 1.1, 0.06, 0x6b4a34, -0.6, 0.58, fz + 0.42);
+        map3dBox(g, 0.06, 1.1, 0.06, 0x6b4a34, 0.6, 0.58, fz + 0.42);
+        [-0.4, -0.15, 0.12, 0.37].forEach(function (x, i) {
+          var cw = [0x6f8fbf, 0xcf5f70, 0x8b7a62, 0x3d3a45][i % 4];
+          map3dBox(g, 0.19, 0.42, 0.05, cw, x, 0.87, fz + 0.42);
+        });
+        map3dBox(g, lw2 * 0.84, 0.32, 0.16, 0xff8c69, 0, lh2 + 0.38, fz + 0.04, true);
+      } else {
+        map3dBox(g, lw2 * 0.42, 0.52, 0.1, 0x4b121b, 0, lh2 * 0.66, fz + 0.04);
+        map3dBox(g, lw2 * 0.78, 0.15, 0.6, 0x8a2331, 0, 1.58, fz + 0.24);
+        for (var bi = 0; bi < 7; bi++) map3dSphere(g, 0.065, 0xffd36e, -lw2 * 0.36 + bi * (lw2 * 0.12), 1.58, fz + 0.56, true);
+        [-1, 1].forEach(function (sx) {
+          map3dBox(g, 0.13, 1.42, 0.13, 0x7a1a26, sx * lw2 * 0.43, 1.05, fz + 0.12);
+          map3dBox(g, lw2 * 0.16, 0.62, 0.06, 0xffd8a8, sx * lw2 * 0.32, 1.02, fz + 0.03, true);
+          map3dBox(g, lw2 * 0.19, 0.42, 0.06, 0xe8c7c7, sx * lw2 * 0.32, 1.36, fz + 0.035, true);
+        });
+        map3dBox(g, lw2 * 0.84, 0.34, 0.16, 0xff6b7f, 0, lh2 + 0.38, fz + 0.04, true);
+        [-0.28, 0, 0.28].forEach(function (x) { map3dSphere(g, 0.12, 0xffd36e, x, lh2 - 0.05, fz + 0.14, true); });
+      }
     } else if (type === 'park' || type === 'garden') {
       map3dCyl(g, 2.3, 2.3, 0.12, custom || 0x6fa86f, 0, 0.06, 0, 24);
       [[-1.1, 1.0], [0.9, -0.4], [1.3, 1.1]].forEach(function (p, idx) {
@@ -4864,6 +4947,7 @@
     unlockAchievement('gift_first');
     if (gs.loved >= 3) unlockAchievement('gift_loved');
     if (gs.given >= 10) unlockAchievement('gift_10');
+    try { commissionIncrement('gift_send', 1); } catch (e) {}
     save(LS.stats, stats);
     var res = $('#giftResult');
     if (res) {
@@ -7892,9 +7976,44 @@
   var termCwd = '/';
   var termHistory = [];
   var termHistIdx = -1;
+  var termLastExit = null, termLastMs = 0, termRunTimer = null;
+  var consoleFilter = 'ALL';
   var shellSeq = 0;
   var shellWaiters = {};
   var activeShell = {};
+  function termRefreshStatus() {
+    var count = Object.keys(activeShell).length;
+    var runEl = $('#termRunState'), meta = $('#termLastMeta'), hist = $('#termHistCount');
+    if (count) {
+      var earliest = Date.now();
+      Object.keys(activeShell).forEach(function (id) { var st = Number(activeShell[id].start) || earliest; if (st < earliest) earliest = st; });
+      var elapsed = Math.max(0, (Date.now() - earliest) / 1000).toFixed(1);
+      if (runEl) runEl.textContent = '运行中 ×' + count + ' · ' + elapsed + 's';
+    } else if (runEl) runEl.textContent = '空闲';
+    if (runEl) runEl.className = 'term-pill' + (count ? ' running' : '');
+    if (meta) meta.textContent = termLastExit == null ? '最近：—' : ('最近：exit ' + termLastExit + ' · ' + (Math.max(0, Number(termLastMs) || 0) / 1000).toFixed(2) + 's');
+    if (hist) hist.textContent = '历史 ' + termHistory.length;
+    var form = $('#termForm'); if (form) form.classList.toggle('running', count > 0);
+    if (count && !termRunTimer) termRunTimer = setInterval(termRefreshStatus, 200);
+    if (!count && termRunTimer) { clearInterval(termRunTimer); termRunTimer = null; }
+  }
+  function renderTermHistoryChips() {
+    var box = $('#termHistoryChips'); if (!box) return;
+    box.innerHTML = '';
+    var list = termHistory.slice(-8).reverse();
+    if (!list.length) {
+      var sp = document.createElement('span'); sp.className = 'term-empty'; sp.textContent = '暂无历史命令';
+      box.appendChild(sp);
+    } else {
+      list.forEach(function (cmd) {
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'chip term-history-chip';
+        b.setAttribute('data-history-cmd', cmd); b.textContent = cmd;
+        b.title = '点击填入输入框';
+        box.appendChild(b);
+      });
+    }
+    var hist = $('#termHistCount'); if (hist) hist.textContent = '历史 ' + termHistory.length;
+  }
 
   window.__yjspExec = function (cbId, exitCode, output, timedOut) {
     var cb = shellWaiters[cbId];
@@ -7906,18 +8025,24 @@
 
   function shellExec(cmd, cb, cwd) {
     if (!Bridge || typeof Bridge.execShell !== 'function') {
+      termLastExit = -1; termLastMs = 0; termRefreshStatus();
       cb(-1, '当前环境没有原生 execShell 桥（需在 810 App 内运行）', false);
       return;
     }
     var useCwd = (typeof cwd === 'string' && cwd) ? cwd : termCwd;
-    var id = 'sh' + (++shellSeq);
-    activeShell[id] = { cmd: cmd, cwd: useCwd, start: Date.now() };
-    shellWaiters[id] = function (code, out, timedOut) { cb(code, out, timedOut); };
+    var id = 'sh' + (++shellSeq), started = Date.now();
+    activeShell[id] = { cmd: cmd, cwd: useCwd, start: started };
+    shellWaiters[id] = function (code, out, timedOut) {
+      termLastExit = code; termLastMs = Date.now() - started; termRefreshStatus();
+      cb(code, out, timedOut);
+    };
+    termRefreshStatus();
     try {
       Bridge.execShell(cmd, useCwd, id);
     } catch (e) {
       delete shellWaiters[id];
       delete activeShell[id];
+      termLastExit = -1; termLastMs = Date.now() - started; termRefreshStatus();
       cb(-1, 'execShell 调用失败: ' + e, false);
     }
   }
@@ -7950,6 +8075,8 @@
     termHistory.push(cmd);
     if (termHistory.length > 60) termHistory.shift();
     termHistIdx = -1;
+    renderTermHistoryChips();
+    termLastExit = 0; termLastMs = 0; termRefreshStatus();
     if (cmd === 'clear' || cmd === 'cls') {
       var o = $('#termOut'); if (o) o.innerHTML = '';
       return;
@@ -8011,11 +8138,21 @@
     }
   }
 
+  function consoleFilteredLogs() {
+    return APP_LOGS.filter(function (l) {
+      var lv = String(l.level || 'INFO').toUpperCase();
+      if (consoleFilter === 'ALL') return true;
+      if (consoleFilter === 'ERROR') return lv.indexOf('ERR') >= 0;
+      if (consoleFilter === 'WARN') return lv.indexOf('WARN') >= 0;
+      return lv.indexOf('ERR') < 0 && lv.indexOf('WARN') < 0;
+    });
+  }
   function renderConsole() {
     var list = $('#consoleList');
     if (!list) return;
     list.innerHTML = '';
-    APP_LOGS.slice(-250).forEach(function (l) {
+    var rows = consoleFilteredLogs();
+    rows.slice(-250).forEach(function (l) {
       var row = document.createElement('div');
       row.className = 'log-row lvl-' + l.level;
       var t = document.createElement('span'); t.className = 'lt'; t.textContent = l.time;
@@ -8025,7 +8162,8 @@
       list.appendChild(row);
     });
     var c = $('#consoleCount');
-    if (c) c.textContent = String(APP_LOGS.length);
+    if (c) c.textContent = consoleFilter === 'ALL' ? String(APP_LOGS.length) : (rows.length + ' / ' + APP_LOGS.length);
+    $$('#consoleFilters .chip').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-console-filter') === consoleFilter); });
     list.scrollTop = list.scrollHeight;
   }
 
@@ -8546,6 +8684,41 @@
       var o = $('#termOut'); if (o) o.innerHTML = '';
       haptic(6);
     });
+    var tcopy = $('#btnTermCopy');
+    if (tcopy) tcopy.addEventListener('click', function () {
+      var o = $('#termOut');
+      copyText(((o && o.textContent) || '').trim() + '\n— YJSP');
+      haptic(6);
+    });
+    var ticlear = $('#btnTermInputClear');
+    if (ticlear) ticlear.addEventListener('click', function () {
+      var ti = $('#termInput'); if (ti) { ti.value = ''; ti.focus(); }
+      haptic(4);
+    });
+    var hchips = $('#termHistoryChips');
+    if (hchips && !hchips.__thBound) {
+      hchips.__thBound = true;
+      hchips.addEventListener('click', function (ev) {
+        var b = ev.target && ev.target.closest ? ev.target.closest('button[data-history-cmd]') : null;
+        if (!b) return;
+        var ti = $('#termInput'); if (!ti) return;
+        ti.value = b.getAttribute('data-history-cmd') || '';
+        ti.focus();
+        try { ti.setSelectionRange(ti.value.length, ti.value.length); } catch (e) {}
+        haptic(4);
+      });
+    }
+    var cfilters = $('#consoleFilters');
+    if (cfilters && !cfilters.__cfBound) {
+      cfilters.__cfBound = true;
+      cfilters.addEventListener('click', function (ev) {
+        var b = ev.target && ev.target.closest ? ev.target.closest('button[data-console-filter]') : null;
+        if (!b) return;
+        consoleFilter = b.getAttribute('data-console-filter') || 'ALL';
+        renderConsole();
+        haptic(4);
+      });
+    }
     var evalForm = $('#evalForm');
     if (evalForm) evalForm.addEventListener('submit', function (ev) {
       ev.preventDefault();
@@ -8565,7 +8738,7 @@
     });
     var ccopy = $('#btnConsoleCopy');
     if (ccopy) ccopy.addEventListener('click', function () {
-      copyText(APP_LOGS.slice(-200).map(function (l) {
+      copyText(consoleFilteredLogs().slice(-200).map(function (l) {
         return '[' + l.time + '] [' + l.level + '] ' + l.msg;
       }).join('\n') + '\n— YJSP');
     });
@@ -8579,8 +8752,10 @@
     if (r2) r2.addEventListener('click', fetchProcessList);
     var out = $('#termOut');
     if (out && !out.childNodes.length) {
-      termWrite('810 IKSG 内置终端 v1.6.0 · 输入 help 查看内建命令；非 root，以应用权限运行 /system/bin/sh', 'meta');
+      termWrite('810 IKSG 内置终端 v3.20.0 · 输入 help 查看内建命令；支持命令历史芯片、运行状态 / 耗时与输出复制；非 root，以应用权限运行 /system/bin/sh', 'meta');
     }
+    renderTermHistoryChips();
+    termRefreshStatus();
     renderConsole();
   }
 
@@ -9222,7 +9397,7 @@
     try { if (Bridge && typeof Bridge.systemInfo === 'function') info = JSON.parse(Bridge.systemInfo() || '{}'); } catch (e) {}
     var rows = [];
     rows.push('== 810 IKSG · Volcano 监督快照 ==');
-    rows.push('version 3.19.0 · pid ' + (info.pid != null ? info.pid : '?') + ' · uptime ' + fmtDur(info.uptimeMs));
+    rows.push('version 3.20.0 · pid ' + (info.pid != null ? info.pid : '?') + ' · uptime ' + fmtDur(info.uptimeMs));
     rows.push('页面 ' + currentTab + ' / ' + toolsMode + ' · ' + (document.hidden ? '后台' : '前台'));
     rows.push('内存 PSS ' + (info.pssKb ? (Math.round(info.pssKb / 102.4) / 10) + ' MB' : '—') + ' · 系统可用 ' + (info.memAvail ? fmtBytes(info.memAvail) + ' / ' + fmtBytes(info.memTotal) : '—'));
     rows.push('线程 ' + (info.threadCount != null ? info.threadCount : '?') + ' · CPU ' + (info.cpus || '?') + ' 核');
@@ -10447,7 +10622,7 @@
   /* ============================================================
    *  First-boot local compile (non-skippable onboarding)
    * ============================================================ */
-  var APP_VERSION = '3.19.0';
+  var APP_VERSION = '3.20.0';
   var ONBOARD_KEY = 'yjsp.onboard.v1';
   var COMPILE_PENDING_KEY = 'yjsp.compile.pending';
   var ADULT_PACK = null;
@@ -11030,6 +11205,7 @@
     var dmImg = (function () { try { var sc = currentLocationScene(); return sc ? sc.item.img : ''; } catch (e) { return ''; } })();
     var dm = { id: 'dm_' + Date.now(), at: Date.now(), date: festivalDateKey(), title: names, stops: (stops || []).slice(), names: names, rating: rating, score: score, branches: branches.slice(), reroutes: reroutes, nightEscort: nightEscort, outfit: currentAvatarId(), img: dmImg, text: finalText };
     stats.dateMemories.push(dm); if (stats.dateMemories.length > 30) stats.dateMemories.shift();
+    try { commissionIncrement('date_finish', 1); } catch (e) {}
     save(LS.stats, stats); refreshStats(); renderMapCard();
     return dm;
   }
@@ -11856,6 +12032,29 @@
   var THEATER_STEPS = ['第一幕', '第二幕', '第三幕', '谢幕'];
   var STREET_PASS_KINDS = ['record', 'vintage', 'live', 'theater'];
   var STREET_PASS_NAMES = { record: '唱片行试听', vintage: '古着屋试搭', live: 'Livehouse 演出', theater: '小剧场剧目' };
+  var BAND_LEVELS = [
+    { level: 1, fans: 0, title: '地下新星' },
+    { level: 2, fans: 25, title: '下北沢常客' },
+    { level: 3, fans: 55, title: 'Livehouse 人气' },
+    { level: 4, fans: 100, title: '街区传说' },
+    { level: 5, fans: 180, title: '传说乐队' }
+  ];
+  var LIVE_CHEER_STYLES = {
+    rhythm: { id: 'rhythm', label: '节奏应援', desc: '跟着鼓点挥荧光棒，稳定积累气氛', fx: { favor: 2, mood: 2, desire: 2 }, gainBase: 24, gainRange: 9 },
+    sing: { id: 'sing', label: '合唱应援', desc: '和先輩一起唱副歌，气氛略低但信赖更高', fx: { favor: 3, trust: 1, mood: 2, desire: 1 }, gainBase: 21, gainRange: 7 },
+    jump: { id: 'jump', label: '跳跃应援', desc: '全力起跳带动全场，气氛最高但更耗精力', fx: { favor: 1, mood: 3, desire: 3 }, energy: -1, gainBase: 27, gainRange: 9 }
+  };
+  var LIVE_CHEER_KEYS = ['rhythm', 'sing', 'jump'];
+  var COMMISSION_DEFS = [
+    { key: 'record_audition', title: '唱片行试听委托', desc: '在唱片行完成 1 次今日试听', target: 1, reward: { yen: 300, favor: 3 } },
+    { key: 'vintage_try', title: '古着试搭委托', desc: '在古着屋完成 1 次今日试搭', target: 1, reward: { yen: 300, favor: 3 } },
+    { key: 'live_finish', title: 'Livehouse 演出委托', desc: '完成 1 场 Livehouse 演出', target: 1, reward: { yen: 350, favor: 4 } },
+    { key: 'live_hype70', title: '把气氛推到 70%', desc: '完成 1 场气氛达到 70% 的 Livehouse 演出', target: 1, reward: { yen: 400, favor: 4, trust: 1 } },
+    { key: 'theater_finish', title: '小剧场谢幕委托', desc: '把 1 部小剧场剧目推进到谢幕', target: 1, reward: { yen: 350, favor: 4 } },
+    { key: 'gift_send', title: '心意快递委托', desc: '向先輩送出 1 件礼物', target: 1, reward: { yen: 250, favor: 5 } },
+    { key: 'date_finish', title: '街区约会委托', desc: '完成 1 次完整约会行程', target: 1, reward: { yen: 350, favor: 4 } },
+    { key: 'street_pass', title: '四店巡礼委托', desc: '集齐今日音乐街 4 枚巡礼印章', target: 1, reward: { yen: 500, favor: 6, trust: 2 } }
+  ];
   var THEATER_PLAYS = [
     { id: 'moonlight', name: '月夜のセツナ', genre: '青春群像', accent: '#ff6b7f', desc: '放学后的约定与月夜重逢，三幕青春群像剧。', reward: { favor: 5, trust: 3, mood: 4 },
       acts: [
@@ -11906,6 +12105,9 @@
     if (!mc.seenBands || typeof mc.seenBands !== 'object') mc.seenBands = {};
     if (!mc.signed || typeof mc.signed !== 'object') mc.signed = {};
     if (!Array.isArray(mc.photos)) mc.photos = [];
+    if (!Array.isArray(mc.listenLog)) mc.listenLog = [];
+    if (!mc.vintageMilestones || typeof mc.vintageMilestones !== 'object') mc.vintageMilestones = {};
+    if (!mc.bandLevelAwarded || typeof mc.bandLevelAwarded !== 'object') mc.bandLevelAwarded = {};
     if (!mc.theaterPlays || typeof mc.theaterPlays !== 'object') mc.theaterPlays = {};
     if (!mc.streetPass || typeof mc.streetPass !== 'object' || mc.streetPass.date !== today()) mc.streetPass = { date: today(), stamps: {}, claimed: false };
     if (!mc.streetPass.stamps || typeof mc.streetPass.stamps !== 'object') mc.streetPass.stamps = {};
@@ -11964,9 +12166,103 @@
       stats.trust = Math.min(100, (Number(stats.trust) || 0) + 4);
       stats.mood = clampState((Number(stats.mood) || 0) + 5);
       stats.possess = Math.min(100, (Number(stats.possess) || 0) + 2);
+      try { commissionIncrement('street_pass', 1); } catch (e) {}
       return { ok: true, added: true, bonus: true, count: count, text: '今日音乐街巡礼 ' + count + '/4 完成：好感 +8 · 信赖 +4 · 心情 +5 · 占有欲 +2 · 零花钱 +200' };
     }
     return { ok: true, added: true, bonus: false, count: count, text: '今日音乐街巡礼 ' + count + '/4（' + (STREET_PASS_NAMES[kind] || kind) + '）' };
+  }
+  function bandLevelForFans(fans) {
+    var n = Number(fans) || 0, idx = 0;
+    for (var i = 0; i < BAND_LEVELS.length; i++) if (n >= BAND_LEVELS[i].fans) idx = i;
+    return BAND_LEVELS[idx];
+  }
+  function bandLevelInfo(bandId) {
+    var mc = ensureMusicCollection(), fans = Number(mc.bandFans[bandId]) || 0;
+    var idx = 0;
+    for (var i = 0; i < BAND_LEVELS.length; i++) if (fans >= BAND_LEVELS[i].fans) idx = i;
+    var cur = BAND_LEVELS[idx], next = BAND_LEVELS[idx + 1] || null;
+    var pct = next ? Math.max(0, Math.min(100, Math.round((fans - cur.fans) / Math.max(1, next.fans - cur.fans) * 100))) : 100;
+    return { bandId: bandId, fans: fans, level: cur.level, title: cur.title, nextFans: next ? next.fans : null, nextTitle: next ? next.title : '', progress: pct };
+  }
+  function awardBandLevel(bandId, oldFans, newFans) {
+    var mc = ensureMusicCollection();
+    var oldLv = bandLevelForFans(oldFans).level, newLv = bandLevelForFans(newFans).level;
+    var out = { levelUp: false, from: oldLv, to: newLv, levels: [], text: '' };
+    if (newLv <= oldLv) return out;
+    for (var lv = oldLv + 1; lv <= newLv; lv++) {
+      var key = String(lv);
+      if (mc.bandLevelAwarded[bandId + ':' + key]) continue;
+      mc.bandLevelAwarded[bandId + ':' + key] = Date.now();
+      var info = BAND_LEVELS[lv - 1] || BAND_LEVELS[BAND_LEVELS.length - 1];
+      addFavor(6); stats.yen = (Number(stats.yen) || 0) + 300;
+      stats.trust = Math.min(100, (Number(stats.trust) || 0) + 2);
+      out.levels.push({ level: lv, title: info.title });
+      out.levelUp = true;
+    }
+    if (out.levelUp) {
+      out.text = '乐队等级提升至 Lv.' + newLv + '：' + (BAND_LEVELS[newLv - 1] || BAND_LEVELS[BAND_LEVELS.length - 1]).title + '（好感 +' + (out.levels.length * 6) + ' · 信赖 +' + (out.levels.length * 2) + ' · 零花钱 +' + (out.levels.length * 300) + '）';
+      addLog('MUSIC', bandId + ' · ' + out.text);
+    }
+    return out;
+  }
+  function commissionDefByKey(key) {
+    for (var i = 0; i < COMMISSION_DEFS.length; i++) if (COMMISSION_DEFS[i].key === key) return COMMISSION_DEFS[i];
+    return null;
+  }
+  function ensureCommissions() {
+    var d = today();
+    if (!stats.commissions || typeof stats.commissions !== 'object' || stats.commissions.date !== d || !Array.isArray(stats.commissions.items) || stats.commissions.items.length !== 3) {
+      var order = [];
+      for (var i = 0; i < COMMISSION_DEFS.length; i++) order.push(i);
+      order.sort(function (a, b) { return wxHash32(d + '|c|' + a) - wxHash32(d + '|c|' + b); });
+      stats.commissions = { date: d, items: order.slice(0, 3).map(function (i) { return COMMISSION_DEFS[i].key; }), counters: {}, claimed: {}, allClaimedAt: 0 };
+    }
+    if (!stats.commissions.counters || typeof stats.commissions.counters !== 'object') stats.commissions.counters = {};
+    if (!stats.commissions.claimed || typeof stats.commissions.claimed !== 'object') stats.commissions.claimed = {};
+    return stats.commissions;
+  }
+  function commissionProgressFor(c, key) {
+    var def = commissionDefByKey(key) || { key: key, title: key, desc: '', target: 1, reward: {} };
+    var count = Number(c.counters[key]) || 0;
+    return { key: key, title: def.title, desc: def.desc, count: count, target: def.target || 1, done: count >= (def.target || 1), claimed: !!c.claimed[key], reward: def.reward || {} };
+  }
+  function commissionIncrement(key, n) {
+    var c = ensureCommissions();
+    if (c.items.indexOf(key) < 0) return null;
+    c.counters[key] = (Number(c.counters[key]) || 0) + (Number(n) || 1);
+    try { save(LS.stats, stats); } catch (e) {}
+    try { renderCommissionCard(); } catch (e) {}
+    return commissionProgressFor(c, key);
+  }
+  function commissionState() {
+    var c = ensureCommissions(), items = c.items.map(function (k) { return commissionProgressFor(c, k); });
+    var claimed = items.filter(function (x) { return x.claimed; }).length, done = items.filter(function (x) { return x.done; }).length;
+    return { date: c.date, items: items, claimedCount: claimed, doneCount: done, allClaimed: claimed === items.length, allClaimedAt: c.allClaimedAt || 0 };
+  }
+  function commissionClaim(key) {
+    var c = ensureCommissions(), p = commissionProgressFor(c, key);
+    if (c.items.indexOf(key) < 0) return { ok: false, error: 'unknown' };
+    if (!p.done) return { ok: false, error: 'not_done' };
+    if (p.claimed) return { ok: false, error: 'claimed' };
+    c.claimed[key] = Date.now();
+    var rw = p.reward || {}, parts = [];
+    if (rw.yen) { stats.yen = (Number(stats.yen) || 0) + rw.yen; parts.push('零花钱 +' + rw.yen); }
+    if (rw.favor) { addFavor(rw.favor); parts.push('好感 +' + rw.favor); }
+    if (rw.trust) { stats.trust = Math.min(100, (Number(stats.trust) || 0) + rw.trust); parts.push('信赖 +' + rw.trust); }
+    if (rw.mood) { stats.mood = clampState((Number(stats.mood) || 0) + rw.mood); parts.push('心情 +' + rw.mood); }
+    var allDone = c.items.every(function (k) { return !!c.claimed[k]; });
+    var bonusText = '';
+    if (allDone && !c.allClaimedAt) {
+      c.allClaimedAt = Date.now();
+      addFavor(6); stats.yen = (Number(stats.yen) || 0) + 300;
+      bonusText = '今日三条委托全部领取：额外好感 +6 · 零花钱 +300';
+      parts.push('全完成额外奖励：好感 +6 · 零花钱 +300');
+    }
+    stageAndSave();
+    showStory('街区委托板 · ' + p.title, '完成委托「' + p.title + '」——' + p.desc + '。\n（领取奖励：' + parts.join(' · ') + '）');
+    addLog('COMMISSION', '完成委托「' + p.title + '」：' + parts.join(' · ') + (bonusText ? ' · ' + bonusText : ''));
+    refreshStats(); renderMapCard(); try { renderCommissionCard(); } catch (e) {}
+    return { ok: true, key: key, reward: rw, allClaimed: !!c.allClaimedAt, bonus: !!bonusText, text: parts.join(' · ') };
   }
   function musicSetForBand(bandId) { for (var i = 0; i < MUSIC_SETS.length; i++) if (MUSIC_SETS[i].bandId === bandId) return MUSIC_SETS[i]; return null; }
   function ownedMusicSets() {
@@ -11989,9 +12285,13 @@
     mc.recordAudition = { date: today(), bandId: band.id, recordId: rec.id, fansGain: fansGain, owned: owned, at: Date.now() };
     mc.bandFans[band.id] = (Number(mc.bandFans[band.id]) || 0) + fansGain;
     mc.totalFans = (Number(mc.totalFans) || 0) + fansGain;
+    if (!Array.isArray(mc.listenLog)) mc.listenLog = [];
+    mc.listenLog.push({ kind: 'audition', recordId: rec.id, bandId: band.id, at: Date.now() });
+    if (mc.listenLog.length > 20) mc.listenLog.shift();
     addFavor(3);
     stats.mood = clampState((Number(stats.mood) || 0) + 4);
     stats.trust = Math.min(100, (Number(stats.trust) || 0) + 1);
+    try { commissionIncrement('record_audition', 1); } catch (e) {}
     var pass = grantStreetStamp('record');
     var tracks = (rec.tracks || band.songs || []).join(' / ');
     return {
@@ -12025,6 +12325,7 @@
     stats.possess = Math.min(100, (Number(stats.possess) || 0) + 1);
     if (owned) stats.trust = Math.min(100, (Number(stats.trust) || 0) + 2);
     mc.vintageTryOn = { date: today(), itemId: item.id, owned: owned, moodGain: moodGain, at: Date.now() };
+    try { commissionIncrement('vintage_try', 1); } catch (e) {}
     var pass = grantStreetStamp('vintage');
     return {
       ok: true, itemId: item.id, itemName: item.name, era: item.era || '', owned: owned,
@@ -12091,6 +12392,7 @@
       run.active = false; run.finished = true; run.finishedAt = Date.now();
       var mc = ensureMusicCollection();
       mc.theaterFinished = (Number(mc.theaterFinished) || 0) + 1;
+      try { commissionIncrement('theater_finish', 1); } catch (e) {}
       var rw = play.reward || { favor: 4, trust: 3, mood: 4 };
       addFavor(rw.favor || 0);
       stats.trust = Math.min(100, (Number(stats.trust) || 0) + (rw.trust || 0));
@@ -12151,13 +12453,52 @@
     return { ok: true, bandId: band.id, yen: stats.yen };
   }
   var liveShowAudio = null, liveShowBgmOn = true;
+  var recordPreviewAudio = null, recordPreviewId = '', recordPreviewPlaying = false;
   var LIVE_BGM_TRACKS = ['INMU-KING.mp3', 'YAJU-U.mp3'];
+  function stopRecordPreview() {
+    try { if (recordPreviewAudio) { recordPreviewAudio.pause(); recordPreviewAudio.currentTime = 0; recordPreviewAudio = null; } } catch (e) {}
+    recordPreviewId = ''; recordPreviewPlaying = false;
+  }
+  function toggleRecordPreview(recordId) {
+    var mc = ensureMusicCollection();
+    if (!mc.records[recordId]) return { ok: false, error: 'not_owned' };
+    if (recordPreviewPlaying && recordPreviewId === recordId) {
+      stopRecordPreview(); stageAndSave();
+      try { renderCollectionWall(); } catch (e) {}
+      addLog('MUSIC', '停止播放已收藏唱片');
+      return { ok: true, playing: false, recordId: recordId };
+    }
+    stopRecordPreview();
+    try { stopLiveShowBgm(); } catch (e) {}
+    var rec = RECORD_CATALOG.filter(function (x) { return x.id === recordId; })[0];
+    if (!rec) return { ok: false, error: 'unknown_item' };
+    var track = liveShowBgmTrack(rec.bandId);
+    recordPreviewId = recordId; recordPreviewPlaying = true;
+    try {
+      if (typeof Audio !== 'undefined') {
+        recordPreviewAudio = new Audio('../audio/' + track);
+        recordPreviewAudio.loop = true; recordPreviewAudio.volume = 0.28;
+        var p = recordPreviewAudio.play(); if (p && p.catch) p.catch(function () {});
+      }
+    } catch (e) {}
+    if (!Array.isArray(mc.listenLog)) mc.listenLog = [];
+    mc.listenLog.push({ kind: 'play', recordId: rec.id, bandId: rec.bandId, at: Date.now() });
+    if (mc.listenLog.length > 20) mc.listenLog.shift();
+    mc.lastPlayedRecord = { recordId: rec.id, bandId: rec.bandId, at: Date.now() };
+    stageAndSave();
+    addLog('MUSIC', '播放已收藏唱片：' + rec.name + ' · BGM ' + track);
+    return { ok: true, playing: true, recordId: rec.id, bandId: rec.bandId, track: track };
+  }
+  function recordPreviewState() {
+    return { playing: recordPreviewPlaying, recordId: recordPreviewId, hasAudio: !!recordPreviewAudio };
+  }
   function liveShowBgmTrack(bandId) {
     var idx = 0; for (var i = 0; i < MUSIC_BANDS.length; i++) if (MUSIC_BANDS[i].id === bandId) idx = i;
     return LIVE_BGM_TRACKS[idx % LIVE_BGM_TRACKS.length];
   }
   function startLiveShowBgm(track) {
     try {
+      stopRecordPreview();
       stopLiveShowBgm();
       if (!track || typeof Audio === 'undefined') return;
       liveShowAudio = new Audio('../audio/' + track);
@@ -12184,11 +12525,11 @@
     var mc = ensureMusicCollection();
     var band = musicBandForToday(0);
     var bgmTrack = liveShowBgmTrack(band.id);
-    stats.liveShow = { active: true, done: false, bandId: band.id, bandName: band.name, genre: band.genre, songs: band.songs.slice(), song: 0, hype: 0, lastLyric: '', bgmTrack: bgmTrack, bgmOn: liveShowBgmOn, phase: 'enter', phaseHistory: [{ phase: 'enter', at: Date.now() }], startedAt: Date.now() };
+    stats.liveShow = { active: true, done: false, bandId: band.id, bandName: band.name, genre: band.genre, songs: band.songs.slice(), song: 0, hype: 0, lastLyric: '', bgmTrack: bgmTrack, bgmOn: liveShowBgmOn, phase: 'enter', phaseHistory: [{ phase: 'enter', at: Date.now() }], cheerStyle: 'rhythm', cheerLog: [], bandLevelUp: false, startedAt: Date.now() };
     startLiveShowBgm(bgmTrack);
     save(LS.stats, stats);
     addLog('MUSIC', 'Livehouse 开演：' + band.name + '（' + band.genre + '）· 下北沢ライブハウス · 阶段：入场');
-    showStory('Livehouse · ' + band.name, '下北沢ライブハウス的地下空间挤满了人，霓虹灯牌下音箱轰响。今晚是「' + band.name + '」（' + band.genre + '），先輩把荧光棒塞到你手里：「……後輩、ちゃんとついてきてね。この街の音、最高だから！」\n（演出开始：入场 → 演出中 → 安可 → 结束 四阶段 · 共 3 首曲目；点击「入场 / 跟着节奏」推进，完成后解锁演出纪念与后续约会）');
+    showStory('Livehouse · ' + band.name, '下北沢ライブハウス的地下空间挤满了人，霓虹灯牌下音箱轰响。今晚是「' + band.name + '」（' + band.genre + '），先輩把荧光棒塞到你手里：「……後輩、ちゃんとついてきてね。この街の音、最高だから！」\n（演出开始：入场 → 演出中 → 安可 → 结束 四阶段 · 共 3 首曲目；每首可从「节奏应援 / 合唱应援 / 跳跃应援」三选一，点击「入场 / 跟着节奏」推进；完成后解锁演出纪念、乐队粉丝等级与后续约会）');
     refreshStats(); renderMapCard();
     return { ok: true, band: band.id, bandName: band.name, genre: band.genre, songs: band.songs.slice(), phase: 'enter' };
   }
@@ -12198,19 +12539,36 @@
     ls.phase = phase;
     ls.phaseHistory.push({ phase: phase, at: Date.now() });
   }
+  function setLiveCheerStyle(style) {
+    if (!LIVE_CHEER_STYLES[style]) return { ok: false, error: 'unknown_style' };
+    var ls = stats.liveShow;
+    if (!ls || !ls.active) return { ok: false, error: 'no_show' };
+    ls.cheerStyle = style;
+    stageAndSave();
+    addLog('MUSIC', 'Livehouse 应援方式切换：' + LIVE_CHEER_STYLES[style].label);
+    refreshStats(); renderMapCard();
+    return { ok: true, style: style, label: LIVE_CHEER_STYLES[style].label, desc: LIVE_CHEER_STYLES[style].desc };
+  }
   function advanceLiveShow() {
     var ls = stats.liveShow;
     if (!ls || !ls.active) return { ok: false, error: 'no_show' };
     var band = MUSIC_BANDS.filter(function (b) { return b.id === ls.bandId; })[0] || MUSIC_BANDS[0];
     var songName = band.songs[Math.min(ls.song, band.songs.length - 1)] || band.songs[0];
     if (!ls.phase || ls.phase === 'enter') pushLivePhase(ls, 'playing');
-    var gainHype = 24 + (wxHash32(today() + '|hype|' + (ls.song || 0) + '|' + (ls.hype || 0)) % 9);
+    var style = LIVE_CHEER_STYLES[ls.cheerStyle] || LIVE_CHEER_STYLES.rhythm;
+    var seed = wxHash32(today() + '|hype|' + (ls.song || 0) + '|' + (ls.hype || 0));
+    var gainHype = style.id === 'rhythm' ? (24 + (seed % 9)) : (style.gainBase + (seed % style.gainRange));
     ls.hype = Math.min(100, (Number(ls.hype) || 0) + gainHype);
     ls.lastLyric = showLyricFor(ls, ls.song);
+    if (!Array.isArray(ls.cheerLog)) ls.cheerLog = [];
+    ls.cheerLog.push({ song: songName, style: style.id, styleLabel: style.label, gain: gainHype, hype: ls.hype });
     ls.song = (Number(ls.song) || 0) + 1;
-    stats.mood = clampState((Number(stats.mood) || 0) + 2);
-    stats.desire = clampDesire((Number(stats.desire) || 0) + 2);
-    addFavor(2);
+    var fx = style.fx || {};
+    if (fx.favor) addFavor(fx.favor);
+    if (fx.mood) stats.mood = clampState((Number(stats.mood) || 0) + fx.mood);
+    if (fx.desire) stats.desire = clampDesire((Number(stats.desire) || 0) + fx.desire);
+    if (fx.trust) stats.trust = Math.min(100, (Number(stats.trust) || 0) + fx.trust);
+    if (style.energy) stats.energy = Math.max(0, Math.min(100, (Number(stats.energy) || 0) + style.energy));
     var mc = ensureMusicCollection();
     if (ls.song >= 3) {
       if (ls.phase !== 'encore') pushLivePhase(ls, 'encore');
@@ -12218,31 +12576,38 @@
       ls.active = false; ls.done = true; ls.finishedAt = Date.now();
       pushLivePhase(ls, 'ended');
       mc.shows = (Number(mc.shows) || 0) + 1;
-      mc.lastBand = band.id; mc.lastShowAt = Date.now();
+      mc.lastBand = band.id; mc.lastShowAt = Date.now(); mc.lastShowDate = today();
       mc.seenBands[band.id] = true;
       var setOn = hasMusicSet(band.id);
       var fansGain = Math.max(1, Math.round((Number(ls.hype) || 0) / 5)) + (setOn ? 5 : 0);
-      mc.bandFans[band.id] = (Number(mc.bandFans[band.id]) || 0) + fansGain;
+      var oldFans = Number(mc.bandFans[band.id]) || 0;
+      var newFans = oldFans + fansGain;
+      mc.bandFans[band.id] = newFans;
       mc.totalFans = (Number(mc.totalFans) || 0) + fansGain;
+      var lvUp = awardBandLevel(band.id, oldFans, newFans);
+      ls.bandLevelUp = lvUp.levelUp; ls.bandLevel = lvUp.to; ls.bandLevelTitle = (BAND_LEVELS[lvUp.to - 1] || BAND_LEVELS[0]).title;
       mc.tickets = (Number(mc.tickets) || 0) + 1;
       mc.lastTicket = { no: 'SHM-' + String(mc.tickets).padStart(4, '0'), bandId: band.id, bandName: band.name, date: today(), hype: ls.hype, at: Date.now() };
       ls.ticketNo = mc.lastTicket.no; ls.fansGain = fansGain; ls.photoTaken = false; ls.signedBought = !!mc.signed[band.id];
       stats.trust = Math.min(100, (Number(stats.trust) || 0) + 6 + (setOn ? 3 : 0));
       stats.mood = clampState((Number(stats.mood) || 0) + 10);
       addFavor(12 + (setOn ? 5 : 0));
+      try { commissionIncrement('live_finish', 1); } catch (e) {}
+      if ((Number(ls.hype) || 0) >= 70) { try { commissionIncrement('live_hype70', 1); } catch (e) {} }
       var pass = grantStreetStamp('live');
       stageAndSave();
-      addLog('MUSIC', 'Livehouse 演出结束：' + band.name + ' · 安可！气氛 ' + ls.hype + '% · 票根 ' + mc.lastTicket.no + ' · 粉丝度 +' + fansGain + ' · 好感 +' + (12 + (setOn ? 5 : 0)) + ' · 信赖 +' + (6 + (setOn ? 3 : 0)) + ' · 心情 +10 · 阶段：入场 → 演出中 → 安可 → 结束' + (setOn ? ' · 套装加成生效' : '') + (pass.text ? ' · ' + pass.text : ''));
-      showStory('Livehouse · 安可结束', band.name + ' 的演出在全场安可声中落幕。先輩的额发被汗打湿，眼睛却亮得惊人：「……最高だったね。後輩、このバンドのレコード、下北沢レコードにあったよね？一緒に探そう。」\n（演出完成：气氛 ' + ls.hype + '% · 票根 ' + mc.lastTicket.no + ' · 粉丝度 +' + fansGain + ' · 好感 +' + (12 + (setOn ? 5 : 0)) + ' · 信赖 +' + (6 + (setOn ? 3 : 0)) + ' · 心情 +10 · 共完成 Livehouse 演出 ' + mc.shows + ' 场' + (setOn ? ' · 图鉴套装加成生效' : '') + (pass.text ? ' · ' + pass.text : '') + '；可合影、买签名纪念盘，或带先輩去约会）');
+      addLog('MUSIC', 'Livehouse 演出结束：' + band.name + ' · 安可！气氛 ' + ls.hype + '% · 票根 ' + mc.lastTicket.no + ' · 粉丝度 +' + fansGain + ' · 好感 +' + (12 + (setOn ? 5 : 0)) + ' · 信赖 +' + (6 + (setOn ? 3 : 0)) + ' · 心情 +10 · 阶段：入场 → 演出中 → 安可 → 结束' + (setOn ? ' · 套装加成生效' : '') + (lvUp.text ? ' · ' + lvUp.text : '') + (pass.text ? ' · ' + pass.text : ''));
+      showStory('Livehouse · 安可结束', band.name + ' 的演出在全场安可声中落幕。先輩的额发被汗打湿，眼睛却亮得惊人：「……最高だったね。後輩、このバンドのレコード、下北沢レコードにあったよね？一緒に探そう。」\n（演出完成：气氛 ' + ls.hype + '% · 票根 ' + mc.lastTicket.no + ' · 粉丝度 +' + fansGain + ' · 好感 +' + (12 + (setOn ? 5 : 0)) + ' · 信赖 +' + (6 + (setOn ? 3 : 0)) + ' · 心情 +10 · 共完成 Livehouse 演出 ' + mc.shows + ' 场' + (setOn ? ' · 图鉴套装加成生效' : '') + (lvUp.text ? ' · ' + lvUp.text : '') + (pass.text ? ' · ' + pass.text : '') + '；可合影、买签名纪念盘，或带先輩去约会）');
       refreshStats(); renderMapCard();
-      return { ok: true, finished: true, band: band.id, hype: ls.hype, shows: mc.shows, ticket: mc.lastTicket.no, fansGain: fansGain, setBonus: setOn, phase: 'ended' };
+      return { ok: true, finished: true, band: band.id, hype: ls.hype, shows: mc.shows, ticket: mc.lastTicket.no, fansGain: fansGain, setBonus: setOn, phase: 'ended', cheerLog: ls.cheerLog.slice(), bandLevelUp: lvUp.levelUp, bandLevel: lvUp.to };
     }
     stageAndSave();
     var phLabel = livePhaseInfo(ls).label;
-    try { vnSayAction('Livehouse · ' + band.name + '「' + songName + '」', '舞台灯光扫过人群，音箱震得胸口发烫。歌词：「' + ls.lastLyric + '」\n（阶段：' + phLabel + ' · 第 ' + ls.song + '/3 首 · 气氛 ' + ls.hype + '% · 好感 +2 · 心情 +2 · 性欲 +2）', [{ who: '先輩', text: '……後輩、今の歌詞、一緒に歌おう！' }], null); } catch (e) {}
-    addLog('MUSIC', 'Livehouse 演出中（' + phLabel + '）：' + band.name + '「' + songName + '」· ' + ls.song + '/3 · 歌词「' + ls.lastLyric + '」· 气氛 ' + ls.hype + '% · 好感 +2 · 心情 +2 · 性欲 +2');
+    var fxText = '好感 +' + (fx.favor || 0) + ' · 心情 +' + (fx.mood || 0) + ' · 性欲 +' + (fx.desire || 0) + (fx.trust ? ' · 信赖 +' + fx.trust : '') + (style.energy ? ' · 精力 ' + style.energy : '');
+    try { vnSayAction('Livehouse · ' + band.name + '「' + songName + '」', '舞台灯光扫过人群，音箱震得胸口发烫。歌词：「' + ls.lastLyric + '」\n（阶段：' + phLabel + ' · 应援：' + style.label + ' · 第 ' + ls.song + '/3 首 · 气氛 ' + ls.hype + '% · ' + fxText + '）', [{ who: '先輩', text: '……後輩、今の歌詞、一緒に歌おう！' }], null); } catch (e) {}
+    addLog('MUSIC', 'Livehouse 演出中（' + phLabel + ' · ' + style.label + '）：' + band.name + '「' + songName + '」· ' + ls.song + '/3 · 歌词「' + ls.lastLyric + '」· 气氛 ' + ls.hype + '% · ' + fxText);
     refreshStats(); renderMapCard();
-    return { ok: true, finished: false, song: ls.song, songName: songName, lyric: ls.lastLyric, hype: ls.hype, phase: ls.phase };
+    return { ok: true, finished: false, song: ls.song, songName: songName, lyric: ls.lastLyric, hype: ls.hype, phase: ls.phase, style: style.id, styleLabel: style.label };
   }
   function buyMusicItem(kind, id) {
     if (activeCard().id !== 'senpai') return { ok: false, error: 'card' };
@@ -12273,9 +12638,24 @@
       setText = ' · 图鉴套装完成「' + newSet.name + '」：好感 +10 · 信赖 +5 · 心情 +5（' + newSet.desc + '）';
       addLog('MUSIC', '图鉴套装完成：' + newSet.name + ' · 好感 +10 · 信赖 +5 · 心情 +5');
     }
+    var collectionText = '';
+    if (kind === 'vintage') {
+      var vc = Object.keys(mc.vintage).length;
+      if ((vc === 2 || vc === 4) && !mc.vintageMilestones[vc]) {
+        mc.vintageMilestones[vc] = Date.now();
+        if (vc === 2) {
+          addFavor(4); stats.mood = clampState((Number(stats.mood) || 0) + 3);
+          collectionText = ' · 古着收藏 2/4 里程碑：好感 +4 · 心情 +3';
+        } else {
+          addFavor(8); stats.trust = Math.min(100, (Number(stats.trust) || 0) + 4); stats.possess = Math.min(100, (Number(stats.possess) || 0) + 2); stats.mood = clampState((Number(stats.mood) || 0) + 4);
+          collectionText = ' · 古着收藏 4/4 里程碑：好感 +8 · 信赖 +4 · 占有欲 +2 · 心情 +4';
+        }
+        addLog('MUSIC', '古着收藏里程碑 ' + vc + '/4：' + collectionText.replace(/^ · /, ''));
+      }
+    }
     var title = (kind === 'record' ? '下北沢レコード · ' : '下北沢古着屋 · ') + item.name;
-    showStory(title, '先輩拿起「' + item.name + '」看了看，又看向你：「' + item.line + '」\n（购入：' + item.price + ' 円 · ' + parts.join(' · ') + ' · 已收入' + (kind === 'record' ? '唱片图鉴' : '古着图鉴') + setText + '）');
-    addLog('MUSIC', (kind === 'record' ? '购买唱片' : '购买古着') + '「' + item.name + '」：-' + item.price + ' 円 · ' + parts.join(' · ') + (newSet ? ' · 套装 ' + newSet.name : ''));
+    showStory(title, '先輩拿起「' + item.name + '」看了看，又看向你：「' + item.line + '」\n（购入：' + item.price + ' 円 · ' + parts.join(' · ') + ' · 已收入' + (kind === 'record' ? '唱片图鉴' : '古着图鉴') + setText + collectionText + '）');
+    addLog('MUSIC', (kind === 'record' ? '购买唱片' : '购买古着') + '「' + item.name + '」：-' + item.price + ' 円 · ' + parts.join(' · ') + (newSet ? ' · 套装 ' + newSet.name : '') + collectionText);
     refreshStats(); renderMapCard();
     return { ok: true, kind: kind, id: item.id, name: item.name, price: item.price, fx: item.fx, yen: stats.yen };
   }
@@ -12300,6 +12680,136 @@
     save(LS.stats, stats);
     try { addLog('WEATHER', '天气地点联动 · ' + sy.label + '：' + parts.join(' · ')); } catch (e) {}
     return '（天气联动 · ' + sy.label + '：' + sy.text + ' · ' + parts.join(' · ') + '）';
+  }
+  function commissionRewardText(rw) {
+    var parts = [];
+    if (rw && rw.yen) parts.push('零花钱 +' + rw.yen);
+    if (rw && rw.favor) parts.push('好感 +' + rw.favor);
+    if (rw && rw.trust) parts.push('信赖 +' + rw.trust);
+    if (rw && rw.mood) parts.push('心情 +' + rw.mood);
+    return parts.join(' · ') || '无';
+  }
+  function renderCommissionCard() {
+    try {
+      var card = $('#commissionCard'); if (!card) return;
+      if (!localMap || currentTab !== 'map') { card.style.display = 'none'; return; }
+      card.style.display = 'block';
+      var st = commissionState();
+      var hint = $('#commissionHint');
+      if (hint) hint.textContent = '已领 ' + st.claimedCount + '/3 · 已完成 ' + st.doneCount + '/3' + (st.allClaimed ? ' · 额外奖励已领' : '');
+      var summary = $('#commissionSummary');
+      if (summary) summary.textContent = '每日 0 点刷新 · 完成委托后在下方领取奖励；三条全部领取额外奖励：好感 +6 · 零花钱 +300。';
+      var list = $('#commissionList'); if (!list) return;
+      list.innerHTML = '';
+      st.items.forEach(function (it) {
+        var row = document.createElement('div');
+        row.className = 'commission-row' + (it.done ? ' done' : '') + (it.claimed ? ' claimed' : '');
+        row.setAttribute('data-commission-key', it.key);
+        var head = document.createElement('div'); head.className = 'commission-head';
+        var title = document.createElement('b'); title.className = 'commission-title'; title.textContent = it.title;
+        var progress = document.createElement('span'); progress.className = 'commission-progress';
+        progress.textContent = it.claimed ? '已领取' : (it.done ? '可领取' : (it.count + '/' + it.target));
+        head.appendChild(title); head.appendChild(progress);
+        var desc = document.createElement('div'); desc.className = 'commission-desc';
+        desc.textContent = it.desc + ' · 奖励：' + commissionRewardText(it.reward);
+        row.appendChild(head); row.appendChild(desc);
+        var btn = document.createElement('button'); btn.type = 'button';
+        btn.className = 'btn small ' + (it.done && !it.claimed ? 'y' : 'ghost');
+        btn.setAttribute('data-commission-claim', it.key);
+        btn.disabled = !it.done || it.claimed;
+        btn.textContent = it.claimed ? '已领取' : (it.done ? '领取奖励' : '未完成');
+        row.appendChild(btn);
+        list.appendChild(row);
+      });
+    } catch (e) {}
+  }
+  function renderCollectionWall() {
+    try {
+      var card = $('#collectionWallCard'); if (!card) return;
+      if (!localMap || currentTab !== 'map') { card.style.display = 'none'; return; }
+      card.style.display = 'block';
+      var mc = ensureMusicCollection();
+      var ownedRecs = Object.keys(mc.records).filter(function (id) { return !!mc.records[id]; });
+      var ownedVints = Object.keys(mc.vintage).filter(function (id) { return !!mc.vintage[id]; });
+      var hint = $('#wallHint');
+      if (hint) hint.textContent = 'LP ' + ownedRecs.length + '/4 · 古着 ' + ownedVints.length + '/4 · 票根 ' + ((mc.tickets || 0) + (mc.theaterTickets || 0)) + ' 张';
+      var grid = $('#wallGrid'); if (!grid) return;
+      grid.innerHTML = '';
+      function section(title, sub) {
+        var sec = document.createElement('div'); sec.className = 'wall-section';
+        var h = document.createElement('div'); h.className = 'wall-section-head';
+        var b = document.createElement('b'); b.textContent = title;
+        var sp = document.createElement('span'); sp.textContent = sub || '';
+        h.appendChild(b); h.appendChild(sp); sec.appendChild(h); grid.appendChild(sec);
+        return sec;
+      }
+      function empty(sec, text) { var d = document.createElement('div'); d.className = 'wall-empty'; d.textContent = text; sec.appendChild(d); }
+      function row(sec, left, sub, btnLabel, attr, id) {
+        var r = document.createElement('div'); r.className = 'wall-row';
+        var wrap = document.createElement('div'); wrap.className = 'wall-row-text';
+        var b = document.createElement('b'); b.textContent = left;
+        var sm = document.createElement('small'); sm.textContent = sub || '';
+        wrap.appendChild(b); wrap.appendChild(sm); r.appendChild(wrap);
+        if (btnLabel) {
+          var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn small'; btn.textContent = btnLabel;
+          if (attr) btn.setAttribute(attr, id || '');
+          r.appendChild(btn);
+        }
+        sec.appendChild(r); return r;
+      }
+      var recSec = section('唱片收藏', '已收藏 ' + ownedRecs.length + '/4 · 试听记录 ' + (Array.isArray(mc.listenLog) ? mc.listenLog.length : 0) + ' 次');
+      if (!ownedRecs.length) empty(recSec, '还没有收藏 LP，去下北沢レコード淘一张吧。');
+      else ownedRecs.forEach(function (id) {
+        var rec = RECORD_CATALOG.filter(function (x) { return x.id === id; })[0] || { id: id, name: id, bandId: '', genre: '' };
+        var playing = recordPreviewPlaying && recordPreviewId === id;
+        row(recSec, rec.name, rec.genre + ' · 点击右侧播放/停止（循环 BGM）', playing ? '停止播放' : '播放', 'data-wall-play', id);
+      });
+      var vinSec = section('古着收藏', '已收藏 ' + ownedVints.length + '/4 · 里程碑 ' + (Object.keys(mc.vintageMilestones || {}).length ? Object.keys(mc.vintageMilestones).join('/') : '—'));
+      if (!ownedVints.length) empty(vinSec, '还没有收藏古着，去下北沢古着屋试搭吧。');
+      else ownedVints.forEach(function (id) {
+        var v = VINTAGE_CATALOG.filter(function (x) { return x.id === id; })[0] || { name: id, era: '' };
+        row(vinSec, v.name, v.era || '古着');
+      });
+      var liveSec = section('Livehouse 票根', '共 ' + (mc.tickets || 0) + ' 张 · 粉丝度 ' + (mc.totalFans || 0));
+      if (mc.lastTicket) row(liveSec, mc.lastTicket.no, mc.lastTicket.bandName + ' · ' + mc.lastTicket.date + ' · 气氛 ' + mc.lastTicket.hype + '%');
+      else empty(liveSec, '还没有 Livehouse 票根，去听一场演出吧。');
+      var thSec = section('小剧场票根', '共 ' + (mc.theaterTickets || 0) + ' 张 · 完成 ' + (mc.theaterFinished || 0) + ' 场');
+      if (mc.lastTheater) row(thSec, mc.lastTheater.ticketNo, '《' + mc.lastTheater.playName + '》 · ' + mc.lastTheater.date + ' · 已开演 ' + (mc.theaterPlays[mc.lastTheater.playId] || 1) + ' 次');
+      else empty(thSec, '还没有小剧场票根，去选一部三幕剧目吧。');
+      var bandSec = section('乐队粉丝等级', '每场演出积累粉丝度，升级获得好感 / 信赖 / 零花钱');
+      MUSIC_BANDS.forEach(function (band) {
+        var bi = bandLevelInfo(band.id);
+        var next = bi.nextFans != null ? (bi.fans + '/' + bi.nextFans + ' → ' + bi.nextTitle) : (bi.fans + ' · 已满级');
+        row(bandSec, band.name + ' · Lv.' + bi.level + ' ' + bi.title, '粉丝度 ' + bi.fans + ' · 下一级 ' + next);
+      });
+    } catch (e) {}
+  }
+  function bindDistrictUI() {
+    var list = $('#commissionList');
+    if (list && !list.__dcBound) {
+      list.__dcBound = true;
+      list.addEventListener('click', function (ev) {
+        var b = ev.target && ev.target.closest ? ev.target.closest('button[data-commission-claim]') : null;
+        if (!b || b.disabled) return;
+        commissionClaim(b.getAttribute('data-commission-claim'));
+        try { renderCommissionCard(); } catch (e) {}
+      });
+    }
+    var wall = $('#wallGrid');
+    if (wall && !wall.__dbBound) {
+      wall.__dbBound = true;
+      wall.addEventListener('click', function (ev) {
+        var b = ev.target && ev.target.closest ? ev.target.closest('button[data-wall-play]') : null;
+        if (!b) return;
+        var id = b.getAttribute('data-wall-play');
+        var r = toggleRecordPreview(id);
+        if (r && r.ok) {
+          var rec = RECORD_CATALOG.filter(function (x) { return x.id === id; })[0];
+          toast(r.playing ? ('开始播放：' + (rec ? rec.name : id)) : '已停止播放');
+          try { renderCollectionWall(); renderMusicSceneCard(); } catch (e) {}
+        }
+      });
+    }
   }
   function renderMusicSceneCard() {
     try {
@@ -12348,13 +12858,20 @@
           var band = MUSIC_BANDS.filter(function (b) { return b.id === ls.bandId; })[0] || MUSIC_BANDS[0];
           var songName = band.songs[Math.min(ls.song, band.songs.length - 1)];
           var lpi = livePhaseInfo(ls);
-          if (text) text.textContent = '阶段 ' + (lpi.idx + 1) + '/4 · ' + lpi.label + ' · 正在演出：' + band.name + '（' + band.genre + '）· 第 ' + (ls.song + 1) + '/3 首「' + songName + '」· 歌词「' + showLyricFor(ls, ls.song) + '」· 气氛 ' + ls.hype + '% · BGM ' + (ls.bgmTrack || '—') + '（' + (liveShowBgmOn ? '播放中' : '已静音') + '）· 先輩正跟着鼓点看着你。';
+          var cheer = LIVE_CHEER_STYLES[ls.cheerStyle] || LIVE_CHEER_STYLES.rhythm;
+          var blv = bandLevelInfo(ls.bandId);
+          if (text) text.textContent = '阶段 ' + (lpi.idx + 1) + '/4 · ' + lpi.label + ' · 正在演出：' + band.name + '（' + band.genre + '）· 第 ' + (ls.song + 1) + '/3 首「' + songName + '」· 歌词「' + showLyricFor(ls, ls.song) + '」· 气氛 ' + ls.hype + '% · 应援：' + cheer.label + '（' + cheer.desc + '）· 乐队 Lv.' + blv.level + ' ' + blv.title + '（粉丝度 ' + blv.fans + (blv.nextFans != null ? '/' + blv.nextFans : ' · 满级') + '）· BGM ' + (ls.bgmTrack || '—') + '（' + (liveShowBgmOn ? '播放中' : '已静音') + '）· 先輩正跟着鼓点看着你。';
+          LIVE_CHEER_KEYS.forEach(function (k) {
+            var st = LIVE_CHEER_STYLES[k];
+            mk('live_style', k, (ls.cheerStyle === k ? '当前 · ' : '') + st.label, false, ls.cheerStyle === k ? 'y' : '');
+          });
           mk('live_next', null, ls.phase === 'enter' ? '入场 / 跟着节奏' : '跟着节奏 / 合唱', false, 'y');
           mk('bgm_toggle', null, liveShowBgmOn ? '音乐：开' : '音乐：静音', false, '');
         } else if (ls && ls.done) {
           var b2 = MUSIC_BANDS.filter(function (b) { return b.id === ls.bandId; })[0] || MUSIC_BANDS[0];
           var setOn2 = hasMusicSet(ls.bandId);
-          if (text) text.textContent = '上一场：' + b2.name + ' · 安可结束（气氛 ' + ls.hype + '% · 票根 ' + (ls.ticketNo || '-') + ' · 粉丝度 +' + (ls.fansGain || 0) + (setOn2 ? ' · 套装加成生效' : '') + '）。可以合影、买签名纪念盘，或邀请先輩约会。';
+          var blv2 = bandLevelInfo(ls.bandId);
+          if (text) text.textContent = '上一场：' + b2.name + ' · 安可结束（气氛 ' + ls.hype + '% · 票根 ' + (ls.ticketNo || '-') + ' · 粉丝度 +' + (ls.fansGain || 0) + ' · 乐队 Lv.' + blv2.level + ' ' + blv2.title + '（' + blv2.fans + (blv2.nextFans != null ? '/' + blv2.nextFans : ' 满级') + '）' + (ls.bandLevelUp ? ' · 升级奖励已发' : '') + (setOn2 ? ' · 套装加成生效' : '') + '）。可以合影、买签名纪念盘，或邀请先輩约会。';
           mk('live_again', null, '再看一场', false, 'y');
           mk('photo', null, ls.photoTaken ? '已合影' : '和先輩合影', ls.photoTaken, ls.photoTaken ? '' : 'y');
           mk('buy_signed', null, (stats.musicCollection && stats.musicCollection.signed && stats.musicCollection.signed[ls.bandId]) ? '已收签名盘' : '买签名纪念盘（1400 円）', !!(stats.musicCollection && stats.musicCollection.signed && stats.musicCollection.signed[ls.bandId]), '');
@@ -12457,6 +12974,7 @@
       if (act === 'live_start') startLiveShow();
       else if (act === 'live_again') { if (stats.liveShow) stats.liveShow.active = false; startLiveShow(); }
       else if (act === 'live_next') advanceLiveShow();
+      else if (act === 'live_style') setLiveCheerStyle(id);
       else if (act === 'live_chat') { handleChatContextAction('ask'); }
       else if (act === 'bgm_toggle') toggleLiveShowBgm();
       else if (act === 'photo') takeShowPhoto();
@@ -12509,7 +13027,7 @@
     addPresetTracks();
 
     bindHome();
-    try { bindChatContext(); bindFestival(); bindDate2(); bindGiftWish(); bindLustProgression(); bindDataTools(); bindMusicScene(); var bsv = $('#btnMapSceneView'); if (bsv && !bsv.__msv) { bsv.__msv = true; bsv.addEventListener('click', function () { if (!openCurrentScene()) toast('当前地点暂无场景图'); }); } $$('#generalActions .action-btn').forEach(function (b) { b.setAttribute('data-mode', 'instant'); }); } catch (e) {}
+    try { bindChatContext(); bindFestival(); bindDate2(); bindGiftWish(); bindLustProgression(); bindDataTools(); bindMusicScene(); bindDistrictUI(); var bsv = $('#btnMapSceneView'); if (bsv && !bsv.__msv) { bsv.__msv = true; bsv.addEventListener('click', function () { if (!openCurrentScene()) toast('当前地点暂无场景图'); }); } $$('#generalActions .action-btn').forEach(function (b) { b.setAttribute('data-mode', 'instant'); }); } catch (e) {}
     try { autoBackupOnInit(); } catch (e) {}
     try { renderGiftCard(); applyWeatherUI(); } catch (e) {}
     bindQuotes();
@@ -12552,7 +13070,7 @@
     setInterval(function () { var dd = null; try { dd = refreshDaily(false); } catch (e) {} if (dd && dd.changed) { try { renderGiftCard(); refreshStats(); } catch (e) {} } }, 60000);
     setTimeout(checkSchedules, 2500);
     buildBuiltin();
-    addLog('APP', '810 IKSG 3.19.0 初始化完成 · 音乐街三店场景卡与每日互动 / 小剧场三幕剧目 / Livehouse 四阶段舞台就绪');
+    addLog('APP', '810 IKSG 3.20.0 初始化完成 · 街区委托与收藏墙 / 乐队等级与三选一应援 / 音乐街 3D 建模与地图数据 v2 / 终端 UI 与交互优化就绪');
 
     if (settings.notify && Bridge && Bridge.notifyLine) {
       setTimeout(function () {
