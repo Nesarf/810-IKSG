@@ -1918,6 +1918,19 @@
     fps: function () { return mapFps; },
     perfText: function () { var e = $('#mapPerfLine'); return e ? e.textContent : ''; }
   };
+  window.YJSP_V330 = {
+    format: 'yjsp-migration-v1',
+    storageKeys: function () { return MIGRATION_STORAGE_KEYS.slice(); },
+    summary: function () {
+      var s = migrationCollectSelf(), p = migrationCollectPrefs();
+      return { selfFiles: s.files.length, selfSkipped: s.skipped.length, prefsKeys: Object.keys(p.values).length, keys: Object.keys(p.values) };
+    },
+    exportPackage: exportMigrationPackage,
+    importPackage: importMigrationPackage,
+    importBase64: function (b64) { return importMigrationPackage(b64); },
+    importFile: importMigrationFile,
+    last: function () { return window.__migrationLast ? JSON.parse(JSON.stringify(window.__migrationLast)) : null; }
+  };
   window.YJSP_V321 = {
     scenes: function () { return JSON.parse(JSON.stringify(LOCATION_SCENE_MAP)); },
     sceneCount: function () { return GALLERY_DATA.event.length; },
@@ -10366,7 +10379,7 @@
     var cwl = $('#termCwd'); if (cwl) cwl.textContent = termCwd;
     var out = $('#termOut');
     if (out && !out.childNodes.length) {
-      termWrite('810 IKSG 内置终端 v3.29.0 · 输入 help 查看内建命令；支持命令历史芯片与持久化、运行状态 / 耗时、退出码着色与输出复制；非 root，以应用权限运行 /system/bin/sh', 'meta');
+      termWrite('810 IKSG 内置终端 v3.30.0 · 输入 help 查看内建命令；支持命令历史芯片与持久化、运行状态 / 耗时、退出码着色与输出复制；非 root，以应用权限运行 /system/bin/sh', 'meta');
     }
     renderTermHistoryChips();
     termRefreshStatus();
@@ -11012,7 +11025,7 @@
     try { if (Bridge && typeof Bridge.systemInfo === 'function') info = JSON.parse(Bridge.systemInfo() || '{}'); } catch (e) {}
     var rows = [];
     rows.push('== 810 IKSG · Volcano 监督快照 ==');
-    rows.push('version 3.29.0 · pid ' + (info.pid != null ? info.pid : '?') + ' · uptime ' + fmtDur(info.uptimeMs));
+    rows.push('version 3.30.0 · pid ' + (info.pid != null ? info.pid : '?') + ' · uptime ' + fmtDur(info.uptimeMs));
     rows.push('页面 ' + currentTab + ' / ' + toolsMode + ' · ' + (document.hidden ? '后台' : '前台'));
     rows.push('内存 PSS ' + (info.pssKb ? (Math.round(info.pssKb / 102.4) / 10) + ' MB' : '—') + ' · 系统可用 ' + (info.memAvail ? fmtBytes(info.memAvail) + ' / ' + fmtBytes(info.memTotal) : '—'));
     rows.push('线程 ' + (info.threadCount != null ? info.threadCount : '?') + ' · CPU ' + (info.cpus || '?') + ' 核');
@@ -12259,7 +12272,7 @@
   /* ============================================================
    *  First-boot local compile (non-skippable onboarding)
    * ============================================================ */
-  var APP_VERSION = '3.29.0';
+  var APP_VERSION = '3.30.0';
   var ONBOARD_KEY = 'yjsp.onboard.v1';
   var COMPILE_PENDING_KEY = 'yjsp.compile.pending';
   var ADULT_PACK = null;
@@ -13630,7 +13643,7 @@
       return { ok: true, version: data.version, format: data.format };
     } catch (e) { return { ok: false, error: String(e && e.message || e) }; }
   }
-  function exportMap() {
+  function mapExportRaw() {
     var raw = '{}';
     if (mapStore.chunked && mapStore.manifest) {
       var world = { version: 1, name: mapStore.manifest.name || '810 地图', updatedAt: Date.now(), current: mapStore.manifest.current || 'home', locations: [], edges: [] };
@@ -13646,6 +13659,10 @@
       raw = JSON.stringify(world);
     } else raw = window.YJSP_MAP_SDK.handle({ op: 'read' }) || '{}';
     try { var wj = JSON.parse(raw); if (wj && wj.ok && typeof wj.content === 'string') { var inner = JSON.parse(wj.content); raw = JSON.stringify(inner.world || inner); } else if (wj && wj.world) raw = JSON.stringify(wj.world); } catch (e) {}
+    return raw;
+  }
+  function exportMap() {
+    var raw = mapExportRaw();
     var ta = $('#saveIoText'); if (ta) ta.value = raw;
     var res = $('#saveIoResult'); if (res) res.textContent = '已导出地图 JSON：' + raw.length + ' 字符';
     return { ok: true, chars: raw.length, json: raw };
@@ -13660,6 +13677,257 @@
       return r.ok ? { ok: true, locations: w.locations.length } : { ok: false, error: r.error || 'set_world failed' };
     } catch (e) { return { ok: false, error: String(e && e.message || e) }; }
   }
+  /* ============================================================
+   *  3.30.0: cross-device migration package (save + map + self + prefs)
+   * ============================================================ */
+  var MIGRATION_FORMAT = 'yjsp-migration-v1';
+  var MIGRATION_PREFS_FORMAT = 'yjsp-migration-prefs-v1';
+  var MIGRATION_SELF_FILE_LIMIT = 300000;
+  var MIGRATION_SELF_TOTAL_LIMIT = 8 * 1024 * 1024;
+  var MIGRATION_STORAGE_KEYS = ['yjsp.term.v1', 'yjsp.mapQuality.v1', 'yjsp.taskAuto.v1', 'yjsp.codex.store.v1', 'yjsp.selfPkgDisabled', 'yjsp.selfPkgErrors', 'yjsp.safeMode'];
+  function migrationSetResult(text, isError) {
+    var el = $('#migrationResult'); if (!el) return;
+    el.textContent = String(text || '');
+    el.style.color = isError ? 'var(--danger)' : '';
+  }
+  function migrationSafeRel(rel) {
+    rel = String(rel == null ? '' : rel).replace(/\\/g, '/').replace(/^\/+/, '');
+    if (!rel || rel.length > 240) return '';
+    var segs = rel.split('/');
+    for (var i = 0; i < segs.length; i++) {
+      if (!segs[i] || segs[i] === '.' || segs[i] === '..' || segs[i].indexOf('\0') >= 0) return '';
+    }
+    return segs.join('/');
+  }
+  function migrationCollectSelf() {
+    var files = [], skipped = [], total = 0;
+    function walk(prefix) {
+      if (!window.YJSP || typeof window.YJSP.selfList !== 'function') return;
+      var listed = {};
+      try { listed = JSON.parse(window.YJSP.selfList(prefix || '.') || '{}'); } catch (e) { return; }
+      if (!listed || !listed.ok || !Array.isArray(listed.entries)) return;
+      listed.entries.forEach(function (e) {
+        if (!e || !e.name) return;
+        var rel = migrationSafeRel(prefix ? (prefix + '/' + e.name) : e.name);
+        if (!rel) return;
+        if (e.dir) { walk(rel); return; }
+        var size = Number(e.size) || 0;
+        if (size > MIGRATION_SELF_FILE_LIMIT || total + size > MIGRATION_SELF_TOTAL_LIMIT) {
+          skipped.push({ path: rel, size: size, reason: 'size limit' }); return;
+        }
+        var rr = {};
+        try { rr = JSON.parse(window.YJSP.selfRead(rel, MIGRATION_SELF_FILE_LIMIT) || '{}'); } catch (x) { rr = {}; }
+        if (!rr || !rr.ok || typeof rr.content !== 'string' || rr.truncated) {
+          skipped.push({ path: rel, size: size, reason: 'read failed' }); return;
+        }
+        total += rr.content.length;
+        files.push({ path: rel, content: rr.content });
+      });
+    }
+    walk('');
+    return { files: files, skipped: skipped, bytes: total };
+  }
+  function migrationCollectPrefs() {
+    var values = {};
+    MIGRATION_STORAGE_KEYS.forEach(function (key) {
+      try { var v = localStorage.getItem(key); if (v !== null) values[key] = v; } catch (e) {}
+    });
+    return { format: MIGRATION_PREFS_FORMAT, values: values };
+  }
+  function migrationMapLocations(mapRaw) {
+    try {
+      var w = JSON.parse(mapRaw);
+      if (w && w.world) w = w.world;
+      if (!w) return 0;
+      if (Array.isArray(w.locations)) return w.locations.length;
+      if (w.locations && typeof w.locations === 'object') return Object.keys(w.locations).length;
+    } catch (e) {}
+    return 0;
+  }
+  async function migrationBuildPackage() {
+    if (!window.JSZip) throw new Error('JSZip 尚未加载');
+    var save = savePayloadObject();
+    var mapRaw = mapExportRaw();
+    var prefs = migrationCollectPrefs();
+    var self = migrationCollectSelf();
+    var manifest = {
+      format: MIGRATION_FORMAT,
+      version: APP_VERSION,
+      exportedAt: Date.now(),
+      includes: { save: true, map: true, self: true, prefs: true },
+      counts: {
+        locations: migrationMapLocations(mapRaw),
+        selfFiles: self.files.length,
+        selfSkipped: self.skipped.length,
+        prefsKeys: Object.keys(prefs.values).length
+      },
+      excluded: ['API Key / 模型密钥', '1.2GB 默认地形 LOD 扩展包', 'APK 自带音频与场景资源', '首次编译成人包'],
+      selfFiles: self.files.map(function (f) { return f.path; }),
+      selfSkipped: self.skipped
+    };
+    var zip = new window.JSZip();
+    zip.file('manifest.json', JSON.stringify(manifest, null, 2));
+    zip.file('save.json', JSON.stringify(save));
+    zip.file('map.json', mapRaw);
+    zip.file('prefs.json', JSON.stringify(prefs));
+    self.files.forEach(function (f) { zip.file('self/' + f.path, f.content); });
+    var base64 = await zip.generateAsync({ type: 'base64', compression: 'DEFLATE', compressionOptions: { level: 6 } });
+    var pad = base64.slice(-2) === '==' ? 2 : (base64.slice(-1) === '=' ? 1 : 0);
+    var bytes = Math.floor(base64.length * 3 / 4) - pad;
+    return { base64: base64, bytes: bytes, manifest: manifest, save: save, mapRaw: mapRaw, prefs: prefs, self: self };
+  }
+  async function exportMigrationPackage(opts) {
+    opts = opts || {};
+    var pkg;
+    try { pkg = await migrationBuildPackage(); }
+    catch (e) { var em = '导出迁移包失败：' + String(e && e.message || e); migrationSetResult(em, true); return { ok: false, error: em }; }
+    var file = 'migration-export-' + festivalDateKey() + '.zip';
+    var wrote = { ok: false, error: '' };
+    if (window.YJSP && typeof window.YJSP.dataWriteBase64 === 'function') {
+      try { wrote = JSON.parse(window.YJSP.dataWriteBase64(file, pkg.base64) || '{}'); }
+      catch (e) { wrote = { ok: false, error: String(e && e.message || e) }; }
+    } else wrote = { ok: false, error: '原生桥缺少 dataWriteBase64' };
+    var res = { ok: !!wrote.ok, path: '810-data/' + file, bytes: Number(wrote.bytes) || pkg.bytes, base64: pkg.base64, manifest: pkg.manifest, error: wrote.error || '' };
+    if (res.ok) {
+      var txt = '已导出迁移包：' + mapFmtBytes(res.bytes) + ' · ' + pkg.manifest.counts.locations + ' 地点 · ' + pkg.manifest.counts.selfFiles + ' 个自改文件 · ' + pkg.manifest.counts.prefsKeys + ' 项偏好 · 已写入 ' + res.path + '（不含 API Key；新机导入后自动重建 1.2GB LOD）';
+      migrationSetResult(txt, false);
+      try { addLog('MIGRATION', '导出迁移包 ' + res.path + ' · ' + res.bytes + ' 字节 · 自改 ' + pkg.manifest.counts.selfFiles + ' / 跳过 ' + pkg.manifest.counts.selfSkipped); } catch (e) {}
+    } else migrationSetResult('迁移包已生成，但写入 810-data 失败：' + (res.error || '未知错误'), true);
+    return res;
+  }
+  async function applyMigrationZip(zip) {
+    var manifest, save, mapObj = null, prefs = { values: {} }, selfFiles = [];
+    try {
+      if (!zip || !zip.files || !zip.files['manifest.json']) throw new Error('缺少 manifest.json');
+      manifest = JSON.parse(await zip.files['manifest.json'].async('string'));
+      if (!manifest || manifest.format !== MIGRATION_FORMAT) throw new Error('迁移包格式不是 yjsp-migration-v1');
+      if (!zip.files['save.json']) throw new Error('缺少 save.json');
+      save = JSON.parse(await zip.files['save.json'].async('string'));
+      if (!save || save.format !== 'yjsp-save-v1') throw new Error('save.json 不是 yjsp-save-v1');
+      if (save.settings && typeof save.settings === 'object') {
+        save.settings.aiKey = '';
+        if (Array.isArray(save.settings.providers)) save.settings.providers = save.settings.providers.map(function (p) { var q = Object.assign({}, p); q.key = ''; return q; });
+      }
+      if (zip.files['map.json']) {
+        var mapText = await zip.files['map.json'].async('string');
+        mapObj = JSON.parse(mapText);
+        if (mapObj && mapObj.world) mapObj = mapObj.world;
+        var mv = mapValid(mapObj);
+        if (!mv.ok) throw new Error('map.json 无效：' + mv.error);
+      }
+      if (zip.files['prefs.json']) {
+        var pj = JSON.parse(await zip.files['prefs.json'].async('string'));
+        if (!pj || pj.format !== MIGRATION_PREFS_FORMAT || !pj.values || typeof pj.values !== 'object') throw new Error('prefs.json 格式不正确');
+        MIGRATION_STORAGE_KEYS.forEach(function (k) {
+          if (typeof pj.values[k] === 'string') prefs.values[k] = pj.values[k];
+        });
+      }
+      var selfNames = Object.keys(zip.files).filter(function (n) { return n.indexOf('self/') === 0 && !zip.files[n].dir; });
+      for (var i = 0; i < selfNames.length; i++) {
+        var rel = migrationSafeRel(selfNames[i].slice(5));
+        if (!rel) throw new Error('自改层路径无效：' + selfNames[i]);
+        var content = await zip.files[selfNames[i]].async('string');
+        if (content.length > 2 * 1024 * 1024) throw new Error('自改层文件过大：' + rel);
+        selfFiles.push({ path: rel, content: content });
+      }
+    } catch (e) {
+      var msg = '迁移包导入失败：' + String(e && e.message || e);
+      migrationSetResult(msg, true);
+      return { ok: false, error: msg };
+    }
+    var backup = null; try { backup = createSaveBackup('迁移导入前自动备份'); } catch (e) {}
+    var errors = [];
+    var sr = importSave(save);
+    if (!sr || !sr.ok) errors.push('save:' + ((sr && sr.error) || 'failed'));
+    if (mapObj) { var mr = importMap(mapObj); if (!mr || !mr.ok) errors.push('map:' + ((mr && mr.error) || 'failed')); }
+    var selfResult = { ok: true, files: 0, error: '' };
+    var restoreSelf = !manifest.includes || manifest.includes.self !== false;
+    if (restoreSelf) {
+      try {
+        if (!window.YJSP || typeof window.YJSP.selfWrite !== 'function') throw new Error('原生桥缺少 selfWrite');
+        if (typeof window.YJSP.selfReset === 'function') {
+          var rr = JSON.parse(window.YJSP.selfReset() || '{}');
+          if (rr.ok === false) throw new Error(rr.error || 'selfReset failed');
+        }
+        for (var j = 0; j < selfFiles.length; j++) {
+          var wr = JSON.parse(window.YJSP.selfWrite(selfFiles[j].path, selfFiles[j].content) || '{}');
+          if (!wr || wr.ok === false) throw new Error(selfFiles[j].path + ': ' + ((wr && wr.error) || 'write failed'));
+          selfResult.files++;
+        }
+      } catch (e) { selfResult.ok = false; selfResult.error = String(e && e.message || e); errors.push('self:' + selfResult.error); }
+    }
+    var prefCount = 0;
+    Object.keys(prefs.values).forEach(function (k) {
+      try { localStorage.setItem(k, prefs.values[k]); prefCount++; } catch (e) { errors.push('prefs:' + k); }
+    });
+    try {
+      if (typeof termLoadStore === 'function') termLoadStore();
+      if (typeof renderTermHistoryChips === 'function') renderTermHistoryChips();
+      if (typeof termRefreshStatus === 'function') termRefreshStatus();
+      var mq = null; try { mq = localStorage.getItem('yjsp.mapQuality.v1'); } catch (e) {}
+      if (mq && typeof setMapQuality === 'function') setMapQuality(mq);
+      if (typeof taskAutoOn === 'function' && typeof setTaskAuto === 'function') { var ta = taskAutoOn(); var sw = $('#swTaskAuto'); if (sw) sw.checked = ta; setTaskAuto(ta); }
+      if (typeof loadCxStore === 'function') loadCxStore();
+      if (typeof window.__yjspApplySelf === 'function') window.__yjspApplySelf();
+      if (typeof selfRenderState === 'function') selfRenderState();
+    } catch (e) {}
+    var result = {
+      ok: errors.length === 0,
+      version: manifest.version || '',
+      at: Date.now(),
+      mapLocations: mapObj && Array.isArray(mapObj.locations) ? mapObj.locations.length : 0,
+      selfFiles: selfResult.files,
+      prefsKeys: prefCount,
+      backup: backup && backup.ok ? { count: backup.count, reason: backup.reason } : null,
+      errors: errors,
+      error: errors.length ? errors.join('；') : ''
+    };
+    window.__migrationLast = result;
+    if (result.ok) {
+      var okTxt = '迁移包导入完成：存档 + 地图（' + result.mapLocations + ' 地点） + 自改层（' + result.selfFiles + ' 文件） + 偏好（' + result.prefsKeys + ' 项）；当前设备 API Key 已保留，默认 LOD 与成人包由新机自动重建。';
+      migrationSetResult(okTxt, false);
+      try { addLog('MIGRATION', '导入迁移包 ' + (manifest.version || '?') + ' · 自改 ' + result.selfFiles + ' · 偏好 ' + result.prefsKeys); } catch (e) {}
+    } else {
+      var errTxt = '迁移包部分导入：' + result.error;
+      migrationSetResult(errTxt, true);
+      try { addLog('MIGRATION', errTxt); } catch (e) {}
+    }
+    return result;
+  }
+  async function importMigrationPackage(input) {
+    if (!window.JSZip) { var je = 'JSZip 尚未加载'; migrationSetResult('导入迁移包失败：' + je, true); return { ok: false, error: je }; }
+    var zip;
+    try {
+      if (typeof input === 'string') zip = await window.JSZip.loadAsync(input, { base64: true });
+      else if (input && input.base64) zip = await window.JSZip.loadAsync(input.base64, { base64: true });
+      else zip = await window.JSZip.loadAsync(input);
+    } catch (e) {
+      var msg = '迁移包读取失败：' + String(e && e.message || e);
+      migrationSetResult('导入迁移包失败：' + msg, true);
+      return { ok: false, error: msg };
+    }
+    return applyMigrationZip(zip);
+  }
+  function migrationReadFileBuffer(file) {
+    if (!file) return Promise.reject(new Error('没有选择文件'));
+    if (typeof file.arrayBuffer === 'function') return file.arrayBuffer();
+    return new Promise(function (resolve, reject) {
+      var fr = new FileReader();
+      fr.onload = function () { resolve(fr.result); };
+      fr.onerror = function () { reject(fr.error || new Error('读取失败')); };
+      fr.readAsArrayBuffer(file);
+    });
+  }
+  async function importMigrationFile(file) {
+    try {
+      var buf = await migrationReadFileBuffer(file);
+      return await importMigrationPackage(buf);
+    } catch (e) {
+      var msg = '迁移包读取失败：' + String(e && e.message || e);
+      migrationSetResult('导入迁移包失败：' + msg, true);
+      return { ok: false, error: msg };
+    }
+  }
   function bindDataTools() {
     var be = $('#btnSaveExport'); if (be && !be.__dt) { be.__dt = true; be.addEventListener('click', function () { exportSave(); }); }
     var bi = $('#btnSaveImport'); if (bi && !bi.__dt) { bi.__dt = true; bi.addEventListener('click', function () { var ta = $('#saveIoText'); try { createSaveBackup('导入前自动备份'); } catch (e) {} var r = importSave(ta ? ta.value : ''); if (!r.ok) toast('导入失败：' + r.error); else toast('存档已导入'); }); }
@@ -13668,6 +13936,25 @@
     try { renderSaveBackups(); } catch (e) {}
     var me = $('#btnMapExport'); if (me && !me.__dt) { me.__dt = true; me.addEventListener('click', function () { var r = exportMap(); if (r && r.ok) toast('地图已导出到下方文本框'); }); }
     var mi = $('#btnMapImport'); if (mi && !mi.__dt) { mi.__dt = true; mi.addEventListener('click', function () { var ta = $('#saveIoText'); var r = importMap(ta ? ta.value : ''); if (!r.ok) toast('地图导入失败：' + r.error); else toast('地图已导入'); }); }
+    var mge = $('#btnMigrationExport'); if (mge && !mge.__dt) { mge.__dt = true; mge.addEventListener('click', function () {
+      if (mge.disabled) return;
+      var old = mge.textContent; mge.disabled = true; mge.textContent = '打包中…';
+      exportMigrationPackage().then(function (r) { mge.disabled = false; mge.textContent = old; toast(r && r.ok ? '迁移包已导出' : '迁移包导出失败'); }, function (e) { mge.disabled = false; mge.textContent = old; toast('迁移包导出失败：' + String(e && e.message || e)); });
+    }); }
+    var mgi = $('#btnMigrationImport'); var mgf = $('#migrationFile');
+    if (mgi && !mgi.__dt) { mgi.__dt = true; mgi.addEventListener('click', function () { if (mgi.disabled) return; if (mgf) mgf.click(); else toast('文件选择器不可用'); }); }
+    if (mgf && !mgf.__dt) { mgf.__dt = true; mgf.addEventListener('change', function () {
+      var f = mgf.files && mgf.files[0]; mgf.value = '';
+      if (!f) return;
+      var old = mgi ? mgi.textContent : ''; if (mgi) { mgi.disabled = true; mgi.textContent = '导入中…'; }
+      importMigrationFile(f).then(function (r) {
+        if (mgi) { mgi.disabled = false; mgi.textContent = old; }
+        toast(r && r.ok ? '迁移包已导入' : '迁移包导入失败');
+      }, function (e) {
+        if (mgi) { mgi.disabled = false; mgi.textContent = old; }
+        toast('迁移包导入失败：' + String(e && e.message || e));
+      });
+    }); }
     var mh = $('#btnModelHealth'); if (mh && !mh.__dt) { mh.__dt = true; mh.addEventListener('click', function () { if (mh.disabled) return; mh.disabled = true; var old = mh.textContent; mh.textContent = '检查中…'; modelHealthCheck().then(function () { mh.disabled = false; mh.textContent = old; }, function () { mh.disabled = false; mh.textContent = old; }); }); }
   }
   /* ============================================================
@@ -14875,7 +15162,7 @@
     setInterval(function () { var dd = null; try { dd = refreshDaily(false); } catch (e) {} if (dd && dd.changed) { try { renderGiftCard(); refreshStats(); } catch (e) {} } }, 60000);
     setTimeout(checkSchedules, 2500);
     buildBuiltin();
-    addLog('APP', '810 IKSG 3.29.0 初始化完成 · 全站板块统一配色 / 卡片控件子面板全面适配 / 成人主题统一粉就绪');
+    addLog('APP', '810 IKSG 3.30.0 初始化完成 · 换机迁移完整包 / 存档地图自改层偏好一键迁移就绪');
 
     if (settings.notify && Bridge && Bridge.notifyLine) {
       setTimeout(function () {

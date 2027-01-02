@@ -86,6 +86,30 @@ public class MainActivity extends Activity {
     private String[] pendingNotify = null;
     private MediaPlayer sfx = null;
 
+    private String acceptMimeType(String token) {
+        if (token == null) return null;
+        String t = token.trim().toLowerCase(Locale.ROOT);
+        if (t.isEmpty()) return null;
+        if (t.contains("/")) return t;
+        if (t.startsWith(".")) t = t.substring(1);
+        switch (t) {
+            case "zip": return "application/zip";
+            case "json": return "application/json";
+            case "png": return "image/png";
+            case "jpg": case "jpeg": return "image/jpeg";
+            case "pdf": return "application/pdf";
+            case "docx": return "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+            case "xlsx": return "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+            case "xls": return "application/vnd.ms-excel";
+            case "pptx": return "application/vnd.openxmlformats-officedocument.presentationml.presentation";
+            case "txt": case "md": return "text/plain";
+            case "mp3": return "audio/mpeg";
+            case "ogg": return "audio/ogg";
+            case "wav": return "audio/wav";
+            default: return null;
+        }
+    }
+
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -113,12 +137,27 @@ public class MainActivity extends Activity {
                     pendingFiles.onReceiveValue(null);
                 }
                 pendingFiles = callback;
+                ArrayList<String> mimes = new ArrayList<>();
+                String[] accept = params.getAcceptTypes();
+                if (accept != null) {
+                    for (String a : accept) {
+                        String m = acceptMimeType(a);
+                        if (m != null && !mimes.contains(m)) mimes.add(m);
+                    }
+                }
                 Intent pick = new Intent(Intent.ACTION_GET_CONTENT);
                 pick.addCategory(Intent.CATEGORY_OPENABLE);
-                pick.setType("audio/*");
-                pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                if (mimes.isEmpty()) pick.setType("*/*");
+                else if (mimes.size() == 1) pick.setType(mimes.get(0));
+                else {
+                    pick.setType("*/*");
+                    pick.putExtra(Intent.EXTRA_MIME_TYPES, mimes.toArray(new String[0]));
+                }
+                if (params.getMode() == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE) {
+                    pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                }
                 try {
-                    startActivityForResult(Intent.createChooser(pick, "選曲"), REQ_FILE);
+                    startActivityForResult(Intent.createChooser(pick, "选择文件"), REQ_FILE);
                 } catch (Exception e) {
                     pendingFiles = null;
                     callback.onReceiveValue(null);
@@ -1410,6 +1449,25 @@ public class MainActivity extends Activity {
             }
         }
 
+        @JavascriptInterface
+        public String dataWriteBase64(String path, String b64) {
+            try {
+                JSONObject j = new JSONObject();
+                File f = dataFile(path);
+                if (f == null) { j.put("ok", false); j.put("error", "path outside data"); return j.toString(); }
+                if (f.isDirectory()) { j.put("ok", false); j.put("error", "is a directory"); return j.toString(); }
+                File parent = f.getParentFile();
+                if (parent != null && !parent.exists()) parent.mkdirs();
+                byte[] data = Base64.decode(b64 == null ? "" : b64, Base64.DEFAULT);
+                try (FileOutputStream os = new FileOutputStream(f)) { os.write(data); }
+                j.put("ok", true);
+                j.put("bytes", data.length);
+                return j.toString();
+            } catch (Exception e) {
+                return "{\"ok\":false,\"error\":" + JSONObject.quote(String.valueOf(e.getMessage())) + "}";
+            }
+        }
+
         private void callExpansion(String cbId, String type, String payload) {
             final String js = "window.__yjspExpansion && window.__yjspExpansion("
                     + JSONObject.quote(cbId) + "," + JSONObject.quote(type) + ","
@@ -1630,7 +1688,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String info() {
-            return "{\"version\":\"3.29.0\",\"package\":\"jp.yjsp.ikskg\",\"signature\":\"YJSP\"}";
+            return "{\"version\":\"3.30.0\",\"package\":\"jp.yjsp.ikskg\",\"signature\":\"YJSP\"}";
         }
     }
 }
